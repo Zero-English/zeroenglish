@@ -490,7 +490,7 @@ export function Dashboard({
               <StaggerItem>
                 <div className="pt-1">
                   <div className="flex items-baseline justify-between gap-2.5 mx-0.5 mb-2.5">
-                    <h2 className="text-[21px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                    <h2 className="text-[18px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
                       {t("যেখান থেকে থেমেছিলেন", "Continue Where You Left Off")}
                     </h2>
                   </div>
@@ -566,7 +566,7 @@ export function Dashboard({
               <StaggerItem>
                 <div className="pt-1">
                   <div className="flex items-baseline justify-between mx-0.5 mb-2.5">
-                    <h2 className="text-[21px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                    <h2 className="text-[18px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
                       {t("লেভেল অনুযায়ী অগ্রগতি", "Progress by Level")}
                     </h2>
                   </div>
@@ -593,8 +593,8 @@ export function Dashboard({
                           {lvl.code}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <b className="block text-[16px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7]">
-                            {lvl.code} · {t(lvl.bn, lvl.en)}
+                          <b className="block text-[14px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                            {t(lvl.bn, lvl.en)}
                           </b>
                           <span className="mt-0.5 block text-[13.5px] leading-[1.45] text-[#6E6E73] dark:text-[#A1A1A6]">
                             {lang === "en"
@@ -633,7 +633,7 @@ export function Dashboard({
               <StaggerItem>
                 <div>
                   <div className="flex items-baseline justify-between mx-0.5 mb-2.5">
-                    <h2 className="text-[21px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                    <h2 className="text-[18px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
                       {t("দ্রুত শুরু করুন", "Quick Start")}
                     </h2>
                   </div>
@@ -648,7 +648,7 @@ export function Dashboard({
                         <Book className="size-[19px] stroke-[2]" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <b className="block text-[16px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                        <b className="block text-[14px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7]">
                           {t("শব্দ শিখুন", "Learn Words")}
                         </b>
                         <span className="mt-0.5 block text-[13.5px] leading-[1.45] text-[#6E6E73] dark:text-[#A1A1A6]">
@@ -921,7 +921,7 @@ export function Dashboard({
               <StaggerItem>
                 <div className="pt-1">
                   <div className="flex items-baseline justify-between mx-0.5 mb-2.5">
-                    <h2 className="text-[21px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                    <h2 className="text-[18px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
                       {t("সাম্প্রতিক ফলাফল", "Recent Results")}
                     </h2>
                   </div>
@@ -946,7 +946,7 @@ export function Dashboard({
                           <BarChart2 className="size-[19px] stroke-[2]" />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <b className="block text-[16px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7] truncate">
+                          <b className="block text-[14px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7] truncate">
                             {r.title}
                           </b>
                           <span className="mt-0.5 block text-[13.5px] leading-[1.45] text-[#6E6E73] dark:text-[#A1A1A6]">

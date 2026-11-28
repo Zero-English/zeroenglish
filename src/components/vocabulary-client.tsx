@@ -1,76 +1,394 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
-  BookOpenCheck,
+  Bookmark,
+  Check,
+  CheckCircle,
   ChevronRight,
-  Flame,
-  GraduationCap,
-  Sparkles,
-  Trophy,
+  Search,
+  Volume2,
+  Loader2,
   ArrowUpRight,
 } from "lucide-react";
 import { useLearnedWords } from "@/lib/use-learned-words";
-import type { VocabularyFacets } from "@/lib/data";
+import { useBookmarkedWords } from "@/lib/use-bookmarked-words";
 import { useDailyGoal } from "@/lib/use-daily-goal";
-import { setSelectedLevel } from "@/lib/level-store";
-import { useT } from "@/components/language-provider";
+import { useTTS } from "@/lib/use-speak";
+import { useLanguage, useT } from "@/components/language-provider";
 import { cn } from "@/lib/utils";
+import type { VocabularyFacets, Word } from "@/lib/data";
 import {
-  useGuidedTour,
-  GuidedTour,
-  TourReplayButton,
-  VOCABULARY_HUB_TOUR,
-} from "@/components/guided-tour";
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerDescription,
+} from "@/components/ui/drawer";
 
-interface LevelVisualMeta {
-  label: string;
-  labelBn: string;
-  tagline: string;
-  taglineBn: string;
+/* Prototype iOS 26 Design Tokens */
+const GROUP =
+  "rounded-[20px] bg-white overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E]";
+const CARD =
+  "rounded-[22px] bg-white p-[18px] shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E]";
+
+const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+function toBnDigits(num: number | string): string {
+  return String(num).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
 }
 
-const LEVEL_META: Record<string, LevelVisualMeta> = {
-  A1: {
-    label: "Beginner",
-    labelBn: "শিক্ষানবিস",
-    tagline: "Everyday basics & foundations",
-    taglineBn: "প্রতিদিনের প্রয়োজনীয় মূল শব্দ",
+const CEFR_LEVELS = [
+  {
+    code: "A1",
+    bn: "শিক্ষানবিশ",
+    en: "Beginner",
+    defaultTotal: 850,
+    badgeClass:
+      "bg-[#DCFCE7] text-[#166534] dark:bg-[rgba(52,199,89,0.18)] dark:text-[#4ADE80]",
+    recommended: true,
   },
-  A2: {
-    label: "Elementary",
-    labelBn: "প্রাথমিক",
-    tagline: "Simple routine communication",
-    taglineBn: "দৈনন্দিন সাধারণ বার্তা বিনিময়",
+  {
+    code: "A2",
+    bn: "প্রাথমিক",
+    en: "Elementary",
+    defaultTotal: 950,
+    badgeClass:
+      "bg-[#DBEAFE] text-[#1E40AF] dark:bg-[rgba(47,128,237,0.2)] dark:text-[#60A5FA]",
+    recommended: false,
   },
-  B1: {
-    label: "Intermediate",
-    labelBn: "মাঝারি",
-    tagline: "Work, travel & opinions",
-    taglineBn: "কর্মক্ষেত্র, ভ্রমণ ও মতামত প্রকাশ",
+  {
+    code: "B1",
+    bn: "মধ্যবর্তী",
+    en: "Intermediate",
+    defaultTotal: 1100,
+    badgeClass:
+      "bg-[#FEF3C7] text-[#92400E] dark:bg-[rgba(224,161,0,0.22)] dark:text-[#FBBF24]",
+    recommended: false,
   },
-  B2: {
-    label: "Upper Intermediate",
-    labelBn: "উচ্চ-মাঝারি",
-    tagline: "Fluent & spontaneous speech",
-    taglineBn: "সাবলীল ও গভীরতর যোগাযোগ",
+  {
+    code: "B2",
+    bn: "উচ্চ-মধ্যবর্তী",
+    en: "Upper Intermediate",
+    defaultTotal: 1050,
+    badgeClass:
+      "bg-[#FFE4E6] text-[#9F1239] dark:bg-[rgba(229,72,77,0.2)] dark:text-[#FB7185]",
+    recommended: false,
   },
-  C1: {
-    label: "Advanced",
-    labelBn: "উন্নত",
-    tagline: "Academic & professional texts",
-    taglineBn: "উচ্চতর প্রাতিষ্ঠানিক ও পেশাগত ভাষা",
+  {
+    code: "C1",
+    bn: "উন্নত",
+    en: "Advanced",
+    defaultTotal: 1050,
+    badgeClass:
+      "bg-[#EDE9FE] text-[#5B21B6] dark:bg-[rgba(124,92,252,0.22)] dark:text-[#A78BFA]",
+    recommended: false,
   },
-  C2: {
-    label: "Mastery",
-    labelBn: "পারদর্শী",
-    tagline: "Native-like precision & nuance",
-    taglineBn: "মাতৃভাষার মতো নিখুঁত ব্যবহার",
-  },
-};
+];
 
-type TierFilter = "all" | "beginner" | "intermediate" | "advanced";
+const POPULAR_SEARCHES = [
+  "beautiful",
+  "important",
+  "learn",
+  "speak",
+  "question",
+  "happy",
+  "family",
+  "friend",
+  "difficult",
+];
+
+const normalizeWord = (
+  w: Partial<Word> & { id: number; word: string },
+): Word => ({
+  id: w.id,
+  word: w.word,
+  meaningBn: Array.isArray(w.meaningBn)
+    ? w.meaningBn
+    : [w.definitionBn || ""].filter(Boolean),
+  definitionEn: w.definitionEn || "",
+  definitionBn: w.definitionBn || "",
+  examplesEn: Array.isArray(w.examplesEn) ? w.examplesEn : [],
+  examples_bn: Array.isArray(w.examples_bn) ? w.examples_bn : [],
+  synonyms: Array.isArray(w.synonyms) ? w.synonyms : [],
+  antonyms: Array.isArray(w.antonyms) ? w.antonyms : [],
+  level: (w.level as Word["level"]) || "A1",
+  category: w.category || "Oxford3000",
+  wordType: Array.isArray(w.wordType) ? w.wordType : [],
+});
+
+function SeamlessWordDrawerContent({ word }: { word: Word }) {
+  const { speak, isLoading, isPlaying, activeText } = useTTS();
+  const isThisWordActive = activeText === word.word;
+  const isThisWordLoading = isThisWordActive && isLoading;
+  const isThisWordPlaying = isThisWordActive && isPlaying;
+  const t = useT();
+  const { isLearned, toggleLearned } = useLearnedWords();
+  const { isBookmarked, toggleBookmark } = useBookmarkedWords();
+  const learned = isLearned(word.id);
+  const bookmarked = isBookmarked(word.id);
+
+  const primaryMeanings = useMemo(
+    () => (word.meaningBn || []).filter((m) => m && m !== "..."),
+    [word.meaningBn],
+  );
+
+  const wordSlug = encodeURIComponent(word.word.toLowerCase());
+  const formattedCategory = word.category
+    ? word.category.replace(/([a-z])([A-Z])/g, "$1 $2")
+    : "";
+
+  const renderHighlightedSentence = (sentence: string, targetWord: string) => {
+    if (!sentence || !targetWord) return sentence;
+    const escaped = targetWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(`\\b(${escaped})\\b`, "gi");
+    const parts = sentence.split(regex);
+
+    return parts.map((part, i) =>
+      part.toLowerCase() === targetWord.toLowerCase() ? (
+        <mark
+          key={i}
+          className="rounded-[5px] bg-[#242423]/[0.08] px-1 py-0.5 font-semibold text-[#242423] dark:bg-white/[0.14] dark:text-white"
+        >
+          {part}
+        </mark>
+      ) : (
+        part
+      ),
+    );
+  };
+
+  return (
+    <div className="flex flex-col pb-2">
+      {/* Header Row: Audio + Word + Metadata + Action Buttons */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <button
+            type="button"
+            onClick={() => speak(word.word)}
+            className="mt-0.5 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#f1f1ef] text-[#242423] transition-all duration-150 hover:bg-[#242423] hover:text-white active:scale-95 dark:bg-[#252528] dark:text-[#f3f3f2] dark:hover:bg-white dark:hover:text-[#242423]"
+            title={t("উচ্চারণ শুনুন", "Listen to pronunciation")}
+            aria-label={`Listen to ${word.word}`}
+          >
+            {isThisWordLoading ? (
+              <Loader2 className="size-5 animate-spin text-amber-500" />
+            ) : isThisWordPlaying ? (
+              <Volume2 className="size-5 text-emerald-600 animate-pulse dark:text-emerald-400" />
+            ) : (
+              <Volume2 className="size-5" />
+            )}
+          </button>
+
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <h2 className="text-[24px] font-bold leading-tight tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7] sm:text-[26px]">
+                <Link
+                  href={`/vocabulary/${wordSlug}`}
+                  className="transition-colors hover:text-[#007AFF] dark:hover:text-[#0A84FF]"
+                >
+                  {word.word}
+                </Link>
+              </h2>
+
+              {word.level && (
+                <span className="inline-flex items-center rounded-full bg-[rgba(120,120,128,0.12)] px-2 py-0.5 font-mono text-[11.5px] font-bold text-[#6E6E73] dark:text-[#A1A1A6]">
+                  {word.level}
+                </span>
+              )}
+
+              {learned && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
+                  <span className="size-1.5 rounded-full bg-emerald-500" />
+                  {t("আয়ত্ত", "Mastered")}
+                </span>
+              )}
+            </div>
+
+            {/* Metadata Line: Part of Speech • Category */}
+            {(word.wordType?.length > 0 || formattedCategory) && (
+              <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] text-[#242423]/60 dark:text-zinc-400">
+                {word.wordType?.length > 0 && (
+                  <span className="font-mono text-[11.5px] font-medium text-[#242423]/75 dark:text-zinc-300">
+                    {word.wordType.join(" · ")}
+                  </span>
+                )}
+                {word.wordType?.length > 0 && formattedCategory && (
+                  <span
+                    aria-hidden="true"
+                    className="text-[#242423]/25 dark:text-zinc-600"
+                  >
+                    •
+                  </span>
+                )}
+                {formattedCategory && (
+                  <span className="truncate">{formattedCategory}</span>
+                )}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Action Controls */}
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => toggleBookmark(word.id)}
+            aria-pressed={bookmarked}
+            aria-label={
+              bookmarked
+                ? t("সংরক্ষণ সরান", "Remove bookmark")
+                : t("সংরক্ষণ করুন", "Save word")
+            }
+            title={
+              bookmarked
+                ? t("সংরক্ষণ সরান", "Remove bookmark")
+                : t("সংরক্ষণ করুন", "Save word")
+            }
+            className={cn(
+              "flex size-10 cursor-pointer items-center justify-center rounded-full transition-all duration-150 active:scale-90",
+              bookmarked
+                ? "bg-amber-500/15 text-amber-600 ring-1 ring-amber-500/30 dark:bg-amber-500/25 dark:text-amber-400"
+                : "bg-[#f1f1ef] text-[#242423]/60 hover:bg-[#e7e7e4] hover:text-[#242423] dark:bg-[#252528] dark:text-zinc-400 dark:hover:bg-[#2e2e32] dark:hover:text-zinc-200",
+            )}
+          >
+            <Bookmark className={cn("size-4", bookmarked && "fill-current")} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toggleLearned(word.id)}
+            aria-pressed={learned}
+            aria-label={
+              learned
+                ? t("শেখা বাতিল করুন", "Mark unlearned")
+                : t("আয়ত্ত হিসেবে চিহ্নিত করুন", "Mark as learned")
+            }
+            title={
+              learned
+                ? t("শেখা বাতিল করুন", "Mark unlearned")
+                : t("আয়ত্ত হিসেবে চিহ্নিত করুন", "Mark as learned")
+            }
+            className={cn(
+              "flex size-10 cursor-pointer items-center justify-center rounded-full transition-all duration-150 active:scale-90",
+              learned
+                ? "bg-emerald-500 text-white shadow-xs hover:bg-emerald-600 dark:bg-emerald-500 dark:text-white"
+                : "bg-[#f1f1ef] text-[#242423]/60 hover:bg-[#e7e7e4] hover:text-[#242423] dark:bg-[#252528] dark:text-zinc-400 dark:hover:bg-[#2e2e32] dark:hover:text-zinc-200",
+            )}
+          >
+            <Check className="size-4 stroke-[2.4]" />
+          </button>
+        </div>
+      </div>
+
+      {/* Inset Bengali Meaning Module */}
+      {(primaryMeanings.length > 0 || word.definitionBn) && (
+        <div className="mt-4 rounded-[20px] bg-[#f1f1ef] p-4 dark:bg-[#252528]">
+          {primaryMeanings.length > 0 && (
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              {primaryMeanings.map((meaning, idx) => (
+                <span
+                  key={idx}
+                  className="text-[18px] font-bold leading-snug text-[#242423] dark:text-[#f3f3f2] sm:text-[19px]"
+                >
+                  {meaning}
+                  {idx < primaryMeanings.length - 1 && (
+                    <span className="ml-2.5 font-normal text-[#242423]/25 dark:text-zinc-600">
+                      ·
+                    </span>
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {word.definitionBn && (
+            <p
+              className={cn(
+                "text-[13.5px] leading-relaxed text-[#242423]/75 dark:text-zinc-300",
+                primaryMeanings.length > 0 &&
+                  "mt-2.5 border-t border-black/[0.05] pt-2.5 dark:border-white/[0.06]",
+              )}
+            >
+              {word.definitionBn}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* English Definition & Example */}
+      {(word.definitionEn ||
+        (word.examplesEn && word.examplesEn.length > 0)) && (
+        <div className="mt-3.5 space-y-2.5">
+          {word.definitionEn && (
+            <p className="text-[14px] leading-relaxed text-[#242423]/80 dark:text-zinc-200 sm:text-[14.5px]">
+              {word.definitionEn}
+            </p>
+          )}
+
+          {word.examplesEn && word.examplesEn.length > 0 && (
+            <div className="rounded-[16px] bg-[#f8f8f6] p-3.5 ring-1 ring-black/[0.04] dark:bg-white/[0.04] dark:ring-white/[0.06]">
+              <p className="text-[13.5px] leading-relaxed text-[#242423]/90 dark:text-zinc-200">
+                &ldquo;
+                {renderHighlightedSentence(word.examplesEn[0], word.word)}
+                &rdquo;
+              </p>
+              {word.examples_bn?.[0] && (
+                <p className="mt-1 text-[12.5px] leading-relaxed text-[#242423]/60 dark:text-zinc-400">
+                  {word.examples_bn[0]}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Synonyms & Antonyms */}
+      {((word.synonyms?.length ?? 0) > 0 ||
+        (word.antonyms?.length ?? 0) > 0) && (
+        <div className="mt-4 flex flex-wrap items-center gap-1.5">
+          {word.synonyms?.slice(0, 4).map((syn, i) => (
+            <Link
+              key={`syn-${i}`}
+              href={`/vocabulary/${encodeURIComponent(syn.toLowerCase())}`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.04] px-2.5 py-1 text-[11.5px] font-medium text-[#242423]/80 transition-colors hover:bg-black/[0.08] hover:text-[#242423] active:scale-95 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.12]"
+              title={t("সমার্থক শব্দ", "Synonym")}
+            >
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              <span>{syn}</span>
+            </Link>
+          ))}
+          {word.antonyms?.slice(0, 3).map((ant, i) => (
+            <Link
+              key={`ant-${i}`}
+              href={`/vocabulary/${encodeURIComponent(ant.toLowerCase())}`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.04] px-2.5 py-1 text-[11.5px] font-medium text-[#242423]/80 transition-colors hover:bg-black/[0.08] hover:text-[#242423] active:scale-95 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.12]"
+              title={t("বিপরীত শব্দ", "Antonym")}
+            >
+              <span className="size-1.5 rounded-full bg-rose-500" />
+              <span>{ant}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {/* Footer Navigation Link */}
+      <div className="mt-5 border-t border-black/[0.06] pt-3.5 dark:border-white/[0.06]">
+        <Link
+          href={`/vocabulary/${wordSlug}`}
+          className="flex w-full items-center justify-between rounded-[16px] bg-[#f1f1ef] px-4 py-3 text-[14px] font-semibold text-[#1C1C1E] transition-all hover:bg-[#e7e7e4] active:scale-[0.99] dark:bg-[#252528] dark:text-[#F5F5F7] dark:hover:bg-[#2e2e32]"
+        >
+          <span>
+            {t(
+              "পূর্ণ বিবরণ দেখুন ও অনুশীলন করুন",
+              "View Full Details & Practice",
+            )}
+          </span>
+          <ArrowUpRight className="size-4 text-[#6E6E73] dark:text-[#A1A1A6]" />
+        </Link>
+      </div>
+    </div>
+  );
+}
 
 export interface VocabularyClientProps {
   serverMode?: boolean;
@@ -78,460 +396,514 @@ export interface VocabularyClientProps {
 }
 
 export function VocabularyClient({ facets }: VocabularyClientProps) {
-  const { learnedIds, loaded: learnedLoaded } = useLearnedWords();
-  const {
-    todayLearned,
-    streak,
-    dailyGoal,
-    loaded: goalLoaded,
-  } = useDailyGoal();
+  const { lang } = useLanguage();
   const t = useT();
 
   const {
-    isOpen: isTourOpen,
-    currentStepIndex: tourStepIndex,
-    nextStep: tourNext,
-    prevStep: tourPrev,
-    closeTour,
-    startTour,
-  } = useGuidedTour(VOCABULARY_HUB_TOUR);
+    learnedIds,
+    toggleLearned,
+    isLearned,
+    loaded: learnedLoaded,
+  } = useLearnedWords();
+  const { bookmarkedIds, toggleBookmark, isBookmarked } = useBookmarkedWords();
+  const { dailyGoal, loaded: goalLoaded } = useDailyGoal();
 
-  const [activeTier, setActiveTier] = useState<TierFilter>("all");
+  // Search State
+  const [isSearchActive, setIsSearchActive] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Word[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [selectedWord, setSelectedWord] = useState<Word | null>(null);
 
-  const totalWords = facets?.totalWords ?? 0;
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Keyboard shortcut: Escape exits search or closes modal
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (selectedWord) {
+          setSelectedWord(null);
+        } else if (isSearchActive) {
+          setSearchQuery("");
+          setIsSearchActive(false);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isSearchActive, selectedWord]);
+
+  // Live Debounced Search API
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!isSearchActive || !q) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    setIsSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/v1/words/browse?search=${encodeURIComponent(q)}&limit=30`,
+        );
+        if (res.ok) {
+          const json = await res.json();
+          const items: Word[] = Array.isArray(json.data)
+            ? json.data
+            : Array.isArray(json.words)
+              ? json.words
+              : [];
+          setSearchResults(items);
+        }
+      } catch (err) {
+        console.error("Search error:", err);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 180);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, isSearchActive]);
+
+  // Format localized numbers
+  const fmtNum = (num: number | string) =>
+    lang === "en" ? String(num) : toBnDigits(num);
+
+  // Aggregate stats from facets
+  const totalWords = facets?.totalWords ?? 5000;
   const totalLearned = learnedIds.size;
-  const overallPct =
-    totalWords > 0
-      ? Math.min(100, Math.round((totalLearned / totalWords) * 100))
-      : 0;
-  const goalPct =
-    dailyGoal > 0
-      ? Math.min(100, Math.round((todayLearned / dailyGoal) * 100))
-      : 0;
-  const categoryLabel = facets?.categoryLabel ?? "Oxford 5000";
+  const activeDailyGoal = goalLoaded ? dailyGoal : 15;
 
-  // Filter levels by tier
-  const filteredGroups = useMemo(() => {
-    const groups = facets?.groups ?? [];
-    return groups
-      .map((group) => {
-        const matchingLevels = group.levels.filter((item) => {
-          if (activeTier === "beginner")
-            return ["A1", "A2"].includes(item.level);
-          if (activeTier === "intermediate")
-            return ["B1", "B2"].includes(item.level);
-          if (activeTier === "advanced")
-            return ["C1", "C2"].includes(item.level);
-          return true;
-        });
+  // Level totals map
+  const levelTotals = useMemo(() => {
+    const map = new Map<string, number>();
+    if (facets?.groups) {
+      for (const group of facets.groups) {
+        for (const lv of group.levels) {
+          const current = map.get(lv.level.toUpperCase()) ?? 0;
+          map.set(lv.level.toUpperCase(), current + lv.total);
+        }
+      }
+    }
+    return map;
+  }, [facets]);
 
-        return {
-          ...group,
-          levels: matchingLevels,
-        };
-      })
-      .filter((group) => group.levels.length > 0);
-  }, [facets, activeTier]);
+  // Levels with real/default stats
+  const levelItems = useMemo(() => {
+    return CEFR_LEVELS.map((lvl) => {
+      const total = levelTotals.get(lvl.code) || lvl.defaultTotal;
+      const learned = lvl.code === "A1" ? Math.min(total, totalLearned) : 0;
+      const pct = total > 0 ? Math.round((learned / total) * 100) : 0;
+      return {
+        ...lvl,
+        total,
+        learned,
+        pct,
+      };
+    });
+  }, [levelTotals, totalLearned]);
+
+  // Play audio pronunciation with SpeechSynthesis
+  const playPronunciation = (text: string) => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+  };
 
   return (
-    <div className="relative min-h-dvh bg-[#f8f8f6] px-2.5 py-3 transition-colors duration-200 dark:bg-[#121214] sm:px-6 sm:py-8 lg:px-8">
-      <div className="mx-auto max-w-5xl">
-        {/* Main 2-Column Responsive Layout */}
-        <div className="grid gap-3.5 sm:gap-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:items-start">
-          {/* ======================================================== */}
-          {/* LEFT COLUMN: Overview & Activity Hub                     */}
-          {/* ======================================================== */}
-          <div className="w-full">
-            <div className="rounded-[22px] border border-black/[0.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_-12px_rgba(0,0,0,0.06)] dark:border-white/[0.08] dark:bg-[#1c1c1e] sm:rounded-[26px] sm:p-5">
-              {/* Inset Header */}
-              <div className="rounded-[18px] bg-[#f1f1ef] p-2.5 dark:bg-[#252528] sm:rounded-[20px] sm:p-3.5">
-                <div className="flex items-center gap-2.5 sm:gap-3">
-                  {/* Hub Icon with Status Indicator */}
-                  <span className="relative block size-10 shrink-0 sm:size-11">
-                    <div className="flex size-full items-center justify-center rounded-[12px] bg-[#242423] text-white shadow-xs dark:bg-white dark:text-[#242423] sm:rounded-[14px]">
-                      <GraduationCap className="size-5 sm:size-6" />
-                    </div>
-                    <span className="absolute -bottom-px -right-px grid size-3 place-items-center sm:size-3.5">
-                      <span
-                        className="relative size-full rounded-full ring-2 ring-white dark:ring-[#252528]"
-                        style={{ backgroundColor: "rgb(16, 185, 129)" }}
-                      />
-                    </span>
-                  </span>
+    <div className="min-h-dvh bg-[#F2F2F7] dark:bg-black text-[#1C1C1E] dark:text-[#F5F5F7] px-3.5 py-4 sm:px-6 sm:py-7 lg:px-8">
+      <div className="mx-auto max-w-[580px] space-y-4">
+        {/* ========================================================
+            iOS SEARCH BAR (With Active Focus & Cancel Button)
+           ======================================================== */}
+        <div className="flex items-center gap-2">
+          <div
+            onClick={() => {
+              setIsSearchActive(true);
+              searchInputRef.current?.focus();
+            }}
+            className="relative flex-1 flex items-center min-h-[44px] rounded-[14px] bg-[rgba(120,120,128,0.12)] dark:bg-[rgba(120,120,128,0.24)] px-3 text-[#6E6E73] dark:text-[#A1A1A6] transition-all cursor-text"
+          >
+            <Search className="size-[19px] shrink-0 text-[#8E8E93] mr-2.5 pointer-events-none" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              placeholder={t(
+                "শব্দ বা বাংলা অর্থ খুঁজুন…",
+                "Search words or Bangla meaning…",
+              )}
+              value={searchQuery}
+              onFocus={() => setIsSearchActive(true)}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-transparent text-[16px] text-[#1C1C1E] dark:text-[#F5F5F7] placeholder-[#8E8E93] outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSearchQuery("");
+                  searchInputRef.current?.focus();
+                }}
+                className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[rgba(120,120,128,0.3)] text-[#1C1C1E] dark:text-white text-xs ml-2"
+                aria-label="Clear search"
+              >
+                ✕
+              </button>
+            )}
+          </div>
 
-                  {/* Title & Status */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <p className="truncate text-[14px] font-semibold leading-5 text-[#242423] dark:text-[#f3f3f2] sm:text-[16px] sm:leading-6">
-                        {t("শব্দভাণ্ডার", "Vocabulary Hub")}
-                      </p>
-                      <TourReplayButton onReplay={startTour} />
-                    </div>
-                    <p className="flex items-center gap-1.5 text-[11px] leading-4 text-[#242423]/60 dark:text-zinc-400 sm:text-[12px]">
-                      <span className="truncate">{categoryLabel}</span>
-                      <span
-                        aria-hidden="true"
-                        className="text-[#242423]/30 dark:text-zinc-600"
+          {isSearchActive && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setIsSearchActive(false);
+              }}
+              className="text-[15.5px] font-medium text-[#F26419] dark:text-[#FF7A33] px-1 active:opacity-60 transition-opacity whitespace-nowrap"
+            >
+              {t("বাতিল", "Cancel")}
+            </button>
+          )}
+        </div>
+
+        {/* ========================================================
+            CONDITIONAL RENDERING:
+            IF SEARCH ACTIVE -> ONLY SHOW SEARCH RESULTS
+            IF IDLE -> SHOW 4-STAT, CEFR LEVELS & HOW LEVELS WORK
+           ======================================================== */}
+        {isSearchActive ? (
+          /* ================= SEARCH RESULTS VIEW ================= */
+          <div className="space-y-3.5 pt-1">
+            {!searchQuery.trim() ? (
+              /* Initial Search Guide & Popular Queries */
+              <div className="space-y-4">
+                <div>
+                  <div className="text-[13px] font-semibold text-[#6E6E73] dark:text-[#A1A1A6] uppercase tracking-wider px-1 mb-2">
+                    {t("জনপ্রিয় অনুসন্ধান", "Popular Searches")}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {POPULAR_SEARCHES.map((item) => (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery(item);
+                          searchInputRef.current?.focus();
+                        }}
+                        className="inline-flex items-center rounded-full bg-white dark:bg-[#1C1C1E] px-3.5 py-1.5 text-[14px] font-medium text-[#1C1C1E] dark:text-[#F5F5F7] shadow-xs active:scale-95 transition-transform"
                       >
-                        ·
-                      </span>
-                      <span className="truncate font-medium text-emerald-600 dark:text-emerald-400">
-                        {t("CEFR মানসম্মত", "CEFR Aligned")}
-                      </span>
+                        {item}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className={CARD}>
+                  <div className="text-center py-5">
+                    <div className="text-[34px] mb-2">📖</div>
+                    <b className="block text-[17px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]">
+                      {t(
+                        "অনুসন্ধান শুরু করতে টাইপ করুন",
+                        "Type to Search Words",
+                      )}
+                    </b>
+                    <p className="mt-1.5 text-[14px] text-[#6E6E73] dark:text-[#A1A1A6] max-w-xs mx-auto leading-[1.5]">
+                      {t(
+                        "ইংরেজি শব্দ বা বাংলা অর্থ লিখুন — ৫,০০০+ শব্দভাণ্ডার থেকে সাথে সাথে ফলাফল পাবেন।",
+                        "Search English words or Bangla meanings across the 5,000+ CEFR vocabulary.",
+                      )}
                     </p>
                   </div>
                 </div>
-
-                {/* Status / Retention Pill Row */}
-                <div
-                  role="radiogroup"
-                  aria-label="Progress Overview"
-                  className="mt-2.5 grid grid-cols-3 rounded-full bg-[#242423]/[0.05] p-0.5 dark:bg-white/[0.07] sm:mt-3"
-                >
-                  {/* Mastered Pill */}
-                  <div
-                    title="Mastered progress"
-                    className="relative flex h-7 items-center justify-center gap-1 rounded-full text-[11px] font-medium text-[#242423] dark:text-[#f3f3f2] sm:h-8 sm:gap-1.5 sm:text-[12px]"
-                  >
-                    <span className="absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.08)] dark:bg-[#323236]" />
-                    <span
-                      className="relative size-1.5 rounded-full"
-                      style={{ backgroundColor: "rgb(16, 185, 129)" }}
-                    />
-                    <span className="relative truncate font-semibold tabular-nums">
-                      {learnedLoaded ? `${overallPct}%` : "…"}
-                    </span>
-                  </div>
-
-                  {/* Daily Goal Pill */}
-                  <div
-                    title="Today's goal"
-                    className="relative flex h-7 items-center justify-center gap-1 rounded-full text-[11px] font-medium text-[#242423]/70 dark:text-zinc-400 sm:h-8 sm:gap-1.5 sm:text-[12px]"
-                  >
-                    <span
-                      className="relative size-1.5 rounded-full"
-                      style={{ backgroundColor: "rgb(99, 102, 241)" }}
-                    />
-                    <span className="relative truncate font-medium tabular-nums">
-                      {goalLoaded ? `${todayLearned}/${dailyGoal}` : "…"}
-                    </span>
-                  </div>
-
-                  {/* Streak Pill */}
-                  <div
-                    title="Active streak"
-                    className="relative flex h-7 items-center justify-center gap-1 rounded-full text-[11px] font-medium text-[#242423]/70 dark:text-zinc-400 sm:h-8 sm:gap-1.5 sm:text-[12px]"
-                  >
-                    <span
-                      className="relative size-1.5 rounded-full"
-                      style={{ backgroundColor: "rgb(245, 158, 11)" }}
-                    />
-                    <span className="relative truncate font-medium tabular-nums">
-                      {goalLoaded ? `${streak}d` : "…"}
-                    </span>
-                  </div>
+              </div>
+            ) : isSearching ? (
+              /* Loading State */
+              <div className={CARD}>
+                <div className="py-8 text-center text-[#6E6E73] dark:text-[#A1A1A6] text-[14.5px]">
+                  {t("খোঁজা হচ্ছে…", "Searching…")}
                 </div>
               </div>
-
-              {/* Quick Action Grid (3 Columns, highly responsive) */}
-              <div className="mt-2 grid grid-cols-3 gap-1.5 sm:gap-2">
-                {/* Take Quiz */}
-                <Link
-                  href="/quiz/vocabulary"
-                  className="group relative flex h-[64px] cursor-pointer flex-col justify-between rounded-[16px] bg-[#242423]/[0.04] p-2 text-left outline-none transition-all duration-150 hover:bg-[#242423]/[0.07] active:scale-[0.97] dark:bg-white/[0.05] dark:hover:bg-white/[0.08] sm:h-[74px] sm:rounded-[18px] sm:p-2.5"
-                >
-                  <span className="flex items-start justify-between">
-                    <span className="size-3.5 text-[#242423]/70 transition-colors group-hover:text-[#242423] dark:text-zinc-400 dark:group-hover:text-zinc-100 sm:size-4">
-                      <BookOpenCheck className="size-full" />
-                    </span>
-                    <ArrowUpRight className="size-3 text-[#242423]/40 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 dark:text-zinc-500 sm:size-3.5" />
-                  </span>
-                  <span className="truncate text-[11px] font-semibold text-[#242423] dark:text-[#f3f3f2] sm:text-[12px]">
-                    {t("কুইজ", "Quiz")}
-                  </span>
-                </Link>
-
-                {/* Quick Quiz */}
-                <Link
-                  href="/quiz/quick"
-                  className="group relative flex h-[64px] cursor-pointer flex-col justify-between rounded-[16px] bg-[#242423]/[0.04] p-2 text-left outline-none transition-all duration-150 hover:bg-[#242423]/[0.07] active:scale-[0.97] dark:bg-white/[0.05] dark:hover:bg-white/[0.08] sm:h-[74px] sm:rounded-[18px] sm:p-2.5"
-                >
-                  <span className="flex items-start justify-between">
-                    <span className="size-3.5 text-[#242423]/70 transition-colors group-hover:text-[#242423] dark:text-zinc-400 dark:group-hover:text-zinc-100 sm:size-4">
-                      <Trophy className="size-full" />
-                    </span>
-                    <ArrowUpRight className="size-3 text-[#242423]/40 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 dark:text-zinc-500 sm:size-3.5" />
-                  </span>
-                  <span className="truncate text-[11px] font-semibold text-[#242423] dark:text-[#f3f3f2] sm:text-[12px]">
-                    {t("কুইক", "Quick")}
-                  </span>
-                </Link>
-
-                {/* Practice Mode */}
-                <Link
-                  href="/quiz/mistakes"
-                  className="group relative flex h-[64px] cursor-pointer flex-col justify-between rounded-[16px] bg-[#242423]/[0.04] p-2 text-left outline-none transition-all duration-150 hover:bg-[#242423]/[0.07] active:scale-[0.97] dark:bg-white/[0.05] dark:hover:bg-white/[0.08] sm:h-[74px] sm:rounded-[18px] sm:p-2.5"
-                >
-                  <span className="flex items-start justify-between">
-                    <span className="size-3.5 text-[#242423]/70 transition-colors group-hover:text-[#242423] dark:text-zinc-400 dark:group-hover:text-zinc-100 sm:size-4">
-                      <Sparkles className="size-full" />
-                    </span>
-                    <ArrowUpRight className="size-3 text-[#242423]/40 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 dark:text-zinc-500 sm:size-3.5" />
-                  </span>
-                  <span className="truncate text-[11px] font-semibold text-[#242423] dark:text-[#f3f3f2] sm:text-[12px]">
-                    {t("অনুশীলন", "Practice")}
-                  </span>
-                </Link>
-              </div>
-
-              {/* Daily Target Progress Bar */}
-              <div
-                data-tour="daily-goal"
-                className="mt-2 rounded-[16px] bg-[#242423]/[0.03] p-2.5 dark:bg-white/[0.04] sm:mt-2.5 sm:rounded-[18px] sm:p-3"
-              >
-                <div className="flex items-center justify-between text-[11px] sm:text-[12px]">
-                  <span className="font-semibold text-[#242423] dark:text-[#f3f3f2]">
-                    {t("দৈনিক লক্ষ্য", "Daily Target")}
-                  </span>
-                  <span className="tabular-nums text-[#242423]/60 dark:text-zinc-400">
-                    {goalLoaded
-                      ? `${todayLearned}/${dailyGoal} ${t("শব্দ", "words")}`
-                      : "…"}
-                  </span>
+            ) : searchResults.length > 0 ? (
+              /* Search Results List */
+              <div>
+                <div className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] px-1 mb-2">
+                  {fmtNum(searchResults.length)}{" "}
+                  {t("টি ফলাফল পাওয়া গেছে", "results found")}
                 </div>
 
-                <div className="relative mt-2 h-1.5 overflow-hidden rounded-full bg-[#242423]/10 dark:bg-white/10">
-                  <div
-                    className="relative h-full overflow-hidden rounded-full bg-orange-500 transition-all duration-500"
-                    style={{ width: `${goalLoaded ? goalPct : 0}%` }}
+                <div className={GROUP}>
+                  {searchResults.map((w, idx) => {
+                    const learned = isLearned(w.id);
+                    const bookmarked = isBookmarked(w.id);
+                    const meaningText =
+                      w.meaningBn?.filter(Boolean).join(", ") || "";
+
+                    return (
+                      <div
+                        key={w.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setSelectedWord(normalizeWord(w))}
+                        className="relative flex items-center gap-3 px-4 py-3 min-h-[58px] active:bg-[rgba(120,120,128,0.12)] transition-colors cursor-pointer text-left"
+                      >
+                        {idx > 0 && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-0 left-4 right-0 h-[0.5px] bg-[rgba(60,60,67,0.14)] dark:bg-[rgba(84,84,88,0.5)]"
+                          />
+                        )}
+
+                        <span className="flex size-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[rgba(120,120,128,0.12)] font-mono text-[12px] font-bold text-[#6E6E73] dark:text-[#A1A1A6]">
+                          {w.level}
+                        </span>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <b className="text-[16.5px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                              {w.word}
+                            </b>
+                            {learned && (
+                              <span className="flex items-center text-[#34C759]">
+                                <CheckCircle className="size-4 fill-[#34C759]/20" />
+                              </span>
+                            )}
+                          </div>
+                          <span className="mt-0.5 block text-[13.5px] leading-[1.4] text-[#6E6E73] dark:text-[#A1A1A6] truncate">
+                            {meaningText}
+                            {w.wordType?.[0] && ` · ${w.wordType[0]}`}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleBookmark(w.id);
+                            }}
+                            className={cn(
+                              "flex size-9 items-center justify-center rounded-full transition-colors active:scale-90",
+                              bookmarked
+                                ? "text-[#F26419] dark:text-[#FF7A33]"
+                                : "text-[#AEAEB2] hover:text-[#6E6E73] dark:text-[#636366]",
+                            )}
+                            aria-label={`Bookmark ${w.word}`}
+                          >
+                            <Bookmark
+                              className={cn(
+                                "size-5",
+                                bookmarked && "fill-current",
+                              )}
+                            />
+                          </button>
+
+                          <ChevronRight className="size-4 shrink-0 text-[#AEAEB2] dark:text-[#636366]" />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              /* Empty Search Results */
+              <div className={CARD}>
+                <div className="p-6 text-center">
+                  <div className="text-[30px] mb-2">🔍</div>
+                  <b className="block text-[16px] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                    {t(
+                      `কোনো শব্দ পাওয়া যায়নি — "${searchQuery}"`,
+                      `No words found for "${searchQuery}"`,
+                    )}
+                  </b>
+                  <p className="mt-1 text-[13.5px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                    {t(
+                      "ইংরেজি বা বাংলা বানান চেক করে আবার চেষ্টা করুন।",
+                      "Check spelling or try searching another word.",
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="mt-3.5 inline-flex items-center rounded-full bg-[rgba(120,120,128,0.16)] px-4 py-1.5 text-[13px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-y-0 w-8 bg-gradient-to-r from-transparent via-white/50 to-transparent"
-                      style={{ transform: "translateX(600%)" }}
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-2 flex items-center justify-between text-[11px] sm:text-[12px]">
-                  <span className="flex items-center gap-1 font-medium text-[#242423]/70 dark:text-zinc-400">
-                    <Flame className="size-3.5 fill-amber-500 text-amber-500" />
-                    <span>
-                      {goalLoaded
-                        ? `${streak} ${t("দিনের ধারাবাহিকতা", "day streak")}`
-                        : "…"}
-                    </span>
-                  </span>
-                  <span className="font-semibold tabular-nums text-[#242423] dark:text-[#f3f3f2]">
-                    {goalLoaded ? `${goalPct}%` : "0%"}
-                  </span>
+                    {t("সার্চ মুছুন", "Clear Search")}
+                  </button>
                 </div>
               </div>
-
-              {/* 3-Metric Stats Row */}
-              <div className="mt-2 flex items-center justify-between gap-1.5 sm:mt-2.5 sm:gap-2">
-                <div className="min-w-0 flex-1 rounded-[14px] bg-[#242423]/[0.04] px-1.5 py-2 text-center dark:bg-white/[0.04] sm:rounded-2xl sm:px-2 sm:py-2.5">
-                  <p className="truncate text-[14px] font-semibold tabular-nums tracking-tight text-[#242423] dark:text-[#f3f3f2] sm:text-base">
-                    {totalWords.toLocaleString()}
-                  </p>
-                  <p className="truncate text-[10px] text-[#242423]/55 dark:text-zinc-400 sm:text-[11px]">
-                    {t("মোট শব্দ", "Total Words")}
-                  </p>
+            )}
+          </div>
+        ) : (
+          /* ================= NORMAL IDLE VIEW ================= */
+          <>
+            {/* 4-Metric Stat Row */}
+            <div className="rounded-[20px] bg-white dark:bg-[#1C1C1E] p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] grid grid-cols-4 divide-x divide-[rgba(60,60,67,0.14)] dark:divide-[rgba(84,84,88,0.5)] text-center">
+              <div className="px-1">
+                <div className="text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7] tabular-nums">
+                  {fmtNum(5)}
                 </div>
-                <div className="min-w-0 flex-1 rounded-[14px] bg-[#242423]/[0.04] px-1.5 py-2 text-center dark:bg-white/[0.04] sm:rounded-2xl sm:px-2 sm:py-2.5">
-                  <p className="truncate text-[14px] font-semibold tabular-nums tracking-tight text-[#242423] dark:text-[#f3f3f2] sm:text-base">
-                    {learnedLoaded ? totalLearned.toLocaleString() : "…"}
-                  </p>
-                  <p className="truncate text-[10px] text-[#242423]/55 dark:text-zinc-400 sm:text-[11px]">
-                    {t("শেখা শব্দ", "Learned")}
-                  </p>
+                <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 truncate">
+                  {t("লেভেল", "Levels")}
                 </div>
-                <div className="min-w-0 flex-1 rounded-[14px] bg-[#242423]/[0.04] px-1.5 py-2 text-center dark:bg-white/[0.04] sm:rounded-2xl sm:px-2 sm:py-2.5">
-                  <p className="truncate text-[14px] font-semibold tabular-nums tracking-tight text-[#242423] dark:text-[#f3f3f2] sm:text-base">
-                    {facets?.levelCount ?? 6}
-                  </p>
-                  <p className="truncate text-[10px] text-[#242423]/55 dark:text-zinc-400 sm:text-[11px]">
-                    {t("লেভেল", "Levels")}
-                  </p>
+              </div>
+              <div className="px-1">
+                <div className="text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7] tabular-nums">
+                  {fmtNum(totalWords.toLocaleString())}
+                </div>
+                <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 truncate">
+                  {t("মোট শব্দ", "Total Words")}
+                </div>
+              </div>
+              <div className="px-1">
+                <div className="text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7] tabular-nums">
+                  {learnedLoaded ? fmtNum(totalLearned.toLocaleString()) : "…"}
+                </div>
+                <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 truncate">
+                  {t("শেখা হয়েছে", "Learned")}
+                </div>
+              </div>
+              <div className="px-1">
+                <div className="text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7] tabular-nums">
+                  {fmtNum(activeDailyGoal)}
+                </div>
+                <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 truncate">
+                  {t("দৈনিক লক্ষ্য", "Daily Goal")}
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* ======================================================== */}
-          {/* RIGHT COLUMN: Workspaces-Style Level List                */}
-          {/* ======================================================== */}
-          <div className="w-full">
-            <div className="rounded-[22px] border border-black/[0.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_-12px_rgba(0,0,0,0.06)] dark:border-white/[0.08] dark:bg-[#1c1c1e] sm:rounded-[26px] sm:p-5">
-              {/* Inset Header for CEFR Levels */}
-              <div className="rounded-[18px] bg-[#f1f1ef] p-2.5 dark:bg-[#252528] sm:rounded-[20px] sm:p-3.5">
-                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                  <div>
-                    <h2 className="text-[14px] font-semibold leading-5 text-[#242423] dark:text-[#f3f3f2] sm:text-[16px] sm:leading-6">
-                      {t("CEFR লেভেলসমূহ", "CEFR Levels")}
-                    </h2>
-                    <p className="flex items-center gap-1.5 text-[11px] leading-4 text-[#242423]/60 dark:text-zinc-400 sm:text-[12px]">
-                      <span>
-                        {t(
-                          "লেভেলে ট্যাপ করে শব্দ শিখুন",
-                          "Tap any level to explore vocabulary",
-                        )}
-                      </span>
-                    </p>
-                  </div>
-
-                  {/* Tier Filter Pills (Even distribution with Apple sliding pill aesthetic) */}
-                  <div
-                    data-tour="tier-filter"
-                    role="radiogroup"
-                    aria-label="Filter by Tier"
-                    className="grid w-full grid-cols-4 rounded-full bg-[#242423]/[0.05] p-0.5 dark:bg-white/[0.07] sm:flex sm:w-auto"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setActiveTier("all")}
-                      className={cn(
-                        "relative flex h-7 cursor-pointer items-center justify-center rounded-full text-[11px] font-medium outline-none transition-colors duration-150 sm:h-8 sm:px-3 sm:text-[12px]",
-                        activeTier === "all"
-                          ? "text-[#242423] dark:text-[#f3f3f2]"
-                          : "text-[#242423]/55 hover:text-[#242423] dark:text-zinc-400 dark:hover:text-zinc-200",
-                      )}
-                    >
-                      {activeTier === "all" && (
-                        <span className="absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.08)] dark:bg-[#323236]" />
-                      )}
-                      <span className="relative">All</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTier("beginner")}
-                      className={cn(
-                        "relative flex h-7 cursor-pointer items-center justify-center rounded-full text-[11px] font-medium outline-none transition-colors duration-150 sm:h-8 sm:px-3 sm:text-[12px]",
-                        activeTier === "beginner"
-                          ? "text-[#242423] dark:text-[#f3f3f2]"
-                          : "text-[#242423]/55 hover:text-[#242423] dark:text-zinc-400 dark:hover:text-zinc-200",
-                      )}
-                    >
-                      {activeTier === "beginner" && (
-                        <span className="absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.08)] dark:bg-[#323236]" />
-                      )}
-                      <span className="relative">A1–A2</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTier("intermediate")}
-                      className={cn(
-                        "relative flex h-7 cursor-pointer items-center justify-center rounded-full text-[11px] font-medium outline-none transition-colors duration-150 sm:h-8 sm:px-3 sm:text-[12px]",
-                        activeTier === "intermediate"
-                          ? "text-[#242423] dark:text-[#f3f3f2]"
-                          : "text-[#242423]/55 hover:text-[#242423] dark:text-zinc-400 dark:hover:text-zinc-200",
-                      )}
-                    >
-                      {activeTier === "intermediate" && (
-                        <span className="absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.08)] dark:bg-[#323236]" />
-                      )}
-                      <span className="relative">B1–B2</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTier("advanced")}
-                      className={cn(
-                        "relative flex h-7 cursor-pointer items-center justify-center rounded-full text-[11px] font-medium outline-none transition-colors duration-150 sm:h-8 sm:px-3 sm:text-[12px]",
-                        activeTier === "advanced"
-                          ? "text-[#242423] dark:text-[#f3f3f2]"
-                          : "text-[#242423]/55 hover:text-[#242423] dark:text-zinc-400 dark:hover:text-zinc-200",
-                      )}
-                    >
-                      {activeTier === "advanced" && (
-                        <span className="absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.08)] dark:bg-[#323236]" />
-                      )}
-                      <span className="relative">C1–C2</span>
-                    </button>
-                  </div>
-                </div>
+            {/* CEFR Level Group */}
+            <div>
+              <div className="flex items-baseline justify-between mx-0.5 mb-2.5">
+                <h2 className="text-[18px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                  {t("CEFR লেভেল বেছে নিন", "Choose CEFR Level")}
+                </h2>
               </div>
 
-              {/* Grouped Level Items */}
-              <div
-                data-tour="level-cards"
-                className="mt-2 sm:mt-2.5 flex flex-col gap-1"
-              >
-                {filteredGroups.map((group) => (
-                  <div
-                    key={group.category || group.label}
-                    className="flex flex-col gap-1"
-                  >
-                    {/* Section Caption */}
-                    <p className="px-2 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#242423]/45 dark:text-zinc-500">
-                      {group.label} ({group.total.toLocaleString()}{" "}
-                      {t("শব্দ", "words")})
-                    </p>
+              <div className={GROUP}>
+                {levelItems.map((lvl, idx) => (
+                  <div key={lvl.code}>
+                    <Link
+                      href={`/vocabulary/${lvl.code.toLowerCase()}`}
+                      className="relative flex items-center gap-3 px-4 py-[11px] min-h-[52px] active:bg-[rgba(120,120,128,0.12)] transition-colors"
+                    >
+                      {idx > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-0 left-[64px] right-0 h-[0.5px] bg-[rgba(60,60,67,0.14)] dark:bg-[rgba(84,84,88,0.5)]"
+                        />
+                      )}
+                      <span
+                        className={cn(
+                          "flex size-[34px] shrink-0 items-center justify-center rounded-[10px] font-mono text-[13px] font-bold",
+                          lvl.badgeClass,
+                        )}
+                      >
+                        {lvl.code}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <b className="block text-[14px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                          {t(lvl.bn, lvl.en)}
+                        </b>
+                        <span className="mt-0.5 block text-[13.5px] leading-[1.45] text-[#6E6E73] dark:text-[#A1A1A6]">
+                          {fmtNum(lvl.learned)} / {fmtNum(lvl.total)}{" "}
+                          {t("শব্দ শেখা হয়েছে", "words learned")}
+                        </span>
+                        {/* <span className="mt-1.5 block h-[5px] w-full rounded-full bg-[rgba(120,120,128,0.2)] dark:bg-[rgba(120,120,128,0.36)] overflow-hidden">
+                          <i
+                            className="block h-full rounded-full bg-[#F26419] dark:bg-[#FF7A33]"
+                            style={{ width: `${lvl.pct}%` }}
+                          />
+                        </span> */}
+                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span
+                          className={cn(
+                            "inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-bold tabular-nums",
+                            lvl.pct > 0
+                              ? "bg-[#34C759]/15 text-[#34C759] dark:text-[#30D158]"
+                              : "bg-[rgba(120,120,128,0.12)] text-[#6E6E73] dark:text-[#A1A1A6]",
+                          )}
+                        >
+                          {fmtNum(lvl.pct)}%
+                        </span>
+                        <ChevronRight className="size-4 shrink-0 text-[#AEAEB2] dark:text-[#636366]" />
+                      </div>
+                    </Link>
 
-                    {/* Level Rows */}
-                    <div className="flex flex-col gap-1">
-                      {group.levels.map(({ level: lv, total }) => {
-                        const meta = LEVEL_META[lv] ?? LEVEL_META.A1;
-
-                        return (
-                          <Link
-                            key={lv}
-                            href={`/vocabulary/${lv.toLowerCase()}`}
-                            onClick={() =>
-                              setSelectedLevel(
-                                lv.toUpperCase() as Parameters<
-                                  typeof setSelectedLevel
-                                >[0],
-                              )
-                            }
-                            className="group relative flex min-h-[56px] w-full cursor-pointer items-center justify-between rounded-[14px] px-3 py-2 text-left outline-none transition-all duration-150 hover:bg-[#242423]/[0.04] focus-visible:ring-2 focus-visible:ring-[#242423]/30 active:scale-[0.99] dark:hover:bg-white/[0.05] sm:min-h-[60px] sm:rounded-[16px] sm:px-3.5 sm:py-2.5"
-                          >
-                            {/* Left: Clean Typographic Hierarchy */}
-                            <div className="min-w-0 flex-1 pr-3">
-                              <div className="flex items-center gap-2">
-                                <span className="inline-flex items-center justify-center rounded-[8px] bg-[#242423]/[0.06] px-2 py-0.5 font-mono text-[12px] font-bold tracking-tight text-[#242423] dark:bg-white/[0.08] dark:text-[#f3f3f2] sm:text-[13px]">
-                                  {lv}
-                                </span>
-                                <span className="truncate text-[13.5px] font-semibold text-[#242423] dark:text-[#f3f3f2] sm:text-[14.5px]">
-                                  {t(meta.labelBn, meta.label)}
-                                </span>
-                              </div>
-                              <p className="mt-0.5 truncate text-[11.5px] leading-4 text-[#242423]/55 dark:text-zinc-400 sm:text-[12.5px]">
-                                {t(meta.taglineBn, meta.tagline)}
-                              </p>
-                            </div>
-
-                            {/* Right: Word Count Pill & Subtle Action Chevron */}
-                            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                              <span className="rounded-full bg-[#242423]/[0.05] px-2 py-0.5 text-[10.5px] font-medium tabular-nums text-[#242423]/70 dark:bg-white/[0.08] dark:text-zinc-300 sm:px-2.5 sm:py-1 sm:text-[11px]">
-                                {total.toLocaleString()} {t("শব্দ", "words")}
-                              </span>
-                              <span className="grid size-7 place-items-center rounded-full text-[#242423]/40 transition-all duration-150 group-hover:bg-[#242423]/[0.06] group-hover:text-[#242423] group-hover:translate-x-0.5 dark:text-zinc-500 dark:group-hover:bg-white/[0.08] dark:group-hover:text-zinc-100 sm:size-8">
-                                <ChevronRight className="size-4" />
-                              </span>
-                            </div>
-                          </Link>
-                        );
-                      })}
-                    </div>
+                    {lvl.recommended && (
+                      <div className="px-4 pb-2.5 pt-0.5">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] dark:bg-[rgba(224,161,0,0.22)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#92400E] dark:text-[#FBBF24]">
+                          ⭐{" "}
+                          {t(
+                            "শুরু করার জন্য ভালো",
+                            "Recommended for Beginners",
+                          )}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
             </div>
-          </div>
-        </div>
+
+            {/* Card: How Levels Work */}
+            <div className={CARD}>
+              <b className="block text-[16px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]">
+                {t("লেভেল কীভাবে কাজ করে", "How CEFR Levels Work")}
+              </b>
+              <p className="mt-1.5 text-[14px] leading-[1.55] text-[#6E6E73] dark:text-[#A1A1A6]">
+                {t(
+                  "A1 থেকে C1 — প্রতিটি লেভেলে ধাপে ধাপে কঠিন শব্দ। A1 শেষ করে A2-তে যান। C2 এই প্ল্যাটফর্মে অন্তর্ভুক্ত নয়।",
+                  "From A1 to C1 — words gradually increase in difficulty. Start with A1 and advance as you build vocabulary.",
+                )}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {CEFR_LEVELS.map((l) => (
+                  <span
+                    key={l.code}
+                    className={cn(
+                      "inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[12px] font-bold",
+                      l.badgeClass,
+                    )}
+                  >
+                    {l.code} · {t(l.bn, l.en)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
-      <GuidedTour
-        config={VOCABULARY_HUB_TOUR}
-        isOpen={isTourOpen}
-        currentStepIndex={tourStepIndex}
-        onNext={tourNext}
-        onPrev={tourPrev}
-        onClose={closeTour}
-      />
+      {/* ========================================================
+          SHADCN / VAUL DRAGGABLE DRAWER (Word Details Sheet)
+         ======================================================== */}
+      <Drawer
+        open={!!selectedWord}
+        onOpenChange={(open) => {
+          if (!open) setSelectedWord(null);
+        }}
+      >
+        <DrawerContent className="focus:outline-none">
+          <DrawerHeader className="sr-only">
+            <DrawerTitle>{selectedWord?.word || "Word Details"}</DrawerTitle>
+            <DrawerDescription>
+              Complete vocabulary definition, examples and pronunciation
+            </DrawerDescription>
+          </DrawerHeader>
+
+          <div className="max-h-[82vh] overflow-y-auto px-1 py-1">
+            {selectedWord && <SeamlessWordDrawerContent word={selectedWord} />}
+          </div>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }
