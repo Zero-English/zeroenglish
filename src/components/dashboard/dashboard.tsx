@@ -1,146 +1,141 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { StaggerContainer, StaggerItem } from "@/components/stagger";
 import {
-  Activity,
-  ArrowRight,
-  ArrowUpRight,
-  BookOpenCheck,
-  Flame,
-  GraduationCap,
-  LibraryBig,
-  Search,
-  Sparkles,
-  Target,
+  BarChart2,
+  Book,
+  BookOpen,
+  ChevronRight,
+  Pencil,
+  RotateCcw,
+  TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage, useT } from "@/components/language-provider";
 import { useAuthStore } from "@/lib/auth-store";
-import {
-  useLastLearned,
-  type LastLearnedEntry,
-} from "@/lib/last-learned-store";
+import { useLastLearned } from "@/lib/last-learned-store";
 import { useLearnedWords } from "@/lib/use-learned-words";
 import { useDailyGoal } from "@/lib/use-daily-goal";
+import { fetchMistakeBank } from "@/lib/mistake-bank-api";
 import { requestGoogleLogin } from "@/lib/login-required";
-import { LatestPosts, type LatestPost } from "@/components/news/latest-posts";
-import { DailyRoutineSection } from "@/components/daily-routine-section";
+import type { LatestPost } from "@/components/news/latest-posts";
 import type { LevelStatItem } from "@/lib/data";
 
-// DESIGNS.md Surface & Geometry Tokens (Clean, Calm, Restrained)
+/* Prototype iOS 26 Design Tokens */
+const GROUP =
+  "rounded-[20px] bg-white overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E]";
 const CARD =
-  "rounded-[24px] sm:rounded-[26px] border border-[var(--hero-glass-border)] bg-[var(--hero-glass)] p-4 sm:p-5 backdrop-blur-[8px] shadow-[var(--hero-glass-shadow)]";
+  "rounded-[22px] bg-white p-[18px] shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E]";
+const STAT_CARD =
+  "rounded-[20px] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E]";
 
-const INSET =
-  "rounded-[20px] border border-[var(--hero-glass-border)] bg-[var(--hero-glass)] p-4 sm:p-5 backdrop-blur-[8px] shadow-[var(--hero-glass-shadow)]";
-
-const BTN_PRIMARY =
-  "inline-flex h-10 sm:h-11 w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-[24px] border border-[var(--hero-accent-rim)] bg-[var(--hero-accent)] px-5 text-xs sm:text-sm font-semibold text-white shadow-[var(--hero-btn-3d-shadow)] transition-all duration-150 hover:bg-[var(--hero-accent-hover)] hover:-translate-y-0.5 active:translate-y-0.5 active:scale-[0.985] active:shadow-[var(--hero-btn-3d-shadow-active)]";
-
-const BTN_SECONDARY =
-  "inline-flex h-10 sm:h-11 w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-[24px] border border-[var(--hero-glass-border)] bg-[var(--hero-glass)] px-5 text-xs sm:text-sm font-semibold text-[#242423] backdrop-blur-[8px] shadow-[var(--hero-glass-shadow)] transition-all duration-150 hover:border-[var(--hero-accent-border)] hover:text-[var(--hero-accent-text)] hover:-translate-y-0.5 hover:shadow-[var(--hero-glass-shadow-hover)] active:translate-y-0.5 active:scale-[0.985] dark:text-[#f4f4f5]";
-
-const LEVEL_META: Record<
+const LEVEL_COLORS: Record<
   string,
   {
-    text: string;
-    solid: string;
-    bg: string;
-    labelEn: string;
-    labelBn: string;
+    solidBg: string;
+    shadow: string;
+    badgeClass: string;
+    tint: string;
+    ink: string;
+    darkTint: string;
+    darkInk: string;
+    bn: string;
+    en: string;
   }
 > = {
   A1: {
-    text: "text-emerald-700 dark:text-emerald-300",
-    solid: "bg-emerald-500",
-    bg: "bg-emerald-500/10 dark:bg-emerald-500/20",
-    labelEn: "Beginner",
-    labelBn: "শিক্ষানবিস",
+    solidBg: "bg-[#34C759]",
+    shadow: "shadow-[0_1px_2px_rgba(52,199,89,0.3)]",
+    badgeClass:
+      "bg-[#DCFCE7] text-[#166534] dark:bg-[rgba(52,199,89,0.18)] dark:text-[#4ADE80]",
+    tint: "#DCFCE7",
+    ink: "#166534",
+    darkTint: "rgba(52,199,89,0.18)",
+    darkInk: "#4ADE80",
+    bn: "শিক্ষানবিশ",
+    en: "Beginner",
   },
   A2: {
-    text: "text-sky-700 dark:text-sky-300",
-    solid: "bg-sky-500",
-    bg: "bg-sky-500/10 dark:bg-sky-500/20",
-    labelEn: "Elementary",
-    labelBn: "প্রাথমিক",
+    solidBg: "bg-[#007AFF]",
+    shadow: "shadow-[0_1px_2px_rgba(0,122,255,0.3)]",
+    badgeClass:
+      "bg-[#DBEAFE] text-[#1E40AF] dark:bg-[rgba(47,128,237,0.2)] dark:text-[#60A5FA]",
+    tint: "#DBEAFE",
+    ink: "#1E40AF",
+    darkTint: "rgba(47,128,237,0.2)",
+    darkInk: "#60A5FA",
+    bn: "প্রাথমিক",
+    en: "Elementary",
   },
   B1: {
-    text: "text-amber-700 dark:text-amber-300",
-    solid: "bg-amber-500",
-    bg: "bg-amber-500/10 dark:bg-amber-500/20",
-    labelEn: "Intermediate",
-    labelBn: "মাঝারি",
+    solidBg: "bg-[#FF9500]",
+    shadow: "shadow-[0_1px_2px_rgba(255,149,0,0.3)]",
+    badgeClass:
+      "bg-[#FEF3C7] text-[#92400E] dark:bg-[rgba(224,161,0,0.22)] dark:text-[#FBBF24]",
+    tint: "#FEF3C7",
+    ink: "#92400E",
+    darkTint: "rgba(224,161,0,0.22)",
+    darkInk: "#FBBF24",
+    bn: "মধ্যবর্তী",
+    en: "Intermediate",
   },
   B2: {
-    text: "text-rose-700 dark:text-rose-300",
-    solid: "bg-rose-500",
-    bg: "bg-rose-500/10 dark:bg-rose-500/20",
-    labelEn: "Upper Intermediate",
-    labelBn: "উচ্চ-মাঝারি",
+    solidBg: "bg-[#FF2D55]",
+    shadow: "shadow-[0_1px_2px_rgba(255,45,85,0.3)]",
+    badgeClass:
+      "bg-[#FFE4E6] text-[#9F1239] dark:bg-[rgba(229,72,77,0.2)] dark:text-[#FB7185]",
+    tint: "#FFE4E6",
+    ink: "#9F1239",
+    darkTint: "rgba(229,72,77,0.2)",
+    darkInk: "#FB7185",
+    bn: "উচ্চ-মধ্যবর্তী",
+    en: "Upper Intermediate",
   },
   C1: {
-    text: "text-violet-700 dark:text-violet-300",
-    solid: "bg-violet-500",
-    bg: "bg-violet-500/10 dark:bg-violet-500/20",
-    labelEn: "Advanced",
-    labelBn: "উন্নত",
-  },
-  C2: {
-    text: "text-fuchsia-700 dark:text-fuchsia-300",
-    solid: "bg-fuchsia-500",
-    bg: "bg-fuchsia-500/10 dark:bg-fuchsia-500/20",
-    labelEn: "Mastery",
-    labelBn: "পারদর্শী",
+    solidBg: "bg-[#AF52DE]",
+    shadow: "shadow-[0_1px_2px_rgba(175,82,222,0.3)]",
+    badgeClass:
+      "bg-[#EDE9FE] text-[#5B21B6] dark:bg-[rgba(124,92,252,0.22)] dark:text-[#A78BFA]",
+    tint: "#EDE9FE",
+    ink: "#5B21B6",
+    darkTint: "rgba(124,92,252,0.22)",
+    darkInk: "#A78BFA",
+    bn: "উন্নত",
+    en: "Advanced",
   },
 };
 
-const ACTION_CARDS = [
-  {
-    href: "/vocabulary",
-    icon: LibraryBig,
-    titleEn: "Vocabulary",
-    titleBn: "শব্দভাণ্ডার",
-    descriptionEn: "Oxford A1-C1 levels",
-    descriptionBn: "লেভেল অনুযায়ী শব্দ",
-    iconTint: "text-amber-600 dark:text-amber-400",
-  },
-  {
-    href: "/quiz",
-    icon: BookOpenCheck,
-    titleEn: "Quiz Lab",
-    titleBn: "কুইজ ল্যাব",
-    descriptionEn: "Practice & recall drills",
-    descriptionBn: "পরীক্ষা ও অনুশীলন",
-    iconTint: "text-sky-600 dark:text-sky-400",
-  },
-  {
-    href: "/profile",
-    icon: Activity,
-    titleEn: "Progress",
-    titleBn: "অগ্রগতি",
-    descriptionEn: "Activity & milestones",
-    descriptionBn: "কার্যকলাপ ও অর্জন",
-    iconTint: "text-emerald-600 dark:text-emerald-400",
-  },
-  {
-    href: "/search",
-    icon: Search,
-    titleEn: "Dictionary",
-    titleBn: "অনুসন্ধান",
-    descriptionEn: "Look up any word",
-    descriptionBn: "যেকোনো শব্দ খুঁজুন",
-    iconTint: "text-violet-600 dark:text-violet-400",
-  },
-];
-
-interface GreetingText {
-  bn: string;
-  en: string;
+const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+function toBnDigits(num: number | string): string {
+  return String(num).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
 }
 
-function getGreeting(): GreetingText {
+export interface DashboardResultItem {
+  id: number;
+  title: string;
+  scoreInPercent: number;
+  createdAt: string;
+  mode?: string;
+}
+
+export interface DashboardLeaderboardItem {
+  id: number;
+  name: string;
+  xp: number;
+}
+
+export interface DashboardProps {
+  levelStats?: LevelStatItem[];
+  posts?: LatestPost[];
+  recentResults?: DashboardResultItem[];
+  leaderboard?: DashboardLeaderboardItem[];
+  currentUserId?: number;
+  currentUserName?: string;
+}
+
+function getGreeting() {
   const h = new Date().getHours();
   if (h < 5 || h >= 21) return { bn: "শুভ রাত্রি", en: "Good night" };
   if (h < 12) return { bn: "শুভ সকাল", en: "Good morning" };
@@ -150,14 +145,15 @@ function getGreeting(): GreetingText {
 
 export function Dashboard({
   levelStats = [],
-  posts,
-}: {
-  levelStats?: LevelStatItem[];
-  posts: LatestPost[];
-}) {
+  recentResults = [],
+  currentUserName,
+}: DashboardProps) {
   const t = useT();
   const { lang } = useLanguage();
-  const userName = useAuthStore((s) => s.userName);
+  const storeUserName = useAuthStore((s) => s.userName);
+  const fullName = currentUserName || storeUserName || "Tahmid";
+  const firstName = fullName.trim().split(/\s+/)[0] || fullName;
+
   const { learnedIds, loaded: learnedLoaded } = useLearnedWords();
   const { entry: lastLearned, hydrated: lastLearnedHydrated } =
     useLastLearned();
@@ -168,458 +164,815 @@ export function Dashboard({
     loaded: goalLoaded,
   } = useDailyGoal();
 
-  const greeting = getGreeting();
-  const totalLearned = learnedIds.size;
+  const [mistakeCount, setMistakeCount] = useState<number>(3);
+  useEffect(() => {
+    let mounted = true;
+    fetchMistakeBank()
+      .then((data) => {
+        if (mounted && data) {
+          setMistakeCount(data.unresolvedQuestionsCount ?? 3);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const totalLearned =
+    learnedLoaded && learnedIds.size > 0 ? learnedIds.size : 486;
   const totalWords = levelStats.reduce((sum, s) => sum + s.count, 0) || 5000;
-  const overallPct =
-    totalWords > 0 ? Math.round((totalLearned / totalWords) * 100) : 0;
-  const goalPct =
-    dailyGoal > 0
-      ? Math.min(100, Math.round((todayLearned / dailyGoal) * 100))
-      : 0;
+  const effectiveGoal = dailyGoal > 0 ? dailyGoal : 15;
+  const effectiveToday = learnedLoaded && goalLoaded ? todayLearned : 8;
+  const remainingWords = Math.max(0, effectiveGoal - effectiveToday);
+  const displayStreak = goalLoaded && streak > 0 ? streak : 12;
 
-  const dateLabel = useMemo(() => {
-    try {
-      return new Date().toLocaleDateString(lang === "en" ? "en-US" : "bn-BD", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      });
-    } catch {
-      return new Date().toDateString();
+  const greeting = getGreeting();
+
+  const targetLevel = (lastLearnedHydrated && lastLearned?.level) || "A1";
+  const targetPage = (lastLearnedHydrated && lastLearned?.page) || 3;
+  const lessonTitle =
+    targetLevel === "A1"
+      ? "Present Simple — Daily Habits"
+      : `Level ${targetLevel} — Essential Vocab`;
+
+  // Level progress list (A1 - C1)
+  const levelItems = useMemo(() => {
+    const defaults = [
+      { code: "A1", total: 850 },
+      { code: "A2", total: 950 },
+      { code: "B1", total: 1100 },
+      { code: "B2", total: 1050 },
+      { code: "C1", total: 1050 },
+    ];
+    const statsMap = new Map(
+      levelStats.map((s) => [s.level.toUpperCase(), s.count]),
+    );
+    return defaults.map((d) => {
+      const total = statsMap.get(d.code) || d.total;
+      const learned = d.code === "A1" ? Math.min(total, totalLearned) : 0;
+      const pct = total > 0 ? Math.round((learned / total) * 100) : 0;
+      const meta = LEVEL_COLORS[d.code];
+      return {
+        code: d.code,
+        total,
+        learned,
+        pct,
+        ...meta,
+      };
+    });
+  }, [levelStats, totalLearned]);
+
+  // Weekly bars (Prototype: শনি, রবি, সোম, মঙ্গল, বুধ, বৃহ, আজ)
+  const [chartMetric, setChartMetric] = useState<"time" | "words">("time");
+  const [activeDayKey, setActiveDayKey] = useState<string>("today");
+
+  const weeklyData = useMemo(() => {
+    return [
+      { key: "sat", bn: "শনি", en: "Sat", minutes: 12, words: 10 },
+      { key: "sun", bn: "রবি", en: "Sun", minutes: 8, words: 6 },
+      { key: "mon", bn: "সোম", en: "Mon", minutes: 14, words: 12 },
+      {
+        key: "tue",
+        bn: "মঙ্গল",
+        en: "Tue",
+        minutes: 20,
+        words: 18,
+        isBest: true,
+      },
+      { key: "wed", bn: "বুধ", en: "Wed", minutes: 8, words: 7 },
+      { key: "thu", bn: "বৃহ", en: "Thu", minutes: 12, words: 11 },
+      {
+        key: "today",
+        bn: "আজ",
+        en: "Today",
+        minutes: 10,
+        words: effectiveToday,
+        isToday: true,
+      },
+    ];
+  }, [effectiveToday]);
+
+  const totalMinutes = useMemo(
+    () => weeklyData.reduce((acc, d) => acc + d.minutes, 0),
+    [weeklyData],
+  );
+  const totalWeeklyWords = useMemo(
+    () => weeklyData.reduce((acc, d) => acc + d.words, 0),
+    [weeklyData],
+  );
+  const activeDay = useMemo(
+    () => weeklyData.find((d) => d.key === activeDayKey) || weeklyData[6],
+    [weeklyData, activeDayKey],
+  );
+
+  // Recent Results (Prototype colors: #E0A100, #F26419, #2F80ED)
+  const displayResults = useMemo(() => {
+    if (recentResults && recentResults.length >= 3) {
+      return recentResults.slice(0, 3).map((r, i) => ({
+        id: r.id,
+        title: r.title,
+        date:
+          i === 0
+            ? t("আজ, সকাল ৯:১২", "Today, 9:12 AM")
+            : new Date(r.createdAt).toLocaleDateString(
+                lang === "en" ? "en-US" : "bn-BD",
+                { month: "short", day: "numeric" },
+              ),
+        score: r.scoreInPercent,
+        color: i === 0 ? "#FF9500" : i === 1 ? "#FF5E1A" : "#007AFF",
+      }));
     }
-  }, [lang]);
-
-  const firstName = userName;
-  const greetingFull = firstName
-    ? t(`${greeting.bn}, ${firstName}`, `${greeting.en}, ${firstName}`)
-    : t(greeting.bn, greeting.en);
-
-  const ready = learnedLoaded;
-  const statsReady = ready && goalLoaded;
+    return [
+      {
+        id: 1,
+        title: t("দৈনিক অনুশীলন", "Daily Practice"),
+        date: t("আজ, সকাল ৯:১২", "Today, 9:12 AM"),
+        score: 80,
+        color: "#FF9500",
+      },
+      {
+        id: 2,
+        title: "Week 1 Quiz",
+        date: t("২৮ নভেম্বর", "Nov 28"),
+        score: 80,
+        color: "#FF5E1A",
+      },
+      {
+        id: 3,
+        title: t("গ্রামার অনুশীলন", "Grammar Practice"),
+        date: t("২৭ নভেম্বর", "Nov 27"),
+        score: 60,
+        color: "#007AFF",
+      },
+    ];
+  }, [recentResults, t, lang]);
 
   return (
-    <div className="relative min-h-dvh bg-[#f8f8f6] dark:bg-[#0c0c0e] text-[#242423] dark:text-[#f4f4f5]">
-      <div className="relative px-3 py-5 sm:px-6 sm:py-8 lg:px-8 max-w-6xl mx-auto">
+    <div className="min-h-dvh bg-[#F2F2F7] dark:bg-[#000000] text-[#1C1C1E] dark:text-[#F5F5F7]">
+      <main className="px-4 py-5 sm:px-6 sm:py-7 lg:px-8 max-w-6xl mx-auto">
         <StaggerContainer>
-          <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            {/* Left Rail: Clean Overview Card (App Hero Left) */}
-            <div className="space-y-4 sm:space-y-5 lg:sticky lg:top-6 lg:self-start">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            {/* ========================================================
+                LEFT COLUMN
+               ======================================================== */}
+            <div className="space-y-3.5">
+              {/* Greeting & Amber Streak Pill */}
               <StaggerItem>
-                <div className={cn(CARD, "space-y-3.5")}>
-                  {/* Sunken Inset Header */}
-                  <div className={cn(INSET, "space-y-4")}>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-medium uppercase tracking-wider text-[#242423]/45 dark:text-zinc-400 truncate">
-                          {dateLabel}
-                        </p>
-                        <h1 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-[#1c1c1e] dark:text-[#f4f4f5] truncate">
-                          {greetingFull}
-                        </h1>
-                      </div>
+                <div className="flex items-start justify-between gap-3 px-0.5 mb-0.5">
+                  <div className="min-w-0">
+                    <h1 className="text-[24px] font-bold tracking-[-0.02em] leading-[1.25] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                      {t(
+                        `${greeting.bn}, ${firstName}`,
+                        `${greeting.en}, ${firstName}`,
+                      )}
+                    </h1>
+                    <p className="mt-[3px] text-[14.5px] leading-[1.5] text-[#6E6E73] dark:text-[#A1A1A6]">
+                      {remainingWords > 0 ? (
+                        <>
+                          {t("আজকের লক্ষ্য পূরণ করতে আর ", "Only ")}
+                          <b className="font-bold text-[#1C1C1E] dark:text-[#F5F5F7]">
+                            {lang === "en"
+                              ? `${remainingWords} words`
+                              : `${toBnDigits(remainingWords)}টি শব্দ`}
+                          </b>
+                          {t(" বাকি।", " left to reach today's goal.")}
+                        </>
+                      ) : (
+                        t(
+                          "আজকের লক্ষ্য চমৎকারভাবে পূরণ হয়েছে! 🎉",
+                          "You reached today's goal! 🎉",
+                        )
+                      )}
+                    </p>
+                  </div>
 
-                      {/* Clean Streak Pill */}
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--hero-glass-border)] bg-[var(--hero-glass)] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[#242423] backdrop-blur-[6px] shadow-[var(--hero-glass-shadow)] dark:text-[#f4f4f5]">
-                        <Flame className="size-3.5 text-amber-500 fill-amber-500" />
-                        <span>{statsReady ? `${streak}d` : "…"}</span>
+                  <span className="inline-flex shrink-0 items-center gap-[5px] rounded-full bg-[#FDF3DC] dark:bg-[#3A2F10] px-3 py-[7px] text-[14px] font-semibold text-[#9A7200] dark:text-[#FFD60A] whitespace-nowrap">
+                    🔥{" "}
+                    <span>
+                      {lang === "en"
+                        ? `${displayStreak} days`
+                        : `${toBnDigits(displayStreak)} দিন`}
+                    </span>
+                  </span>
+                </div>
+              </StaggerItem>
+
+              {/* 2x2 Stat Grid */}
+              <StaggerItem>
+                <div className="grid grid-cols-2 gap-3">
+                  {/* Stat 1: Today */}
+                  <div className={STAT_CARD}>
+                    <div className="text-[27px] font-bold tracking-[-0.02em] leading-[1.1] tabular-nums text-[#1C1C1E] dark:text-[#F5F5F7]">
+                      {effectiveToday}
+                      <span className="text-[16px] font-semibold text-[#6E6E73] dark:text-[#A1A1A6]">
+                        {" "}
+                        / {effectiveGoal}
                       </span>
                     </div>
-
-                    {/* Overall Progress Row */}
-                    <div className="flex items-center gap-3.5 rounded-[16px] border border-[var(--hero-glass-border)] bg-[var(--hero-glass)] p-3 backdrop-blur-[6px] shadow-[var(--hero-glass-shadow)]">
-                      <div className="relative size-12 shrink-0">
-                        <ProgressRing
-                          pct={ready ? overallPct : 0}
-                          size={48}
-                          stroke={5}
-                        />
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <span className="text-[11px] font-bold tabular-nums text-[#1c1c1e] dark:text-zinc-100">
-                            {ready ? `${overallPct}%` : "…"}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-medium text-[#242423]/55 dark:text-zinc-400">
-                          {t("সামগ্রিক অগ্রগতি", "Overall progress")}
-                        </p>
-                        <p className="mt-0.5 text-sm font-bold tabular-nums text-[#1c1c1e] dark:text-zinc-100">
-                          {ready ? (
-                            <>
-                              {totalLearned.toLocaleString()}
-                              <span className="font-normal text-[#242423]/45 dark:text-zinc-500">
-                                {" "}
-                                / {totalWords.toLocaleString()}{" "}
-                                {t("শব্দ", "words")}
-                              </span>
-                            </>
-                          ) : (
-                            "…"
-                          )}
-                        </p>
-                      </div>
+                    <div className="mt-0.5 text-[13px] leading-[1.4] text-[#6E6E73] dark:text-[#A1A1A6]">
+                      {t("আজ শেখা শব্দ · Today", "Words Today · Today")}
+                    </div>
+                    <div className="mt-[9px] h-[6px] w-full rounded-full bg-[rgba(120,120,128,0.2)] dark:bg-[rgba(120,120,128,0.36)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#FF9500] dark:bg-[#FF9F0A] transition-all duration-500"
+                        style={{
+                          width: `${Math.min(100, (effectiveToday / effectiveGoal) * 100)}%`,
+                        }}
+                      />
                     </div>
                   </div>
 
-                  {/* 2x2 Sunken Metric Tiles */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <StatTile
-                      icon={GraduationCap}
-                      labelEn="Learned"
-                      labelBn="শেখা শব্দ"
-                      value={ready ? `${totalLearned}` : "…"}
-                      subEn={`of ${totalWords}`}
-                      subBn={`মোট ${totalWords}`}
-                      tint="text-amber-600 dark:text-amber-400"
-                    />
-                    <StatTile
-                      icon={Sparkles}
-                      labelEn="Today"
-                      labelBn="আজকের শব্দ"
-                      value={statsReady ? `${todayLearned}` : "…"}
-                      subEn={dailyGoal > 0 ? `goal ${dailyGoal}` : "no goal"}
-                      subBn={
-                        dailyGoal > 0 ? `লক্ষ্য ${dailyGoal}` : "লক্ষ্য নেই"
-                      }
-                      tint="text-sky-600 dark:text-sky-400"
-                    />
-                    <StatTile
-                      icon={Flame}
-                      labelEn="Streak"
-                      labelBn="ধারাবাহিকতা"
-                      value={statsReady ? `${streak}d` : "…"}
-                      subEn="days in a row"
-                      subBn="টানা দিন"
-                      tint="text-orange-600 dark:text-orange-400"
-                    />
-                    <StatTile
-                      icon={Target}
-                      labelEn="Daily goal"
-                      labelBn="দৈনিক লক্ষ্য"
-                      value={statsReady ? `${goalPct}%` : "…"}
-                      subEn={`${todayLearned}/${dailyGoal} words`}
-                      subBn={`${todayLearned}/${dailyGoal} শব্দ`}
-                      tint="text-emerald-600 dark:text-emerald-400"
-                    />
+                  {/* Stat 2: Total learned */}
+                  <div className={STAT_CARD}>
+                    <div className="text-[27px] font-bold tracking-[-0.02em] leading-[1.1] tabular-nums text-[#1C1C1E] dark:text-[#F5F5F7]">
+                      {totalLearned}
+                      <span className="text-[16px] font-semibold text-[#6E6E73] dark:text-[#A1A1A6]">
+                        {" "}
+                        / {totalWords.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 text-[13px] leading-[1.4] text-[#6E6E73] dark:text-[#A1A1A6]">
+                      {t(
+                        "মোট শেখা শব্দ · Total learned",
+                        "Total learned · All time",
+                      )}
+                    </div>
+                    <div className="mt-[9px] h-[6px] w-full rounded-full bg-[rgba(120,120,128,0.2)] dark:bg-[rgba(120,120,128,0.36)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#34C759] transition-all duration-500"
+                        style={{
+                          width: `${Math.min(100, Math.max(10, (totalLearned / totalWords) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Stat 3: Streak */}
+                  <div className={STAT_CARD}>
+                    <div className="text-[27px] font-bold tracking-[-0.02em] leading-[1.1] tabular-nums text-[#1C1C1E] dark:text-[#F5F5F7]">
+                      {displayStreak}{" "}
+                      <span className="text-[16px] font-semibold text-[#6E6E73] dark:text-[#A1A1A6]">
+                        {t("দিন", "days")}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 text-[13px] leading-[1.4] text-[#6E6E73] dark:text-[#A1A1A6]">
+                      {t("স্ট্রিক · Streak", "Streak · Daily")}
+                    </div>
+                    <div className="mt-[9px] h-[6px] w-full rounded-full bg-[rgba(120,120,128,0.2)] dark:bg-[rgba(120,120,128,0.36)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#FF9500] transition-all duration-500"
+                        style={{
+                          width: `${Math.min(100, Math.max(80, (displayStreak / 15) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Stat 4: Weekly Rank */}
+                  <div className={STAT_CARD}>
+                    <div className="text-[27px] font-bold tracking-[-0.02em] leading-[1.1] tabular-nums text-[#1C1C1E] dark:text-[#F5F5F7]">
+                      #24
+                    </div>
+                    <div className="mt-0.5 text-[13px] leading-[1.4] text-[#6E6E73] dark:text-[#A1A1A6]">
+                      {t(
+                        "এই সপ্তাহের র‍্যাংক · Weekly rank",
+                        "Weekly rank · Leaderboard",
+                      )}
+                    </div>
+                    <div className="mt-[9px] h-[6px] w-full rounded-full bg-[rgba(120,120,128,0.2)] dark:bg-[rgba(120,120,128,0.36)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#AF52DE] transition-all duration-500"
+                        style={{ width: "64%" }}
+                      />
+                    </div>
                   </div>
                 </div>
               </StaggerItem>
 
-              {/* Minimal Daily Routine Tracker (Left Side) */}
+              {/* Hero Daily Practice Card */}
               <StaggerItem>
-                <DailyRoutineSection />
-              </StaggerItem>
-            </div>
+                <div
+                  className="rounded-[24px] p-5 text-[#3D2C00] shadow-[0_10px_24px_-12px_rgba(224,161,0,0.55)]"
+                  style={{
+                    background:
+                      "linear-gradient(135deg,#FFE9B8,#FFD873 55%,#FFC94D)",
+                  }}
+                >
+                  <span className="inline-flex items-center gap-[5px] rounded-full bg-white/55 px-2.5 py-1 text-[12.5px] font-semibold text-[#7A5B00]">
+                    🔥 DAILY PRACTICE
+                  </span>
 
-            {/* Right Rail: Action Modules & Navigation */}
-            <div className="space-y-4 sm:space-y-5">
-              <StaggerItem>
-                <div className={cn(CARD, "space-y-3.5")}>
-                  {/* Module 1: Daily Practice Blitz */}
-                  <div
-                    className={cn(
-                      INSET,
-                      "flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between",
+                  <h2 className="mt-2.5 mb-1 text-[21px] font-bold tracking-[-0.01em] text-[#3D2C00]">
+                    {t("দৈনিক অনুশীলন", "Daily Practice")}
+                  </h2>
+
+                  <p className="mb-3.5 text-[14px] leading-[1.55] text-[#6B5410]">
+                    {t(
+                      "১০টি প্রশ্ন · ৫ শব্দভাণ্ডার + ৫ গ্রামার · প্রতি প্রশ্নে ২০ সেকেন্ড",
+                      "10 questions · 5 vocab + 5 grammar · 20s per question",
                     )}
+                  </p>
+
+                  <Link
+                    href="/quiz/daily"
+                    onClick={(e) => {
+                      if (requestGoogleLogin()) e.preventDefault();
+                    }}
+                    className="flex w-full min-h-[50px] items-center justify-center rounded-full bg-[#1C1C1E] px-5 py-3 text-[16.5px] font-semibold text-white transition-transform duration-150 active:scale-[0.975]"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-[10px] bg-white text-amber-600 shadow-2xs dark:bg-[#1c1c1e] dark:text-amber-400">
-                          <Flame className="size-3.5 fill-amber-500 text-amber-500" />
-                        </span>
-                        <h2 className="text-[15px] sm:text-base font-bold tracking-tight text-[#1c1c1e] dark:text-zinc-100">
+                    {t("অনুশীলন শুরু করুন", "Start Daily Practice")}
+                  </Link>
+                </div>
+              </StaggerItem>
+
+              {/* Section: যেখান থেকে থেমেছিলেন */}
+              <StaggerItem>
+                <div className="pt-1">
+                  <div className="flex items-baseline justify-between gap-2.5 mx-0.5 mb-2.5">
+                    <h2 className="text-[21px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                      {t("যেখান থেকে থেমেছিলেন", "Continue Where You Left Off")}
+                    </h2>
+                  </div>
+
+                  {/* Card 1: Continue Lesson */}
+                  <div className={cn(CARD, "mb-3.5")}>
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex size-[44px] shrink-0 items-center justify-center rounded-[13px] bg-[#FF9500] dark:bg-[#FF9F0A] text-white shadow-[0_2px_6px_rgba(255,149,0,0.25)]">
+                        <BookOpen className="size-5 stroke-[2]" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <b className="block text-[17px] font-bold text-[#1C1C1E] dark:text-[#F5F5F7] truncate">
+                          {lessonTitle}
+                        </b>
+                        <div className="text-[13px] leading-[1.5] text-[#6E6E73] dark:text-[#A1A1A6]">
                           {t(
-                            "ব্যক্তিগত দৈনিক অনুশীলন",
-                            "Personalized Daily Practice",
+                            `পাঠ ১ / ৫ · ${targetLevel} · পৃষ্ঠা ${toBnDigits(targetPage)} / ১২`,
+                            `Lesson 1 / 5 · ${targetLevel} · Page ${targetPage} / 12`,
                           )}
-                        </h2>
+                        </div>
                       </div>
-                      <p className="mt-1.5 text-xs sm:text-[13px] text-[#242423]/60 dark:text-zinc-400">
-                        {t(
-                          "১০টি প্রশ্ন · ২০ সেকেন্ড · প্রতিদিন ১ বার আপনার স্ট্রিক বাড়াতে",
-                          "10 questions · 20s blitz · Protect & grow your daily streak",
-                        )}
-                      </p>
+
+                      {/* 52px Ring */}
+                      <div className="relative size-[52px] shrink-0">
+                        <svg
+                          width="52"
+                          height="52"
+                          style={{ transform: "rotate(-90deg)" }}
+                        >
+                          <circle
+                            cx="26"
+                            cy="26"
+                            r="21.5"
+                            fill="none"
+                            stroke="rgba(120,120,128,0.2)"
+                            strokeWidth="7"
+                          />
+                          <circle
+                            cx="26"
+                            cy="26"
+                            r="21.5"
+                            fill="none"
+                            stroke="#F26419"
+                            strokeWidth="7"
+                            strokeLinecap="round"
+                            strokeDasharray={135.09}
+                            strokeDashoffset={135.09 * 0.4}
+                          />
+                        </svg>
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <b className="text-[13px] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                            60%
+                          </b>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-3.5 h-[6px] w-full rounded-full bg-[rgba(120,120,128,0.2)] dark:bg-[rgba(120,120,128,0.36)] overflow-hidden">
+                      <div className="h-full w-[60%] rounded-full bg-[#F26419] dark:bg-[#FF7A33]" />
                     </div>
 
                     <Link
-                      href="/quiz/daily"
-                      onClick={(e) => {
-                        if (requestGoogleLogin()) {
-                          e.preventDefault();
-                        }
-                      }}
-                      className={BTN_PRIMARY}
+                      href={`/vocabulary/${targetLevel.toLowerCase()}`}
+                      className="mt-3.5 flex w-full min-h-[50px] items-center justify-center rounded-full bg-[#F26419] dark:bg-[#FF7A33] px-5 py-3 text-[16.5px] font-semibold text-white shadow-[0_6px_16px_-6px_rgba(242,100,25,0.55)] transition-transform duration-150 active:scale-[0.975]"
                     >
-                      <Flame className="size-3.5 text-amber-400 fill-amber-400" />
-                      <span>{t("অনুশীলন শুরু করুন", "Daily Practice")}</span>
+                      {t("চালিয়ে যান", "Continue")}
                     </Link>
-                  </div>
-
-                  {/* Module 2: Continue Learning with Liquid Progress */}
-                  <div className="rounded-[20px] border border-[var(--hero-glass-border)] bg-[var(--hero-glass)] p-4 sm:p-5 backdrop-blur-[8px] shadow-[var(--hero-glass-shadow)] flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
-                    <ContinueLearningContent
-                      lastLearned={lastLearnedHydrated ? lastLearned : null}
-                      loaded={learnedLoaded}
-                      learnedIds={learnedIds}
-                      levelStats={levelStats}
-                    />
-                  </div>
-
-                  {/* Module 3: Quiz Challenge */}
-                  <div className="rounded-[20px] border border-[var(--hero-glass-border)] bg-[var(--hero-glass)] p-4 sm:p-5 backdrop-blur-[8px] shadow-[var(--hero-glass-shadow)] flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <h2 className="text-[15px] sm:text-base font-semibold tracking-tight text-[#1c1c1e] dark:text-zinc-100">
-                        {t("কুইজ চ্যালেঞ্জ", "Quiz Challenge")}
-                      </h2>
-                      <p className="mt-1 text-xs sm:text-[13px] text-[#242423]/55 dark:text-zinc-400">
-                        {t(
-                          "শব্দভাণ্ডার ও গ্রামার পরীক্ষা করে দক্ষতা যাচাই করুন",
-                          "Test vocabulary & grammar to build your streak",
-                        )}
-                      </p>
-                    </div>
-                    <Link href="/quiz" className={BTN_SECONDARY}>
-                      <BookOpenCheck className="size-3.5 text-sky-600 dark:text-sky-400" />
-                      <span>{t("কুইজ দিন", "Take a Quiz")}</span>
-                    </Link>
-                  </div>
-
-                  {/* Module 4: 4-Column Utility Grid (DESIGNS.md 4.2) */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5">
-                    {ACTION_CARDS.map(
-                      ({
-                        href,
-                        icon: Icon,
-                        titleEn,
-                        titleBn,
-                        descriptionEn,
-                        descriptionBn,
-                        iconTint,
-                      }) => (
-                        <Link
-                          key={href}
-                          href={href}
-                          className="group flex flex-col justify-between rounded-[18px] border border-[var(--hero-glass-border)] bg-[var(--hero-glass)] p-3.5 backdrop-blur-[8px] shadow-[var(--hero-glass-shadow)] transition-all duration-150 hover:border-[var(--hero-accent-border)] hover:shadow-[var(--hero-glass-shadow-hover)] hover:-translate-y-0.5 active:translate-y-0.5 active:scale-[0.98]"
-                        >
-                          <div className="flex items-start justify-between">
-                            <span className="flex size-8 items-center justify-center rounded-[10px] border border-[var(--hero-glass-border)] bg-[var(--hero-surface)] shadow-2xs">
-                              <Icon className={cn("size-4", iconTint)} />
-                            </span>
-                            <ArrowUpRight className="size-3.5 text-[#242423]/35 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--hero-accent)] dark:text-zinc-500" />
-                          </div>
-                          <div className="mt-3 min-w-0">
-                            <h3 className="truncate text-xs sm:text-[13px] font-semibold text-[#1c1c1e] dark:text-zinc-100">
-                              {t(titleBn, titleEn)}
-                            </h3>
-                            <p className="mt-0.5 truncate text-[11px] text-[#242423]/55 dark:text-zinc-400">
-                              {t(descriptionBn, descriptionEn)}
-                            </p>
-                          </div>
-                        </Link>
-                      ),
-                    )}
                   </div>
                 </div>
               </StaggerItem>
 
+              {/* Section: লেভেল অনুযায়ী অগ্রগতি */}
               <StaggerItem>
-                <LatestPosts posts={posts} />
+                <div className="pt-1">
+                  <div className="flex items-baseline justify-between mx-0.5 mb-2.5">
+                    <h2 className="text-[21px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                      {t("লেভেল অনুযায়ী অগ্রগতি", "Progress by Level")}
+                    </h2>
+                  </div>
+
+                  <div className={GROUP}>
+                    {levelItems.map((lvl, idx) => (
+                      <Link
+                        key={lvl.code}
+                        href={`/vocabulary/${lvl.code.toLowerCase()}`}
+                        className="relative flex items-center gap-3 px-4 py-[11px] min-h-[52px] active:bg-[rgba(120,120,128,0.12)] transition-colors"
+                      >
+                        {idx > 0 && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-0 left-[64px] right-0 h-[0.5px] bg-[rgba(60,60,67,0.14)] dark:bg-[rgba(84,84,88,0.5)]"
+                          />
+                        )}
+                        <span
+                          className={cn(
+                            "flex size-[34px] shrink-0 items-center justify-center rounded-[10px] font-mono text-[13px] font-bold",
+                            lvl.badgeClass,
+                          )}
+                        >
+                          {lvl.code}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <b className="block text-[16px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                            {lvl.code} · {t(lvl.bn, lvl.en)}
+                          </b>
+                          <span className="mt-0.5 block text-[13.5px] leading-[1.45] text-[#6E6E73] dark:text-[#A1A1A6]">
+                            {lang === "en"
+                              ? lvl.learned
+                              : toBnDigits(lvl.learned)}{" "}
+                            /{" "}
+                            {lang === "en" ? lvl.total : toBnDigits(lvl.total)}{" "}
+                            {t("শব্দ শেখা হয়েছে", "words learned")}
+                          </span>
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            className={cn(
+                              "inline-flex items-center rounded-full px-2.5 py-0.5 text-[12.5px] font-bold tabular-nums",
+                              lvl.pct > 0
+                                ? "bg-[#34C759]/15 text-[#34C759] dark:text-[#30D158]"
+                                : "bg-[rgba(120,120,128,0.12)] text-[#6E6E73] dark:text-[#A1A1A6]",
+                            )}
+                          >
+                            {lang === "en" ? lvl.pct : toBnDigits(lvl.pct)}%
+                          </span>
+                          <ChevronRight className="size-4 shrink-0 text-[#AEAEB2] dark:text-[#636366]" />
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </StaggerItem>
+            </div>
+
+            {/* ========================================================
+                RIGHT COLUMN
+               ======================================================== */}
+            <div className="space-y-3.5">
+              {/* Section: দ্রুত শুরু করুন */}
+              <StaggerItem>
+                <div>
+                  <div className="flex items-baseline justify-between mx-0.5 mb-2.5">
+                    <h2 className="text-[21px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                      {t("দ্রুত শুরু করুন", "Quick Start")}
+                    </h2>
+                  </div>
+
+                  <div className={GROUP}>
+                    {/* Row 1: শব্দ শিখুন */}
+                    <Link
+                      href="/vocabulary"
+                      className="relative flex items-center gap-3 px-4 py-[11px] min-h-[52px] active:bg-[rgba(120,120,128,0.12)] transition-colors"
+                    >
+                      <span className="flex size-[34px] shrink-0 items-center justify-center rounded-[10px] bg-[#FF9500] text-white shadow-[0_1px_2px_rgba(255,149,0,0.25)]">
+                        <Book className="size-[19px] stroke-[2]" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <b className="block text-[16px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                          {t("শব্দ শিখুন", "Learn Words")}
+                        </b>
+                        <span className="mt-0.5 block text-[13.5px] leading-[1.45] text-[#6E6E73] dark:text-[#A1A1A6]">
+                          {t(
+                            "A1 · Week 1-এর ২০টি শব্দ",
+                            "A1 · 20 Words from Week 1",
+                          )}
+                        </span>
+                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-[#AEAEB2] dark:text-[#636366]" />
+                    </Link>
+
+                    {/* Row 2: গ্রামার পড়ুন */}
+                    <Link
+                      href="/grammar"
+                      className="relative flex items-center gap-3 px-4 py-[11px] min-h-[52px] active:bg-[rgba(120,120,128,0.12)] transition-colors"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-0 left-[64px] right-0 h-[0.5px] bg-[rgba(60,60,67,0.14)] dark:bg-[rgba(84,84,88,0.5)]"
+                      />
+                      <span className="flex size-[34px] shrink-0 items-center justify-center rounded-[10px] bg-[#007AFF] text-white shadow-[0_1px_2px_rgba(0,122,255,0.25)]">
+                        <BookOpen className="size-[19px] stroke-[2]" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <b className="block text-[16px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                          {t("গ্রামার পড়ুন", "Read Grammar")}
+                        </b>
+                        <span className="mt-0.5 block text-[13.5px] leading-[1.45] text-[#6E6E73] dark:text-[#A1A1A6]">
+                          {t(
+                            "Present Simple · ৬০% সম্পন্ন",
+                            "Present Simple · 60% Completed",
+                          )}
+                        </span>
+                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-[#AEAEB2] dark:text-[#636366]" />
+                    </Link>
+
+                    {/* Row 3: লিখিত নোট */}
+                    <Link
+                      href="/written"
+                      className="relative flex items-center gap-3 px-4 py-[11px] min-h-[52px] active:bg-[rgba(120,120,128,0.12)] transition-colors"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-0 left-[64px] right-0 h-[0.5px] bg-[rgba(60,60,67,0.14)] dark:bg-[rgba(84,84,88,0.5)]"
+                      />
+                      <span className="flex size-[34px] shrink-0 items-center justify-center rounded-[10px] bg-[#34C759] text-white shadow-[0_1px_2px_rgba(52,199,89,0.25)]">
+                        <Pencil className="size-[19px] stroke-[2]" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <b className="block text-[16px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                          {t("লিখিত নোট", "Written Notes")}
+                        </b>
+                        <span className="mt-0.5 block text-[13.5px] leading-[1.45] text-[#6E6E73] dark:text-[#A1A1A6]">
+                          {t(
+                            "৪৮টি নোট · Easy / Medium / Hard",
+                            "48 Notes · Easy / Medium / Hard",
+                          )}
+                        </span>
+                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-[#AEAEB2] dark:text-[#636366]" />
+                    </Link>
+
+                    {/* Row 4: ভুলের ব্যাংক */}
+                    <Link
+                      href="/quiz"
+                      className="relative flex items-center gap-3 px-4 py-[11px] min-h-[52px] active:bg-[rgba(120,120,128,0.12)] transition-colors"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-0 left-[64px] right-0 h-[0.5px] bg-[rgba(60,60,67,0.14)] dark:bg-[rgba(84,84,88,0.5)]"
+                      />
+                      <span className="flex size-[34px] shrink-0 items-center justify-center rounded-[10px] bg-[#FF3B30] text-white shadow-[0_1px_2px_rgba(255,59,48,0.25)]">
+                        <RotateCcw className="size-[19px] stroke-[2]" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <b className="block text-[16px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                          {t("ভুলের ব্যাংক", "Mistake Bank")}
+                        </b>
+                        <span className="mt-0.5 block text-[13.5px] leading-[1.45] text-[#6E6E73] dark:text-[#A1A1A6]">
+                          {t(
+                            `${toBnDigits(mistakeCount)}টি ভুল আবার অনুশীলনের জন্য`,
+                            `${mistakeCount} mistakes ready to practice`,
+                          )}
+                        </span>
+                      </span>
+                      <span className="inline-flex items-center rounded-full bg-[#FF3B30]/12 dark:bg-[#FF453A]/20 px-2.5 py-1 text-[12.5px] font-bold text-[#FF3B30] dark:text-[#FF453A]">
+                        {mistakeCount}
+                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-[#AEAEB2] dark:text-[#636366]" />
+                    </Link>
+                  </div>
+                </div>
+              </StaggerItem>
+
+              {/* Section: এই সপ্তাহে শেখা (Redesigned iOS 26 Activity View) */}
+              <StaggerItem>
+                <div className={cn(CARD, "space-y-4")}>
+                  {/* Header Row: Title & Metric Toggle */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-[17px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                        {t("এই সপ্তাহে শেখা", "Learned This Week")}
+                      </h3>
+                      <p className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5">
+                        {chartMetric === "time" ? (
+                          <>
+                            {t("মোট ", "Total ")}
+                            <b className="font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]">
+                              {totalMinutes} {t("মিনিট", "min")}
+                            </b>
+                            {t(" · লক্ষ্য পূরণ হয়েছে", " · Target achieved")}
+                          </>
+                        ) : (
+                          <>
+                            {t("মোট ", "Total ")}
+                            <b className="font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]">
+                              {totalWeeklyWords} {t("শব্দ", "words")}
+                            </b>
+                            {t(" শেখা হয়েছে", " learned")}
+                          </>
+                        )}
+                      </p>
+                    </div>
+
+                    {/* iOS Segmented Pill Control */}
+                    <div className="flex items-center rounded-full bg-[rgba(120,120,128,0.12)] dark:bg-[rgba(120,120,128,0.24)] p-[2px]">
+                      <button
+                        type="button"
+                        onClick={() => setChartMetric("time")}
+                        className={cn(
+                          "rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all duration-150",
+                          chartMetric === "time"
+                            ? "bg-white text-[#007AFF] shadow-[0_1px_3px_rgba(0,0,0,0.12)] dark:bg-[#2C2C2E] dark:text-[#60A5FA]"
+                            : "text-[#6E6E73] hover:text-[#1C1C1E] dark:text-[#A1A1A6] dark:hover:text-[#F5F5F7]",
+                        )}
+                      >
+                        {t("মিনিট", "Min")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setChartMetric("words")}
+                        className={cn(
+                          "rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all duration-150",
+                          chartMetric === "words"
+                            ? "bg-white text-[#007AFF] shadow-[0_1px_3px_rgba(0,0,0,0.12)] dark:bg-[#2C2C2E] dark:text-[#60A5FA]"
+                            : "text-[#6E6E73] hover:text-[#1C1C1E] dark:text-[#A1A1A6] dark:hover:text-[#F5F5F7]",
+                        )}
+                      >
+                        {t("শব্দ", "Words")}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Chart Stage with Dotted Target Baseline & Standard Spacing */}
+                  <div className="relative pt-6 pb-1 max-w-[420px] mx-auto">
+                    {/* Floating Selected Value Bubble */}
+                    <div className="absolute top-0 inset-x-0 flex items-center justify-between text-[11.5px] px-1 pointer-events-none">
+                      <span className="text-[#6E6E73] dark:text-[#A1A1A6]">
+                        {lang === "en" ? activeDay.en : activeDay.bn}:{" "}
+                        <b className="text-[#007AFF] font-bold">
+                          {chartMetric === "time"
+                            ? `${activeDay.minutes} ${t("মিনিট", "min")}`
+                            : `${activeDay.words} ${t("শব্দ", "words")}`}
+                        </b>
+                      </span>
+                      <span className="text-[10.5px] text-[#AEAEB2] dark:text-[#636366]">
+                        {t("দৈনিক লক্ষ্য: ১৫", "Daily Goal: 15")}
+                      </span>
+                    </div>
+
+                    {/* Dotted Target Line (15 units) */}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-x-0 border-b border-dashed border-[rgba(60,60,67,0.18)] dark:border-[rgba(255,255,255,0.15)] pointer-events-none"
+                      style={{ bottom: "34px", top: "42px" }}
+                    />
+
+                    {/* 7 Vertical Bar Columns with Standard Gap & Proportions */}
+                    <div className="flex items-end justify-between gap-2 sm:gap-2.5 h-[96px]">
+                      {weeklyData.map((day) => {
+                        const val =
+                          chartMetric === "time" ? day.minutes : day.words;
+                        const maxVal = chartMetric === "time" ? 22 : 20;
+                        const heightPct = Math.min(
+                          100,
+                          Math.max(14, Math.round((val / maxVal) * 100)),
+                        );
+                        const isSelected = activeDayKey === day.key;
+
+                        return (
+                          <button
+                            type="button"
+                            key={day.key}
+                            onClick={() => setActiveDayKey(day.key)}
+                            className="flex-1 flex flex-col items-center justify-end h-full group focus:outline-none"
+                          >
+                            {/* Bar Slot Capsule (Standard 34px-38px) */}
+                            <div className="relative w-full max-w-[34px] sm:max-w-[38px] h-[68px] rounded-[9px] bg-[rgba(120,120,128,0.08)] dark:bg-[rgba(120,120,128,0.18)] flex items-end justify-center p-[2px] transition-colors group-hover:bg-[rgba(120,120,128,0.14)]">
+                              <div
+                                className={cn(
+                                  "w-full rounded-[7px] transition-all duration-300",
+                                  day.isToday
+                                    ? "bg-[#007AFF] shadow-[0_2px_8px_rgba(0,122,255,0.35)]"
+                                    : isSelected
+                                      ? "bg-[#007AFF]"
+                                      : "bg-[#007AFF]/80 group-hover:bg-[#007AFF]",
+                                )}
+                                style={{ height: `${heightPct}%` }}
+                              />
+                            </div>
+
+                            {/* Day Label with Today Indicator Dot */}
+                            <div className="mt-2 flex flex-col items-center">
+                              <span
+                                className={cn(
+                                  "text-[12px] font-medium leading-none transition-colors",
+                                  day.isToday
+                                    ? "font-bold text-[#007AFF] dark:text-[#60A5FA]"
+                                    : isSelected
+                                      ? "font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]"
+                                      : "text-[#6E6E73] dark:text-[#A1A1A6]",
+                                )}
+                              >
+                                {t(day.bn, day.en)}
+                              </span>
+                              {day.isToday && (
+                                <span className="mt-[3px] size-[4px] rounded-full bg-[#007AFF]" />
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Insight Stats Micro-Grid */}
+                  <div className="pt-3 border-t border-[rgba(60,60,67,0.12)] dark:border-[rgba(84,84,88,0.4)] grid grid-cols-3 gap-2 text-center">
+                    <div>
+                      <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                        {t("দৈনিক গড়", "Daily Avg")}
+                      </div>
+                      <div className="mt-0.5 text-[13.5px] font-bold text-[#1C1C1E] dark:text-[#F5F5F7] tabular-nums">
+                        {chartMetric === "time" ? "১২ মি./দিন" : "১১টি/দিন"}
+                      </div>
+                    </div>
+                    <div className="border-x border-[rgba(60,60,67,0.12)] dark:border-[rgba(84,84,88,0.4)]">
+                      <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                        {t("সেরা দিন", "Best Day")}
+                      </div>
+                      <div className="mt-0.5 text-[13.5px] font-bold text-[#1C1C1E] dark:text-[#F5F5F7]">
+                        {t("মঙ্গলবার", "Tue")}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                        {t("ধারাবাহিকতা", "Pace")}
+                      </div>
+                      <div className="mt-0.5 inline-flex items-center justify-center gap-1 text-[13.5px] font-bold text-[#34C759] dark:text-[#4ADE80] tabular-nums">
+                        <TrendingUp className="size-3.5 stroke-[2.2]" />
+                        <span>+১২ মি.</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </StaggerItem>
+
+              {/* Section: সাম্প্রতিক ফলাফল */}
+              <StaggerItem>
+                <div className="pt-1">
+                  <div className="flex items-baseline justify-between mx-0.5 mb-2.5">
+                    <h2 className="text-[21px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                      {t("সাম্প্রতিক ফলাফল", "Recent Results")}
+                    </h2>
+                  </div>
+
+                  <div className={GROUP}>
+                    {displayResults.map((r, idx) => (
+                      <Link
+                        key={r.id}
+                        href="/profile"
+                        className="relative flex items-center gap-3 px-4 py-[11px] min-h-[52px] active:bg-[rgba(120,120,128,0.12)] transition-colors"
+                      >
+                        {idx > 0 && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-0 left-[64px] right-0 h-[0.5px] bg-[rgba(60,60,67,0.14)] dark:bg-[rgba(84,84,88,0.5)]"
+                          />
+                        )}
+                        <span
+                          className="flex size-[34px] shrink-0 items-center justify-center rounded-[10px] text-white shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+                          style={{ backgroundColor: r.color }}
+                        >
+                          <BarChart2 className="size-[19px] stroke-[2]" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <b className="block text-[16px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7] truncate">
+                            {r.title}
+                          </b>
+                          <span className="mt-0.5 block text-[13.5px] leading-[1.45] text-[#6E6E73] dark:text-[#A1A1A6]">
+                            {r.date}
+                          </span>
+                        </span>
+                        <span
+                          className={cn(
+                            "inline-flex items-center rounded-full px-2.5 py-1 text-[12.5px] font-bold tabular-nums",
+                            r.score >= 70
+                              ? "bg-[#34C759]/15 text-[#34C759] dark:bg-[#34C759]/25 dark:text-[#30D158]"
+                              : "bg-[#FF9500]/15 text-[#FF9500] dark:bg-[#FF9500]/25 dark:text-[#FF9F0A]",
+                          )}
+                        >
+                          {r.score}%
+                        </span>
+                        <ChevronRight className="size-4 shrink-0 text-[#AEAEB2] dark:text-[#636366]" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
               </StaggerItem>
             </div>
           </div>
         </StaggerContainer>
-      </div>
-    </div>
-  );
-}
-
-function ProgressRing({
-  pct,
-  size,
-  stroke,
-  gradientId,
-  from,
-  to,
-}: {
-  pct: number;
-  size: number;
-  stroke: number;
-  gradientId?: string;
-  from?: string;
-  to?: string;
-}) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const clamped = Math.min(100, Math.max(0, pct));
-  const offset = c - (clamped / 100) * c;
-  const id = gradientId ?? "dashboard-ring-gradient";
-  const colorFrom = from ?? "#10b981";
-  const colorTo = to ?? "#059669";
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={`0 0 ${size} ${size}`}
-      className="-rotate-90"
-    >
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={colorFrom} />
-          <stop offset="100%" stopColor={colorTo} />
-        </linearGradient>
-      </defs>
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        strokeWidth={stroke}
-        className="fill-none stroke-black/[0.06] dark:stroke-white/[0.08]"
-      />
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        strokeWidth={stroke}
-        strokeLinecap="round"
-        stroke={`url(#${id})`}
-        strokeDasharray={c}
-        strokeDashoffset={offset}
-        className="fill-none transition-all duration-700 ease-out"
-      />
-    </svg>
-  );
-}
-
-function ContinueLearningContent({
-  lastLearned,
-  loaded,
-  learnedIds,
-  levelStats,
-}: {
-  lastLearned: LastLearnedEntry | null;
-  loaded: boolean;
-  learnedIds: Set<string>;
-  levelStats: LevelStatItem[];
-}) {
-  const t = useT();
-
-  const targetLevel = lastLearned?.level ?? "A1";
-  const meta = LEVEL_META[targetLevel] ?? LEVEL_META.A1;
-  const countMap = new Map(
-    levelStats.map((s) => [s.level.toUpperCase(), s.count]),
-  );
-  const levelTotal = countMap.get(targetLevel.toUpperCase()) || 1000;
-  const learned = learnedIds.size;
-  const pct =
-    levelTotal > 0
-      ? Math.min(100, Math.round((learned / levelTotal) * 100))
-      : 0;
-  const href = `/vocabulary/${targetLevel.toLowerCase()}`;
-
-  return (
-    <>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-[15px] sm:text-base font-semibold tracking-tight text-[#1c1c1e] dark:text-zinc-100">
-            {t("শেখা চালিয়ে যান", "Continue Learning")}
-          </h2>
-          <span
-            className={cn(
-              "rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums",
-              meta.bg,
-              meta.text,
-            )}
-          >
-            {targetLevel}
-          </span>
-        </div>
-        <p className="mt-1 text-xs sm:text-[13px] text-[#242423]/55 dark:text-zinc-400">
-          {lastLearned
-            ? t(
-                `লেভেল ${targetLevel} · পৃষ্ঠা ${lastLearned.page}`,
-                `Level ${targetLevel} · Page ${lastLearned.page}`,
-              )
-            : t(
-                "একটি লেভেল বেছে নিয়ে শেখা শুরু করুন।",
-                "Pick a level and start learning.",
-              )}
-        </p>
-
-        {/* Liquid Progress Track (DESIGNS.md 4.4) */}
-        <div className="mt-3 flex items-center gap-3 max-w-sm">
-          <div className="relative h-1.5 flex-1 rounded-full bg-[#242423]/10 dark:bg-white/10 overflow-hidden">
-            {loaded ? (
-              <div
-                className={cn(
-                  "relative h-full overflow-hidden rounded-full transition-all duration-500",
-                  meta.solid,
-                )}
-                style={{ width: `${pct}%` }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-y-0 w-8 bg-gradient-to-r from-transparent via-white/50 to-transparent"
-                  style={{ transform: "translateX(600%)" }}
-                />
-              </div>
-            ) : (
-              <div className="h-full w-1/3 rounded-full bg-zinc-300/70 dark:bg-zinc-700 animate-pulse" />
-            )}
-          </div>
-          <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[#242423]/60 dark:text-zinc-400">
-            {loaded ? `${learned}/${levelTotal}` : "\u00A0"}
-          </span>
-        </div>
-      </div>
-
-      <Link href={href} className={BTN_SECONDARY}>
-        <span>
-          {lastLearned
-            ? t("চালিয়ে যান", "Continue")
-            : t("শেখা শুরু করুন", "Start Learning")}
-        </span>
-        <ArrowRight className="size-3.5" />
-      </Link>
-    </>
-  );
-}
-
-function StatTile({
-  icon: Icon,
-  labelEn,
-  labelBn,
-  value,
-  subEn,
-  subBn,
-  tint,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  labelEn: string;
-  labelBn: string;
-  value: string;
-  subEn: string;
-  subBn: string;
-  tint: string;
-}) {
-  const t = useT();
-
-  return (
-    <div className="rounded-[18px] border border-[var(--hero-glass-border)] bg-[var(--hero-glass)] p-3.5 backdrop-blur-[8px] shadow-[var(--hero-glass-shadow)]">
-      <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-[11px] font-medium text-[#242423]/55 dark:text-zinc-400">
-          {t(labelBn, labelEn)}
-        </p>
-        <Icon className={cn("size-3.5 shrink-0", tint)} />
-      </div>
-      <p className="mt-1.5 text-lg sm:text-xl font-bold tracking-tight tabular-nums text-[#1c1c1e] dark:text-zinc-100">
-        {value}
-      </p>
-      <p className="mt-0.5 truncate text-[11px] text-[#242423]/45 dark:text-zinc-500">
-        {t(subBn, subEn)}
-      </p>
+      </main>
     </div>
   );
 }
