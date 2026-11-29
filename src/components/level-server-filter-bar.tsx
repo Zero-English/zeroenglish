@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Search,
   SlidersHorizontal,
@@ -68,6 +69,10 @@ interface LevelServerFilterBarProps {
   status?: string;
   viewMode?: "compact" | "cards";
   onViewModeChange?: (mode: "compact" | "cards") => void;
+  isSearchActive?: boolean;
+  onSearchActiveChange?: (active: boolean) => void;
+  searchQuery?: string;
+  onSearchQueryChange?: (query: string) => void;
 }
 
 export function LevelServerFilterBar({
@@ -80,15 +85,27 @@ export function LevelServerFilterBar({
   status = "all",
   viewMode = "compact",
   onViewModeChange,
+  isSearchActive = false,
+  onSearchActiveChange,
+  searchQuery,
+  onSearchQueryChange,
 }: LevelServerFilterBarProps) {
   const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState(search);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setSearchTerm(search);
   }, [search]);
+
+  // When search active changes to true, focus input
+  useEffect(() => {
+    if (isSearchActive) {
+      searchInputRef.current?.focus();
+    }
+  }, [isSearchActive]);
 
   // Uncommitted dialog state
   const [pending, setPending] = useState({
@@ -190,7 +207,7 @@ export function LevelServerFilterBar({
           className="relative flex-1 min-w-0 flex items-center min-h-[42px] sm:min-h-[44px] rounded-[14px] bg-[rgba(120,120,128,0.12)] dark:bg-[rgba(120,120,128,0.24)] px-3 text-[#6E6E73] dark:text-[#A1A1A6] transition-all"
           onSubmit={(e) => {
             e.preventDefault();
-            push({ q: searchTerm });
+            push({ q: searchQuery !== undefined ? searchQuery : searchTerm });
           }}
         >
           <Search
@@ -198,20 +215,27 @@ export function LevelServerFilterBar({
             aria-hidden
           />
           <input
+            ref={searchInputRef}
             type="text"
             name="q"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            value={searchQuery !== undefined ? searchQuery : searchTerm}
+            onFocus={() => onSearchActiveChange?.(true)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              onSearchQueryChange?.(e.target.value);
+            }}
             placeholder={t("খুঁজুন…", "Search…")}
             aria-label={t("এই লেভেলে খুঁজুন", "Search this level")}
             className="w-full min-w-0 bg-transparent text-[14px] sm:text-[15.5px] text-[#1C1C1E] dark:text-[#F5F5F7] placeholder-[#8E8E93] outline-none"
           />
-          {searchTerm && (
+          {(searchQuery || searchTerm) && (
             <button
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                e.stopPropagation();
                 setSearchTerm("");
-                push({ q: "" });
+                onSearchQueryChange?.("");
+                searchInputRef.current?.focus();
               }}
               className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[rgba(120,120,128,0.3)] text-[#1C1C1E] dark:text-white text-xs ml-1 cursor-pointer transition-opacity hover:opacity-80"
               aria-label={t("সার্চ মুছুন", "Clear search")}
@@ -221,69 +245,108 @@ export function LevelServerFilterBar({
           )}
         </form>
 
-        {/* Filter Button */}
-        <button
-          type="button"
-          onClick={() => {
-            setPending({ sort, category, wordType, status });
-            setOpen(true);
-          }}
-          className={cn(
-            "flex min-h-[42px] sm:min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[14px] px-2.5 sm:px-3.5 text-[13px] sm:text-[13.5px] font-semibold transition-all active:scale-95",
-            activeCount > 0
-              ? "bg-[#1C1C1E] text-white dark:bg-white dark:text-[#1C1C1E] shadow-xs"
-              : "bg-[rgba(120,120,128,0.12)] text-[#1C1C1E] hover:bg-[rgba(120,120,128,0.18)] dark:bg-[rgba(120,120,128,0.24)] dark:text-[#F5F5F7] dark:hover:bg-[rgba(120,120,128,0.3)]"
-          )}
-        >
-          <SlidersHorizontal className="size-4 shrink-0" />
-          <span className="hidden sm:inline">{t("ফিল্টার", "Filter")}</span>
-          {activeCount > 0 && (
-            <span
-              className={cn(
-                "flex size-4.5 sm:size-5 items-center justify-center rounded-full text-[10px] sm:text-[11px] font-bold",
-                activeCount > 0
-                  ? "bg-white text-[#1C1C1E] dark:bg-[#1C1C1E] dark:text-[#F5F5F7]"
-                  : "bg-[#1C1C1E] text-white"
-              )}
+        {/* Filter and View Toggle Controls (Animate out when Search is active) */}
+        <AnimatePresence initial={false}>
+          {!isSearchActive && (
+            <motion.div
+              key="controls-bar"
+              initial={{ opacity: 0, scale: 0.95, width: 0 }}
+              animate={{ opacity: 1, scale: 1, width: "auto" }}
+              exit={{ opacity: 0, scale: 0.95, width: 0 }}
+              transition={{ duration: 0.2 }}
+              className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 overflow-hidden"
             >
-              {activeCount}
-            </span>
-          )}
-        </button>
+              {/* Filter Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  setPending({ sort, category, wordType, status });
+                  setOpen(true);
+                }}
+                className={cn(
+                  "flex min-h-[42px] sm:min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[14px] px-2.5 sm:px-3.5 text-[13px] sm:text-[13.5px] font-semibold transition-all active:scale-95",
+                  activeCount > 0
+                    ? "bg-[#1C1C1E] text-white dark:bg-white dark:text-[#1C1C1E] shadow-xs"
+                    : "bg-[rgba(120,120,128,0.12)] text-[#1C1C1E] hover:bg-[rgba(120,120,128,0.18)] dark:bg-[rgba(120,120,128,0.24)] dark:text-[#F5F5F7] dark:hover:bg-[rgba(120,120,128,0.3)]"
+                )}
+              >
+                <SlidersHorizontal className="size-4 shrink-0" />
+                <span className="hidden sm:inline">{t("ফিল্টার", "Filter")}</span>
+                {activeCount > 0 && (
+                  <span
+                    className={cn(
+                      "flex size-4.5 sm:size-5 items-center justify-center rounded-full text-[10px] sm:text-[11px] font-bold",
+                      activeCount > 0
+                        ? "bg-white text-[#1C1C1E] dark:bg-[#1C1C1E] dark:text-[#F5F5F7]"
+                        : "bg-[#1C1C1E] text-white"
+                    )}
+                  >
+                    {activeCount}
+                  </span>
+                )}
+              </button>
 
-        {/* Single View Toggle Button */}
-        {onViewModeChange && (
-          <button
-            type="button"
-            onClick={() =>
-              onViewModeChange(viewMode === "compact" ? "cards" : "compact")
-            }
-            aria-label={
-              viewMode === "compact"
-                ? t("কার্ড ভিউতে পরিবর্তন করুন", "Switch to Card view")
-                : t("কমপ্যাক্ট ভিউতে পরিবর্তন করুন", "Switch to Compact view")
-            }
-            title={
-              viewMode === "compact"
-                ? t("কার্ড ভিউ", "Card view")
-                : t("কমপ্যাক্ট ভিউ", "Compact view")
-            }
-            className={cn(
-              "flex min-h-[42px] sm:min-h-[44px] size-[42px] sm:size-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[14px] transition-all active:scale-95",
-              "bg-[rgba(120,120,128,0.12)] text-[#1C1C1E] hover:bg-[rgba(120,120,128,0.18)] dark:bg-[rgba(120,120,128,0.24)] dark:text-[#F5F5F7] dark:hover:bg-[rgba(120,120,128,0.3)]"
-            )}
-          >
-            {viewMode === "compact" ? (
-              <LayoutGrid className="size-4.5 text-[#1C1C1E] dark:text-[#F5F5F7]" />
-            ) : (
-              <LayoutList className="size-4.5 text-[#1C1C1E] dark:text-[#F5F5F7]" />
-            )}
-          </button>
-        )}
+              {/* Single View Toggle Button */}
+              {onViewModeChange && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onViewModeChange(viewMode === "compact" ? "cards" : "compact")
+                  }
+                  aria-label={
+                    viewMode === "compact"
+                      ? t("কার্ড ভিউতে পরিবর্তন করুন", "Switch to Card view")
+                      : t("কমপ্যাক্ট ভিউতে পরিবর্তন করুন", "Switch to Compact view")
+                  }
+                  title={
+                    viewMode === "compact"
+                      ? t("কার্ড ভিউ", "Card view")
+                      : t("কমপ্যাক্ট ভিউ", "Compact view")
+                  }
+                  className={cn(
+                    "flex min-h-[42px] sm:min-h-[44px] size-[42px] sm:size-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[14px] transition-all active:scale-95",
+                    "bg-[rgba(120,120,128,0.12)] text-[#1C1C1E] hover:bg-[rgba(120,120,128,0.18)] dark:bg-[rgba(120,120,128,0.24)] dark:text-[#F5F5F7] dark:hover:bg-[rgba(120,120,128,0.3)]"
+                  )}
+                >
+                  {viewMode === "compact" ? (
+                    <LayoutGrid className="size-4.5 text-[#1C1C1E] dark:text-[#F5F5F7]" />
+                  ) : (
+                    <LayoutList className="size-4.5 text-[#1C1C1E] dark:text-[#F5F5F7]" />
+                  )}
+                </button>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* iOS Cancel Button (Animates in when Search is active) */}
+        <AnimatePresence initial={false}>
+          {isSearchActive && (
+            <motion.button
+              key="cancel-search-btn"
+              initial={{ opacity: 0, x: 8, width: 0 }}
+              animate={{ opacity: 1, x: 0, width: "auto" }}
+              exit={{ opacity: 0, x: 8, width: 0 }}
+              transition={{ duration: 0.2 }}
+              type="button"
+              onClick={() => {
+                setSearchTerm("");
+                onSearchQueryChange?.("");
+                onSearchActiveChange?.(false);
+                if (search) {
+                  push({ q: "" });
+                }
+              }}
+              className="text-[14.5px] sm:text-[15.5px] font-medium text-[#F26419] dark:text-[#FF7A33] px-1 sm:px-2 active:opacity-60 transition-opacity whitespace-nowrap cursor-pointer shrink-0 overflow-hidden"
+            >
+              {t("বাতিল", "Cancel")}
+            </motion.button>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Active Filter Quick-Dismiss Chips */}
-      {hasFilters && (
+      {!isSearchActive && hasFilters && (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5 px-0.5">
           <span className="text-[11.5px] font-medium text-[#6E6E73] dark:text-[#A1A1A6] mr-1">
             {t("ফিল্টার:", "Filters:")}

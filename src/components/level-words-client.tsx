@@ -2,12 +2,13 @@
 
 import { useMemo, useEffect, useState, useRef } from "react";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import type { Word, LevelPageSort } from "@/lib/data";
 import { WordCard } from "@/components/word-card";
 import {
   WordDetailDrawer,
   WordCompactRow,
+  normalizeWord,
 } from "@/components/word-detail-drawer";
 import { LevelServerFilterBar } from "@/components/level-server-filter-bar";
 import {
@@ -21,15 +22,17 @@ import {
 import { cn } from "@/lib/utils";
 import { setSelectedLevel } from "@/lib/level-store";
 import { recordLastLearned } from "@/lib/last-learned-store";
-import { useT } from "@/components/language-provider";
+import { useLanguage, useT } from "@/components/language-provider";
 import { useLearnedWords } from "@/lib/use-learned-words";
 import { useBookmarkedWords } from "@/lib/use-bookmarked-words";
 import {
+  Search,
   SearchX,
   RotateCcw,
   CheckCircle2,
   Bookmark,
   Sparkles,
+  Loader2,
 } from "lucide-react";
 import {
   useGuidedTour,
@@ -168,6 +171,69 @@ function EmptyState({
   );
 }
 
+const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+function toBnDigits(num: number | string): string {
+  return String(num).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
+}
+
+const LEVEL_SUGGESTIONS: Record<string, string[]> = {
+  A1: [
+    "family",
+    "water",
+    "friend",
+    "happy",
+    "school",
+    "house",
+    "learn",
+    "speak",
+  ],
+  A2: [
+    "travel",
+    "future",
+    "important",
+    "problem",
+    "culture",
+    "health",
+    "weather",
+    "simple",
+  ],
+  B1: [
+    "opportunity",
+    "decision",
+    "relationship",
+    "community",
+    "improve",
+    "environment",
+    "success",
+  ],
+  B2: [
+    "significant",
+    "perspective",
+    "approach",
+    "sustainable",
+    "efficient",
+    "challenge",
+    "analyze",
+  ],
+  C1: [
+    "comprehensive",
+    "phenomenon",
+    "fundamental",
+    "subsequent",
+    "inevitable",
+    "advocate",
+    "synthesize",
+  ],
+  C2: [
+    "ubiquitous",
+    "ephemeral",
+    "quintessential",
+    "paradigm",
+    "juxtaposition",
+    "meticulous",
+  ],
+};
+
 export interface LevelWordsClientProps {
   words: Word[];
   gradient?: string;
@@ -183,6 +249,7 @@ export interface LevelWordsClientProps {
   wordType?: string;
   status?: string;
   levelWordIds?: number[];
+  hero?: React.ReactNode;
 }
 
 export function LevelWordsClient({
@@ -199,9 +266,15 @@ export function LevelWordsClient({
   wordType = "all",
   status = "all",
   levelWordIds,
+  hero,
 }: LevelWordsClientProps) {
   useTrackLevel(level, pageNum);
+  const { lang } = useLanguage();
   const t = useT();
+  const upperLevel = level.toUpperCase();
+  const fmt = (n: number | string) =>
+    lang === "en" ? String(n) : toBnDigits(n);
+
   const { isLearned, learnedIds, loaded: learnedLoaded } = useLearnedWords();
   const {
     isBookmarked,
@@ -209,6 +282,80 @@ export function LevelWordsClient({
     loaded: bookmarkLoaded,
   } = useBookmarkedWords();
   const storesLoaded = learnedLoaded && bookmarkLoaded;
+
+  const suggestedWords = useMemo(() => {
+    if (LEVEL_SUGGESTIONS[upperLevel]) {
+      return LEVEL_SUGGESTIONS[upperLevel];
+    }
+    return words.slice(0, 8).map((w) => w.word);
+  }, [upperLevel, words]);
+
+  // Search State: active when search query exists or input is focused
+  const [isSearchActive, setIsSearchActive] = useState(
+    Boolean(search && search.trim()),
+  );
+  const [liveSearchQuery, setLiveSearchQuery] = useState(search || "");
+  const [searchResults, setSearchResults] = useState<Word[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [selectedWord, setSelectedWord] = useState<Word | null>(null);
+
+  // Sync if prop changes externally
+  useEffect(() => {
+    if (search && search.trim()) {
+      setLiveSearchQuery(search);
+      setIsSearchActive(true);
+    }
+  }, [search]);
+
+  // Keyboard shortcut: Escape exits search or closes drawer
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (selectedWord) {
+          setSelectedWord(null);
+        } else if (isSearchActive) {
+          setLiveSearchQuery("");
+          setIsSearchActive(false);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isSearchActive, selectedWord]);
+
+  // Live Debounced Search API scoped to this CEFR level
+  useEffect(() => {
+    const q = liveSearchQuery.trim();
+    if (!isSearchActive || !q) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    setIsSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/v1/words/browse?level=${encodeURIComponent(upperLevel)}&search=${encodeURIComponent(q)}&limit=40`,
+        );
+        if (res.ok) {
+          const json = await res.json();
+          const items: Word[] = Array.isArray(json.data)
+            ? json.data
+            : Array.isArray(json.words)
+              ? json.words
+              : [];
+          setSearchResults(items);
+        }
+      } catch (err) {
+        console.error("Level search error:", err);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 180);
+
+    return () => clearTimeout(timer);
+  }, [liveSearchQuery, isSearchActive, upperLevel]);
 
   // View Mode: default to "compact", synced with localStorage
   const [viewMode, setViewMode] = useState<"compact" | "cards">(() => {
@@ -225,8 +372,6 @@ export function LevelWordsClient({
       localStorage.setItem("zero_vocab_view_mode", mode);
     }
   };
-
-  const [selectedWord, setSelectedWord] = useState<Word | null>(null);
 
   const {
     isOpen: isTourOpen,
@@ -448,21 +593,146 @@ export function LevelWordsClient({
 
   return (
     <div>
-      <div data-tour="filter-bar">
-        <LevelServerFilterBar
-          basePath={basePath}
-          search={search}
-          sort={sort}
-          category={category}
-          categories={categories}
-          wordType={wordType}
-          status={status}
-          viewMode={viewMode}
-          onViewModeChange={handleViewModeChange}
-        />
-      </div>
+      {/* Smooth Collapsing Hero Section */}
+      <AnimatePresence initial={false}>
+        {!isSearchActive && hero && (
+          <motion.div
+            key="level-hero"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0, overflow: "hidden" }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            className="overflow-hidden"
+          >
+            {hero}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {isLoadingWords ? (
+      {/* Search Bar / Filter Bar (Smoothly glides to top when Hero collapses) */}
+      <motion.div
+        layout="position"
+        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        className={cn(isSearchActive ? "pt-2 sm:pt-4" : "pt-0")}
+      >
+        <div data-tour="filter-bar">
+          <LevelServerFilterBar
+            basePath={basePath}
+            search={search}
+            sort={sort}
+            category={category}
+            categories={categories}
+            wordType={wordType}
+            status={status}
+            viewMode={viewMode}
+            onViewModeChange={handleViewModeChange}
+            isSearchActive={isSearchActive}
+            onSearchActiveChange={setIsSearchActive}
+            searchQuery={liveSearchQuery}
+            onSearchQueryChange={setLiveSearchQuery}
+          />
+        </div>
+      </motion.div>
+
+      {/* ========================================================
+          CONDITIONAL RENDERING:
+          IF SEARCH ACTIVE -> ONLY SHOW CLEAN SEARCH RESULTS / PROMPT
+          IF IDLE -> SHOW REGULAR LEVEL WORDS, SKELETON, PAGINATION
+         ======================================================== */}
+      {isSearchActive ? (
+        <div className="space-y-3.5 pt-1">
+          {!liveSearchQuery.trim() ? (
+            /* Clean Empty Search Prompt with Level Suggestions */
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="space-y-3.5"
+            >
+              {/* Minimal iOS Search Card */}
+              <div className="rounded-[22px] bg-white p-6 sm:p-7 text-center shadow-[0_1px_2px_rgba(16,24,40,0.04)] ring-1 ring-black/[0.04] dark:bg-[#1C1C1E] dark:ring-white/[0.06]">
+                <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[rgba(120,120,128,0.08)] text-[#6E6E73] dark:bg-[rgba(120,120,128,0.18)] dark:text-[#A1A1A6]">
+                  <Search className="size-5.5 stroke-[2.2]" />
+                </div>
+                <h3 className="mt-3 text-[16.5px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]">
+                  {t(
+                    `${upperLevel} শব্দভাণ্ডারে খুঁজুন`,
+                    `Search ${upperLevel} Vocabulary`,
+                  )}
+                </h3>
+                <p className="mt-1 text-[13px] sm:text-[13.5px] leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6] max-w-sm mx-auto">
+                  {t(
+                    "যেকোনো ইংরেজি শব্দ বা বাংলা অর্থ লিখুন — সাথে সাথে ফলাফল দেখতে পাবেন।",
+                    "Type an English word or Bangla meaning to see instant results.",
+                  )}
+                </p>
+              </div>
+            </motion.div>
+          ) : isSearching ? (
+            /* Loading State */
+            <div className="rounded-[22px] bg-white p-8 text-center text-[#6E6E73] dark:text-[#A1A1A6] text-[14px] shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E]">
+              <Loader2 className="size-5 animate-spin mx-auto mb-2 text-primary" />
+              <span>{t("খোঁজা হচ্ছে…", "Searching…")}</span>
+            </div>
+          ) : searchResults.length > 0 ? (
+            /* Search Results List */
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-3"
+            >
+              <div className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] px-1">
+                {fmt(searchResults.length)}{" "}
+                {t("টি ফলাফল পাওয়া গেছে", `results found in ${upperLevel}`)}
+              </div>
+
+              {viewMode === "compact" ? (
+                <div className="rounded-[20px] bg-white overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E]">
+                  {searchResults.map((word, idx) => (
+                    <WordCompactRow
+                      key={word.id}
+                      word={normalizeWord(word)}
+                      onClick={() => setSelectedWord(normalizeWord(word))}
+                      showDivider={idx > 0}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {searchResults.map((word, idx) => (
+                    <WordCard
+                      key={word.id}
+                      word={normalizeWord(word)}
+                      gradient={gradient}
+                      isFirst={idx === 0}
+                    />
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          ) : (
+            /* Empty Search Results */
+            <div className="rounded-[22px] bg-white p-6 sm:p-8 text-center shadow-[0_1px_2px_rgba(16,24,40,0.04)] ring-1 ring-black/[0.04] dark:bg-[#1C1C1E] dark:ring-white/[0.06]">
+              <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[rgba(120,120,128,0.08)] text-[#8E8E93] dark:bg-[rgba(120,120,128,0.18)] dark:text-[#98989D]">
+                <SearchX className="size-5.5 stroke-[2.2]" />
+              </div>
+              <b className="mt-3 block text-[16px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]">
+                {t(
+                  `"${liveSearchQuery}" এর জন্য কোনো শব্দ মেলেনি`,
+                  `No words found for "${liveSearchQuery}" in ${upperLevel}`,
+                )}
+              </b>
+              <p className="mt-1 text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] max-w-xs mx-auto leading-relaxed">
+                {t(
+                  "বানান সঠিক আছে কিনা দেখুন অথবা অন্য শব্দ দিয়ে চেষ্টা করুন।",
+                  "Check your spelling or try another search term.",
+                )}
+              </p>
+            </div>
+          )}
+        </div>
+      ) : isLoadingWords ? (
         viewMode === "compact" ? (
           <div className="rounded-[20px] bg-white overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E] divide-y divide-[rgba(60,60,67,0.14)] dark:divide-[rgba(84,84,88,0.5)]">
             {Array.from({ length: 8 }).map((_, i) => (

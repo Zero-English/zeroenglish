@@ -208,39 +208,6 @@ function LevelInProgressScreen({
   );
 }
 
-function LevelPageFrame({
-  config,
-  level,
-  stats,
-  children,
-}: {
-  config: LevelConfig;
-  level: string;
-  stats: HeroStats;
-  children: ReactNode;
-}) {
-  return (
-    <div className="min-h-dvh bg-[#f8f8f6] text-[#242423] transition-colors duration-200 dark:bg-[#0c0c0e] dark:text-[#f3f3f2]">
-      <LevelHero
-        level={level}
-        label={config.label}
-        labelBn={config.labelBn}
-        gradient={config.gradient}
-        text={config.text}
-        bg={config.bg}
-        border={config.border}
-        solid={config.solid}
-        stroke={config.stroke}
-        {...stats}
-      />
-
-      <main className="mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-8">
-        {children}
-      </main>
-    </div>
-  );
-}
-
 export function LevelPageContent({
   level,
   pageNum = 1,
@@ -285,35 +252,45 @@ export function LevelPageContent({
   }
 
   return (
-    <LevelPageFrame
-      config={config}
-      level={upper}
-      stats={{
-        totalCount: levelSize,
-        categoryCount: initialCategoryCount ?? categories.length,
-        categoryLabel: initialCategoryLabel ?? mainCategoryLabel([]),
-        introEn: meta?.introEn ?? "",
-        introBn: meta?.introBn ?? "",
-        topics: meta?.topics ?? [],
-        levelWordIds: initialWordIds ?? [],
-      }}
-    >
-      <LevelWordsClient
-        words={initialWords}
-        gradient={config.gradient}
-        level={upper}
-        pageNum={pageNum}
-        serverMode
-        totalCount={totalCount}
-        totalPages={totalPages}
-        categories={categories}
-        search={search}
-        sort={sort}
-        category={category}
-        wordType={wordType}
-        status={status}
-        levelWordIds={initialWordIds ?? []}
-      />
-    </LevelPageFrame>
+    <div className="min-h-dvh bg-[#f8f8f6] text-[#242423] transition-colors duration-200 dark:bg-[#0c0c0e] dark:text-[#f3f3f2]">
+      <main className="mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-8">
+        <LevelWordsClient
+          hero={
+            <LevelHero
+              level={upper}
+              label={config.label}
+              labelBn={config.labelBn}
+              gradient={config.gradient}
+              text={config.text}
+              bg={config.bg}
+              border={config.border}
+              solid={config.solid}
+              stroke={config.stroke}
+              totalCount={levelSize}
+              categoryCount={initialCategoryCount ?? categories.length}
+              categoryLabel={initialCategoryLabel ?? mainCategoryLabel([])}
+              introEn={meta?.introEn ?? ""}
+              introBn={meta?.introBn ?? ""}
+              topics={meta?.topics ?? []}
+              levelWordIds={initialWordIds ?? []}
+            />
+          }
+          words={initialWords}
+          gradient={config.gradient}
+          level={upper}
+          pageNum={pageNum}
+          serverMode
+          totalCount={totalCount}
+          totalPages={totalPages}
+          categories={categories}
+          search={search}
+          sort={sort}
+          category={category}
+          wordType={wordType}
+          status={status}
+          levelWordIds={initialWordIds ?? []}
+        />
+      </main>
+    </div>
   );
 }

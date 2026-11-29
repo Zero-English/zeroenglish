@@ -2,7 +2,16 @@
 
 import { useMemo, useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Bookmark, CheckCircle, ChevronRight, Search } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
+import {
+  Bookmark,
+  CheckCircle,
+  ChevronRight,
+  Search,
+  SearchX,
+  Sparkles,
+  Loader2,
+} from "lucide-react";
 import { useLearnedWords } from "@/lib/use-learned-words";
 import { useBookmarkedWords } from "@/lib/use-bookmarked-words";
 import { useDailyGoal } from "@/lib/use-daily-goal";
@@ -218,7 +227,11 @@ export function VocabularyClient({ facets }: VocabularyClientProps) {
         {/* ========================================================
             iOS SEARCH BAR (With Active Focus & Cancel Button)
            ======================================================== */}
-        <div className="flex items-center gap-2">
+        <motion.div
+          layout="position"
+          transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+          className="flex items-center gap-2"
+        >
           <div
             onClick={() => {
               setIsSearchActive(true);
@@ -247,7 +260,7 @@ export function VocabularyClient({ facets }: VocabularyClientProps) {
                   setSearchQuery("");
                   searchInputRef.current?.focus();
                 }}
-                className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[rgba(120,120,128,0.3)] text-[#1C1C1E] dark:text-white text-xs ml-2"
+                className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[rgba(120,120,128,0.3)] text-[#1C1C1E] dark:text-white text-xs ml-2 cursor-pointer transition-opacity hover:opacity-80"
                 aria-label="Clear search"
               >
                 ✕
@@ -255,108 +268,127 @@ export function VocabularyClient({ facets }: VocabularyClientProps) {
             )}
           </div>
 
-          {isSearchActive && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery("");
-                setIsSearchActive(false);
-              }}
-              className="text-[15.5px] font-medium text-[#F26419] dark:text-[#FF7A33] px-1 active:opacity-60 transition-opacity whitespace-nowrap"
-            >
-              {t("বাতিল", "Cancel")}
-            </button>
-          )}
-        </div>
+          <AnimatePresence initial={false}>
+            {isSearchActive && (
+              <motion.button
+                key="cancel-btn"
+                initial={{ opacity: 0, x: 8, width: 0 }}
+                animate={{ opacity: 1, x: 0, width: "auto" }}
+                exit={{ opacity: 0, x: 8, width: 0 }}
+                transition={{ duration: 0.2 }}
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setIsSearchActive(false);
+                }}
+                className="text-[15.5px] font-medium text-[#F26419] dark:text-[#FF7A33] px-1 sm:px-2 active:opacity-60 transition-opacity whitespace-nowrap cursor-pointer shrink-0 overflow-hidden"
+              >
+                {t("বাতিল", "Cancel")}
+              </motion.button>
+            )}
+          </AnimatePresence>
+        </motion.div>
 
         {/* ========================================================
             CONDITIONAL RENDERING:
             IF SEARCH ACTIVE -> ONLY SHOW SEARCH RESULTS
             IF IDLE -> SHOW 4-STAT, CEFR LEVELS & HOW LEVELS WORK
            ======================================================== */}
-        {isSearchActive ? (
-          /* ================= SEARCH RESULTS VIEW ================= */
-          <div className="space-y-3.5 pt-1">
-            {!searchQuery.trim() ? (
-              /* Initial Search Guide & Popular Queries */
-              <div className="space-y-4">
-                <div>
-                  <div className="text-[13px] font-semibold text-[#6E6E73] dark:text-[#A1A1A6] uppercase tracking-wider px-1 mb-2">
-                    {t("জনপ্রিয় অনুসন্ধান", "Popular Searches")}
+        <AnimatePresence mode="wait" initial={false}>
+          {isSearchActive ? (
+            /* ================= SEARCH RESULTS VIEW ================= */
+            <motion.div
+              key="search-view"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="space-y-3.5 pt-1"
+            >
+              {!searchQuery.trim() ? (
+                /* Initial Search Guide & Popular Queries */
+                <div className="space-y-3.5">
+                  <div>
+                    <div className="flex items-center gap-1.5 px-1 mb-2 text-[11.5px] font-semibold tracking-wider uppercase text-[#8E8E93] dark:text-[#98989D]">
+                      <Sparkles className="size-3.5 text-amber-500" />
+                      <span>{t("জনপ্রিয় অনুসন্ধান", "Popular Searches")}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {POPULAR_SEARCHES.map((item) => (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery(item);
+                            searchInputRef.current?.focus();
+                          }}
+                          className="inline-flex items-center rounded-full bg-white dark:bg-[#1C1C1E] px-3.5 py-1.5 text-[13.5px] font-medium text-[#1C1C1E] dark:text-[#F5F5F7] shadow-xs ring-1 ring-black/[0.04] dark:ring-white/[0.06] active:scale-95 transition-all hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E] cursor-pointer"
+                        >
+                          {item}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {POPULAR_SEARCHES.map((item) => (
-                      <button
-                        key={item}
-                        type="button"
-                        onClick={() => {
-                          setSearchQuery(item);
-                          searchInputRef.current?.focus();
-                        }}
-                        className="inline-flex items-center rounded-full bg-white dark:bg-[#1C1C1E] px-3.5 py-1.5 text-[14px] font-medium text-[#1C1C1E] dark:text-[#F5F5F7] shadow-xs active:scale-95 transition-transform"
-                      >
-                        {item}
-                      </button>
-                    ))}
-                  </div>
-                </div>
 
-                <div className={CARD}>
-                  <div className="text-center py-5">
-                    <div className="text-[34px] mb-2">📖</div>
-                    <b className="block text-[17px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]">
-                      {t(
-                        "অনুসন্ধান শুরু করতে টাইপ করুন",
-                        "Type to Search Words",
-                      )}
-                    </b>
-                    <p className="mt-1.5 text-[14px] text-[#6E6E73] dark:text-[#A1A1A6] max-w-xs mx-auto leading-[1.5]">
+                  {/* Minimal iOS Search Card */}
+                  <div className="rounded-[22px] bg-white p-6 sm:p-7 text-center shadow-[0_1px_2px_rgba(16,24,40,0.04)] ring-1 ring-black/[0.04] dark:bg-[#1C1C1E] dark:ring-white/[0.06]">
+                    <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[rgba(120,120,128,0.08)] text-[#6E6E73] dark:bg-[rgba(120,120,128,0.18)] dark:text-[#A1A1A6]">
+                      <Search className="size-5.5 stroke-[2.2]" />
+                    </div>
+                    <h3 className="mt-3 text-[16.5px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]">
+                      {t("শব্দভাণ্ডারে খুঁজুন", "Search 5,000+ Vocabulary")}
+                    </h3>
+                    <p className="mt-1 text-[13px] sm:text-[13.5px] leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6] max-w-sm mx-auto">
                       {t(
                         "ইংরেজি শব্দ বা বাংলা অর্থ লিখুন — ৫,০০০+ শব্দভাণ্ডার থেকে সাথে সাথে ফলাফল পাবেন।",
-                        "Search English words or Bangla meanings across the 5,000+ CEFR vocabulary.",
+                        "Search English words or Bangla meanings across all CEFR levels for instant results.",
                       )}
                     </p>
                   </div>
                 </div>
-              </div>
-            ) : isSearching ? (
-              /* Loading State */
-              <div className={CARD}>
-                <div className="py-8 text-center text-[#6E6E73] dark:text-[#A1A1A6] text-[14.5px]">
-                  {t("খোঁজা হচ্ছে…", "Searching…")}
+              ) : isSearching ? (
+                /* Loading State */
+                <div className="rounded-[22px] bg-white p-8 text-center text-[#6E6E73] dark:text-[#A1A1A6] text-[14px] shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E]">
+                  <Loader2 className="size-5 animate-spin mx-auto mb-2 text-primary" />
+                  <span>{t("খোঁজা হচ্ছে…", "Searching…")}</span>
                 </div>
-              </div>
-            ) : searchResults.length > 0 ? (
-              /* Search Results List */
-              <div>
-                <div className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] px-1 mb-2">
-                  {fmtNum(searchResults.length)}{" "}
-                  {t("টি ফলাফল পাওয়া গেছে", "results found")}
-                </div>
+              ) : searchResults.length > 0 ? (
+                /* Search Results List */
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.2 }}
+                  className="space-y-3"
+                >
+                  <div className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] px-1">
+                    {fmtNum(searchResults.length)}{" "}
+                    {t("টি ফলাফল পাওয়া গেছে", "results found")}
+                  </div>
 
-                <div className={GROUP}>
-                  {searchResults.map((w, idx) => (
-                    <WordCompactRow
-                      key={w.id}
-                      word={normalizeWord(w)}
-                      onClick={() => setSelectedWord(normalizeWord(w))}
-                      showDivider={idx > 0}
-                    />
-                  ))}
-                </div>
-              </div>
-            ) : (
-              /* Empty Search Results */
-              <div className={CARD}>
-                <div className="p-6 text-center">
-                  <div className="text-[30px] mb-2">🔍</div>
-                  <b className="block text-[16px] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                  <div className={GROUP}>
+                    {searchResults.map((w, idx) => (
+                      <WordCompactRow
+                        key={w.id}
+                        word={normalizeWord(w)}
+                        onClick={() => setSelectedWord(normalizeWord(w))}
+                        showDivider={idx > 0}
+                      />
+                    ))}
+                  </div>
+                </motion.div>
+              ) : (
+                /* Empty Search Results */
+                <div className="rounded-[22px] bg-white p-6 sm:p-8 text-center shadow-[0_1px_2px_rgba(16,24,40,0.04)] ring-1 ring-black/[0.04] dark:bg-[#1C1C1E] dark:ring-white/[0.06]">
+                  <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[rgba(120,120,128,0.08)] text-[#8E8E93] dark:bg-[rgba(120,120,128,0.18)] dark:text-[#98989D]">
+                    <SearchX className="size-5.5 stroke-[2.2]" />
+                  </div>
+                  <b className="mt-3 block text-[16px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]">
                     {t(
                       `কোনো শব্দ পাওয়া যায়নি — "${searchQuery}"`,
                       `No words found for "${searchQuery}"`,
                     )}
                   </b>
-                  <p className="mt-1 text-[13.5px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                  <p className="mt-1 text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] max-w-xs mx-auto leading-relaxed">
                     {t(
                       "ইংরেজি বা বাংলা বানান চেক করে আবার চেষ্টা করুন।",
                       "Check spelling or try searching another word.",
@@ -364,144 +396,148 @@ export function VocabularyClient({ facets }: VocabularyClientProps) {
                   </p>
                   <button
                     type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="mt-3.5 inline-flex items-center rounded-full bg-[rgba(120,120,128,0.16)] px-4 py-1.5 text-[13px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]"
+                    onClick={() => {
+                      setSearchQuery("");
+                      searchInputRef.current?.focus();
+                    }}
+                    className="mt-3.5 inline-flex items-center rounded-full bg-[rgba(120,120,128,0.12)] hover:bg-[rgba(120,120,128,0.18)] px-4 py-1.5 text-[13px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7] cursor-pointer active:scale-95 transition-all"
                   >
                     {t("সার্চ মুছুন", "Clear Search")}
                   </button>
                 </div>
-              </div>
-            )}
-          </div>
-        ) : (
-          /* ================= NORMAL IDLE VIEW ================= */
-          <>
-            {/* 4-Metric Stat Row */}
-            <div className="rounded-[20px] bg-white dark:bg-[#1C1C1E] p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] grid grid-cols-4 divide-x divide-[rgba(60,60,67,0.14)] dark:divide-[rgba(84,84,88,0.5)] text-center">
-              <div className="px-1">
-                <div className="text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7] tabular-nums">
-                  {fmtNum(5)}
+              )}
+            </motion.div>
+          ) : (
+            /* ================= NORMAL IDLE VIEW ================= */
+            <motion.div
+              key="normal-view"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="space-y-4"
+            >
+              {/* 4-Metric Stat Row */}
+              <div className="rounded-[20px] bg-white dark:bg-[#1C1C1E] p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] grid grid-cols-4 divide-x divide-[rgba(60,60,67,0.14)] dark:divide-[rgba(84,84,88,0.5)] text-center">
+                <div className="px-1">
+                  <div className="text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7] tabular-nums">
+                    {fmtNum(5)}
+                  </div>
+                  <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 truncate">
+                    {t("লেভেল", "Levels")}
+                  </div>
                 </div>
-                <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 truncate">
-                  {t("লেভেল", "Levels")}
+                <div className="px-1">
+                  <div className="text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7] tabular-nums">
+                    {fmtNum(totalWords.toLocaleString())}
+                  </div>
+                  <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 truncate">
+                    {t("মোট শব্দ", "Total Words")}
+                  </div>
                 </div>
-              </div>
-              <div className="px-1">
-                <div className="text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7] tabular-nums">
-                  {fmtNum(totalWords.toLocaleString())}
+                <div className="px-1">
+                  <div className="text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7] tabular-nums">
+                    {learnedLoaded ? fmtNum(totalLearned.toLocaleString()) : "…"}
+                  </div>
+                  <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 truncate">
+                    {t("শেখা হয়েছে", "Learned")}
+                  </div>
                 </div>
-                <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 truncate">
-                  {t("মোট শব্দ", "Total Words")}
+                <div className="px-1">
+                  <div className="text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7] tabular-nums">
+                    {fmtNum(activeDailyGoal)}
+                  </div>
+                  <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 truncate">
+                    {t("দৈনিক লক্ষ্য", "Daily Goal")}
+                  </div>
                 </div>
-              </div>
-              <div className="px-1">
-                <div className="text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7] tabular-nums">
-                  {learnedLoaded ? fmtNum(totalLearned.toLocaleString()) : "…"}
-                </div>
-                <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 truncate">
-                  {t("শেখা হয়েছে", "Learned")}
-                </div>
-              </div>
-              <div className="px-1">
-                <div className="text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7] tabular-nums">
-                  {fmtNum(activeDailyGoal)}
-                </div>
-                <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 truncate">
-                  {t("দৈনিক লক্ষ্য", "Daily Goal")}
-                </div>
-              </div>
-            </div>
-
-            {/* CEFR Level Group */}
-            <div>
-              <div className="flex items-baseline justify-between mx-0.5 mb-2.5">
-                <h2 className="text-[18px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
-                  {t("CEFR লেভেল বেছে নিন", "Choose CEFR Level")}
-                </h2>
               </div>
 
-              <div className={GROUP}>
-                {levelItems.map((lvl, idx) => (
-                  <div key={lvl.code}>
-                    <Link
-                      href={`/vocabulary/${lvl.code.toLowerCase()}`}
-                      className="relative flex items-center gap-3 px-4 py-[11px] min-h-[52px] active:bg-[rgba(120,120,128,0.12)] transition-colors"
-                    >
-                      {idx > 0 && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute top-0 left-[64px] right-0 h-[0.5px] bg-[rgba(60,60,67,0.14)] dark:bg-[rgba(84,84,88,0.5)]"
-                        />
-                      )}
-                      <span
-                        className={cn(
-                          "flex size-[34px] shrink-0 items-center justify-center rounded-[10px] font-mono text-[13px] font-bold",
-                          lvl.badgeClass,
-                        )}
+              {/* CEFR Level Group */}
+              <div>
+                <div className="flex items-baseline justify-between mx-0.5 mb-2.5">
+                  <h2 className="text-[18px] font-bold tracking-[-0.015em] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                    {t("CEFR লেভেল বেছে নিন", "Choose CEFR Level")}
+                  </h2>
+                </div>
+
+                <div className={GROUP}>
+                  {levelItems.map((lvl, idx) => (
+                    <div key={lvl.code}>
+                      <Link
+                        href={`/vocabulary/${lvl.code.toLowerCase()}`}
+                        className="relative flex items-center gap-3 px-4 py-[11px] min-h-[52px] active:bg-[rgba(120,120,128,0.12)] transition-colors"
                       >
-                        {lvl.code}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <b className="block text-[14px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7]">
-                          {t(lvl.bn, lvl.en)}
-                        </b>
-                        <span className="mt-0.5 block text-[13.5px] leading-[1.45] text-[#6E6E73] dark:text-[#A1A1A6]">
-                          {fmtNum(lvl.learned)} / {fmtNum(lvl.total)}{" "}
-                          {t("শব্দ শেখা হয়েছে", "words learned")}
-                        </span>
-                        {/* <span className="mt-1.5 block h-[5px] w-full rounded-full bg-[rgba(120,120,128,0.2)] dark:bg-[rgba(120,120,128,0.36)] overflow-hidden">
-                          <i
-                            className="block h-full rounded-full bg-[#F26419] dark:bg-[#FF7A33]"
-                            style={{ width: `${lvl.pct}%` }}
+                        {idx > 0 && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-0 left-[64px] right-0 h-[0.5px] bg-[rgba(60,60,67,0.14)] dark:bg-[rgba(84,84,88,0.5)]"
                           />
-                        </span> */}
-                      </span>
-                      <div className="flex items-center gap-2 shrink-0">
+                        )}
                         <span
                           className={cn(
-                            "inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-bold tabular-nums",
-                            lvl.pct > 0
-                              ? "bg-[#34C759]/15 text-[#34C759] dark:text-[#30D158]"
-                              : "bg-[rgba(120,120,128,0.12)] text-[#6E6E73] dark:text-[#A1A1A6]",
+                            "flex size-[34px] shrink-0 items-center justify-center rounded-[10px] font-mono text-[13px] font-bold",
+                            lvl.badgeClass,
                           )}
                         >
-                          {fmtNum(lvl.pct)}%
+                          {lvl.code}
                         </span>
-                        <ChevronRight className="size-4 shrink-0 text-[#AEAEB2] dark:text-[#636366]" />
-                      </div>
-                    </Link>
-                  </div>
-                ))}
+                        <span className="min-w-0 flex-1">
+                          <b className="block text-[14px] font-semibold leading-[1.3] text-[#1C1C1E] dark:text-[#F5F5F7]">
+                            {t(lvl.bn, lvl.en)}
+                          </b>
+                          <span className="mt-0.5 block text-[13.5px] leading-[1.45] text-[#6E6E73] dark:text-[#A1A1A6]">
+                            {fmtNum(lvl.learned)} / {fmtNum(lvl.total)}{" "}
+                            {t("শব্দ শেখা হয়েছে", "words learned")}
+                          </span>
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            className={cn(
+                              "inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-bold tabular-nums",
+                              lvl.pct > 0
+                                ? "bg-[#34C759]/15 text-[#34C759] dark:text-[#30D158]"
+                                : "bg-[rgba(120,120,128,0.12)] text-[#6E6E73] dark:text-[#A1A1A6]",
+                            )}
+                          >
+                            {fmtNum(lvl.pct)}%
+                          </span>
+                          <ChevronRight className="size-4 shrink-0 text-[#AEAEB2] dark:text-[#636366]" />
+                        </div>
+                      </Link>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {/* Card: How Levels Work */}
-            <div className={CARD}>
-              <b className="block text-[16px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]">
-                {t("লেভেল কীভাবে কাজ করে", "How CEFR Levels Work")}
-              </b>
-              <p className="mt-1.5 text-[14px] leading-[1.55] text-[#6E6E73] dark:text-[#A1A1A6]">
-                {t(
-                  "A1 থেকে C1 — প্রতিটি লেভেলে ধাপে ধাপে কঠিন শব্দ। A1 শেষ করে A2-তে যান। C2 এই প্ল্যাটফর্মে অন্তর্ভুক্ত নয়।",
-                  "From A1 to C1 — words gradually increase in difficulty. Start with A1 and advance as you build vocabulary.",
-                )}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {CEFR_LEVELS.map((l) => (
-                  <span
-                    key={l.code}
-                    className={cn(
-                      "inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[12px] font-bold",
-                      l.badgeClass,
-                    )}
-                  >
-                    {l.code} · {t(l.bn, l.en)}
-                  </span>
-                ))}
+              {/* Card: How Levels Work */}
+              <div className={CARD}>
+                <b className="block text-[16px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]">
+                  {t("লেভেল কীভাবে কাজ করে", "How CEFR Levels Work")}
+                </b>
+                <p className="mt-1.5 text-[14px] leading-[1.55] text-[#6E6E73] dark:text-[#A1A1A6]">
+                  {t(
+                    "A1 থেকে C1 — প্রতিটি লেভেলে ধাপে ধাপে কঠিন শব্দ। A1 শেষ করে A2-তে যান। C2 এই প্ল্যাটফর্মে অন্তর্ভুক্ত নয়।",
+                    "From A1 to C1 — words gradually increase in difficulty. Start with A1 and advance as you build vocabulary.",
+                  )}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {CEFR_LEVELS.map((l) => (
+                    <span
+                      key={l.code}
+                      className={cn(
+                        "inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[12px] font-bold",
+                        l.badgeClass,
+                      )}
+                    >
+                      {l.code} · {t(l.bn, l.en)}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
-          </>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* ========================================================
