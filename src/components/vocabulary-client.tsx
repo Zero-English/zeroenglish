@@ -308,28 +308,6 @@ export function VocabularyClient({ facets }: VocabularyClientProps) {
               {!searchQuery.trim() ? (
                 /* Initial Search Guide & Popular Queries */
                 <div className="space-y-3.5">
-                  <div>
-                    <div className="flex items-center gap-1.5 px-1 mb-2 text-[11.5px] font-semibold tracking-wider uppercase text-[#8E8E93] dark:text-[#98989D]">
-                      <Sparkles className="size-3.5 text-amber-500" />
-                      <span>{t("জনপ্রিয় অনুসন্ধান", "Popular Searches")}</span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {POPULAR_SEARCHES.map((item) => (
-                        <button
-                          key={item}
-                          type="button"
-                          onClick={() => {
-                            setSearchQuery(item);
-                            searchInputRef.current?.focus();
-                          }}
-                          className="inline-flex items-center rounded-full bg-white dark:bg-[#1C1C1E] px-3.5 py-1.5 text-[13.5px] font-medium text-[#1C1C1E] dark:text-[#F5F5F7] shadow-xs ring-1 ring-black/[0.04] dark:ring-white/[0.06] active:scale-95 transition-all hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E] cursor-pointer"
-                        >
-                          {item}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
                   {/* Minimal iOS Search Card */}
                   <div className="rounded-[22px] bg-white p-6 sm:p-7 text-center shadow-[0_1px_2px_rgba(16,24,40,0.04)] ring-1 ring-black/[0.04] dark:bg-[#1C1C1E] dark:ring-white/[0.06]">
                     <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[rgba(120,120,128,0.08)] text-[#6E6E73] dark:bg-[rgba(120,120,128,0.18)] dark:text-[#A1A1A6]">
@@ -437,7 +415,9 @@ export function VocabularyClient({ facets }: VocabularyClientProps) {
                 </div>
                 <div className="px-1">
                   <div className="text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7] tabular-nums">
-                    {learnedLoaded ? fmtNum(totalLearned.toLocaleString()) : "…"}
+                    {learnedLoaded
+                      ? fmtNum(totalLearned.toLocaleString())
+                      : "…"}
                   </div>
                   <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 truncate">
                     {t("শেখা হয়েছে", "Learned")}

@@ -11,14 +11,6 @@ import {
   normalizeWord,
 } from "@/components/word-detail-drawer";
 import { LevelServerFilterBar } from "@/components/level-server-filter-bar";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
 import { setSelectedLevel } from "@/lib/level-store";
 import { recordLastLearned } from "@/lib/last-learned-store";
@@ -33,6 +25,7 @@ import {
   Bookmark,
   Sparkles,
   Loader2,
+  ChevronDown,
 } from "lucide-react";
 import {
   useGuidedTour,
@@ -268,7 +261,6 @@ export function LevelWordsClient({
   levelWordIds,
   hero,
 }: LevelWordsClientProps) {
-  useTrackLevel(level, pageNum);
   const { lang } = useLanguage();
   const t = useT();
   const upperLevel = level.toUpperCase();
@@ -442,80 +434,41 @@ export function LevelWordsClient({
     bookmarkedIds,
   ]);
 
+  // Infinite Scroll State
+  const [loadedWords, setLoadedWords] = useState<Word[]>(words);
+  const [scrollPage, setScrollPage] = useState(pageNum ?? 1);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const loadingRef = useRef(false);
+  const [visibleStatusCount, setVisibleStatusCount] = useState(ITEMS_PER_PAGE);
+
+  useTrackLevel(level, scrollPage);
+
+  // Reset infinite scroll state when filter parameters or base words change
+  useEffect(() => {
+    setLoadedWords(words);
+    setScrollPage(1);
+    setVisibleStatusCount(ITEMS_PER_PAGE);
+  }, [words, level, sort, category, wordType, status, search]);
+
   const total =
     matchingIds !== null ? matchingIds.length : (totalCount ?? words.length);
 
-  const totalPages =
+  const hasMore =
     matchingIds !== null
-      ? Math.max(1, Math.ceil(matchingIds.length / ITEMS_PER_PAGE))
-      : (serverTotalPages ?? Math.max(1, Math.ceil(total / ITEMS_PER_PAGE)));
+      ? visibleStatusCount < matchingIds.length
+      : loadedWords.length < total;
 
-  const currentPage = Math.min(Math.max(1, pageNum), totalPages);
-  const start = (currentPage - 1) * ITEMS_PER_PAGE;
-  const end = Math.min(start + ITEMS_PER_PAGE, total);
-
-  const pageItems = useMemo(
-    () => Array.from({ length: totalPages }, (_, i) => i + 1),
-    [totalPages],
-  );
   const basePath = `/vocabulary/${level.toLowerCase()}`;
 
-  const activeItemRef = useRef<HTMLLIElement | null>(null);
-  const paginationContainerRef = useRef<HTMLDivElement | null>(null);
-  const isFirstPaginationMount = useRef(true);
-
-  useEffect(() => {
-    const behavior: ScrollBehavior = isFirstPaginationMount.current
-      ? "auto"
-      : "smooth";
-    isFirstPaginationMount.current = false;
-
-    const centerActiveItem = (mode: ScrollBehavior = behavior) => {
-      const container = paginationContainerRef.current;
-      const activeEl = activeItemRef.current;
-      if (!container || !activeEl) return;
-
-      const containerRect = container.getBoundingClientRect();
-      const activeRect = activeEl.getBoundingClientRect();
-      if (containerRect.width === 0 || activeRect.width === 0) return;
-
-      const currentRelativeLeft = activeRect.left - containerRect.left;
-      const targetOffsetInViewport =
-        containerRect.width / 2 - activeRect.width / 2;
-      const scrollDelta = currentRelativeLeft - targetOffsetInViewport;
-
-      if (Math.abs(scrollDelta) > 1) {
-        container.scrollBy({
-          left: scrollDelta,
-          behavior: mode,
-        });
-      }
-    };
-
-    const rafId = requestAnimationFrame(() => centerActiveItem());
-    const handleResize = () => centerActiveItem("auto");
-    window.addEventListener("resize", handleResize);
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", handleResize);
-    };
-  }, [currentPage]);
-
-  const pageHref = (n: number) => {
-    const qs = buildLevelQuery({ q: search, sort, category, wordType, status });
-    const path = n <= 1 ? basePath : `${basePath}/${n}`;
-    return qs ? `${path}?${qs}` : path;
-  };
-
-  const currentPageIds = useMemo(() => {
+  const visibleIds = useMemo(() => {
     if (matchingIds === null) return null;
-    return matchingIds.slice(start, end);
-  }, [matchingIds, start, end]);
+    return matchingIds.slice(0, visibleStatusCount);
+  }, [matchingIds, visibleStatusCount]);
 
   const missingIds = useMemo(() => {
-    if (!currentPageIds) return [];
-    return currentPageIds.filter((id) => !wordsCache.has(id));
-  }, [currentPageIds, wordsCache]);
+    if (!visibleIds) return [];
+    return visibleIds.filter((id) => !wordsCache.has(id));
+  }, [visibleIds, wordsCache]);
 
   const [fetching, setFetching] = useState(false);
 
@@ -548,8 +501,8 @@ export function LevelWordsClient({
 
   const displayedWords = useMemo(() => {
     if (matchingIds !== null) {
-      if (!currentPageIds || currentPageIds.length === 0) return [];
-      return currentPageIds
+      if (!visibleIds || visibleIds.length === 0) return [];
+      return visibleIds
         .map((id) => wordsCache.get(id))
         .filter((w): w is Word => Boolean(w));
     }
@@ -560,22 +513,82 @@ export function LevelWordsClient({
         status === "unlearned" ||
         status === "bookmarked")
     ) {
-      return words;
+      return loadedWords;
     }
-    if (status === "learned") return words.filter((w) => isLearned(w.id));
-    if (status === "unlearned") return words.filter((w) => !isLearned(w.id));
-    if (status === "bookmarked") return words.filter((w) => isBookmarked(w.id));
-    return words;
+    if (status === "learned") return loadedWords.filter((w) => isLearned(w.id));
+    if (status === "unlearned") return loadedWords.filter((w) => !isLearned(w.id));
+    if (status === "bookmarked") return loadedWords.filter((w) => isBookmarked(w.id));
+    return loadedWords;
   }, [
     matchingIds,
-    currentPageIds,
+    visibleIds,
     wordsCache,
     storesLoaded,
     status,
-    words,
+    loadedWords,
     isLearned,
     isBookmarked,
   ]);
+
+  // Load next batch of 10 items directly from DB / API
+  const loadMore = async () => {
+    if (loadingRef.current || !hasMore || isSearchActive) return;
+
+    if (matchingIds !== null) {
+      setVisibleStatusCount((prev) =>
+        Math.min(prev + ITEMS_PER_PAGE, matchingIds.length),
+      );
+      return;
+    }
+
+    loadingRef.current = true;
+    setIsLoadingMore(true);
+
+    try {
+      const nextPage = scrollPage + 1;
+      const params = new URLSearchParams({
+        level: upperLevel,
+        page: String(nextPage),
+        limit: String(ITEMS_PER_PAGE),
+      });
+      if (sort && sort !== "default") params.set("sort", sort);
+      if (category && category !== "all") params.set("category", category);
+      if (wordType && wordType !== "all") params.set("wordType", wordType);
+      if (search && search.trim()) params.set("search", search.trim());
+
+      const res = await fetch(`/api/v1/words/browse?${params.toString()}`);
+      if (res.ok) {
+        const json = await res.json();
+        const newWords: Word[] = Array.isArray(json.data)
+          ? json.data
+          : Array.isArray(json.words)
+            ? json.words
+            : [];
+
+        if (newWords.length > 0) {
+          setLoadedWords((prev) => {
+            const existingIds = new Set(prev.map((w) => w.id));
+            const uniqueNew = newWords.filter((w) => !existingIds.has(w.id));
+            return [...prev, ...uniqueNew];
+          });
+          setWordsCache((prev) => {
+            const next = new Map(prev);
+            for (const w of newWords) next.set(w.id, w);
+            return next;
+          });
+          setScrollPage(nextPage);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to load more words:", err);
+    } finally {
+      setIsLoadingMore(false);
+      loadingRef.current = false;
+    }
+  };
+
+  const remainingWords = Math.max(0, total - displayedWords.length);
+  const nextBatchCount = Math.min(ITEMS_PER_PAGE, remainingWords);
 
   const isLoadingWords =
     (isStatusFilterActive && !hasOtherFilters && !storesLoaded) ||
@@ -785,7 +798,7 @@ export function LevelWordsClient({
             </div>
           ) : (
             <motion.div
-              key={`server-${search}-${sort}-${category}-${wordType}-${status}-${currentPage}`}
+              key={`server-${level}-${search}-${sort}-${category}-${wordType}-${status}`}
               variants={listVariants}
               initial="hidden"
               animate="show"
@@ -808,88 +821,67 @@ export function LevelWordsClient({
 
           {/* Showing counter badge & Guide Replay */}
           <div
-            {...(totalPages <= 1 ? { "data-tour": "pagination" } : {})}
-            className="mt-8 mb-5 flex items-center justify-center gap-2"
+            data-tour="pagination"
+            className="mt-8 mb-4 flex items-center justify-center gap-2"
           >
             <span className="rounded-full bg-[#242423]/[0.05] px-4 py-1.5 text-xs font-semibold text-[#242423]/70 dark:bg-white/[0.06] dark:text-zinc-300">
               {t(
-                `মোট ${total}টির মধ্যে ${start + 1}–${Math.min(end, total)} দেখানো হচ্ছে`,
-                `Showing ${start + 1}–${Math.min(end, total)} of ${total}`,
+                `মোট ${fmt(total)}টির মধ্যে ${fmt(displayedWords.length)}টি দেখানো হচ্ছে`,
+                `Showing ${fmt(displayedWords.length)} of ${fmt(total)}`,
               )}
             </span>
             <TourReplayButton onReplay={startTour} />
           </div>
 
-          {totalPages > 1 && (
-            <div
-              data-tour="pagination"
-              className="w-full rounded-[22px] sm:rounded-full border border-black/[0.06] bg-white p-1.5 sm:p-2 shadow-[0_2px_12px_rgba(0,0,0,0.03),0_12px_28px_-12px_rgba(0,0,0,0.05)] dark:border-white/[0.08] dark:bg-[#1c1c1e]"
-            >
-              <Pagination className="mx-0 w-full max-w-none">
-                <div className="flex w-full items-center justify-between gap-1.5 sm:gap-2">
-                  <PaginationPrevious
-                    href={pageHref(currentPage - 1)}
-                    text={t("আগে", "Prev")}
-                    aria-disabled={currentPage <= 1}
-                    className={cn(
-                      "size-9 shrink-0 rounded-full p-0! text-xs font-semibold transition-all active:scale-95 sm:h-9 sm:w-auto sm:px-3.5!",
-                      currentPage <= 1
-                        ? "pointer-events-none opacity-35"
-                        : "bg-[#f1f1ef] text-[#242423] hover:bg-[#e7e7e4] dark:bg-[#252528] dark:text-[#f3f3f2] dark:hover:bg-[#2e2e32]",
-                    )}
-                  />
-
-                  {/* Horizontally scrollable container showing ALL page buttons without clipping across full width */}
-                  <div
-                    ref={paginationContainerRef}
-                    tabIndex={0}
-                    aria-label={t("পৃষ্ঠা নির্বাচন", "Page selector")}
-                    className="min-w-0 flex-1 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] scroll-smooth py-0.5 px-1 focus:outline-hidden"
-                  >
-                    <PaginationContent
-                      className={cn(
-                        "flex w-max items-center gap-1 px-1",
-                        totalPages <= 8 && "mx-auto",
+          {/* Fetch Next 10 Words Button / Completion Badge */}
+          {hasMore ? (
+            <div className="my-6 sm:my-8 flex flex-col items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={loadMore}
+                disabled={isLoadingMore || fetching}
+                className="group relative inline-flex items-center justify-center gap-2.5 rounded-full bg-[#1C1C1E] px-6 py-2.5 sm:py-3 text-[13.5px] sm:text-[14px] font-semibold text-white shadow-[0_2px_8px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.04)] transition-all hover:bg-black hover:shadow-[0_4px_16px_rgba(0,0,0,0.12)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60 dark:bg-[#F5F5F7] dark:text-[#1C1C1E] dark:hover:bg-white dark:shadow-[0_2px_12px_rgba(0,0,0,0.2)]"
+              >
+                {isLoadingMore || fetching ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin text-current" />
+                    <span>{t("শব্দ লোড হচ্ছে…", "Loading words…")}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      {t(
+                        `পরবর্তী ${fmt(nextBatchCount)}টি শব্দ দেখুন`,
+                        `Load Next ${nextBatchCount} Words`,
                       )}
-                    >
-                      {pageItems.map((n) => (
-                        <PaginationItem
-                          key={n}
-                          ref={n === currentPage ? activeItemRef : undefined}
-                          className="shrink-0"
-                        >
-                          <PaginationLink
-                            href={pageHref(n)}
-                            isActive={n === currentPage}
-                            className={cn(
-                              "size-8 sm:size-8.5 rounded-full text-xs font-semibold tabular-nums transition-all active:scale-95",
-                              n === currentPage
-                                ? "border-0 bg-[#242423] text-white shadow-xs hover:bg-[#242423] hover:text-white dark:bg-white dark:text-[#242423] dark:hover:bg-white"
-                                : "text-[#242423]/70 hover:bg-[#f1f1ef] hover:text-[#242423] dark:text-zinc-300 dark:hover:bg-[#252528] dark:hover:text-white",
-                            )}
-                          >
-                            {n}
-                          </PaginationLink>
-                        </PaginationItem>
-                      ))}
-                    </PaginationContent>
-                  </div>
+                    </span>
+                    <span className="flex size-5 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:translate-y-0.5 dark:bg-black/15 dark:text-[#1C1C1E]">
+                      <ChevronDown className="size-3.5 stroke-[2.5]" />
+                    </span>
+                  </>
+                )}
+              </button>
 
-                  <PaginationNext
-                    href={pageHref(currentPage + 1)}
-                    text={t("পরে", "Next")}
-                    aria-disabled={currentPage >= totalPages}
-                    className={cn(
-                      "size-9 shrink-0 rounded-full p-0! text-xs font-semibold transition-all active:scale-95 sm:h-9 sm:w-auto sm:px-3.5!",
-                      currentPage >= totalPages
-                        ? "pointer-events-none opacity-35"
-                        : "bg-[#f1f1ef] text-[#242423] hover:bg-[#e7e7e4] dark:bg-[#252528] dark:text-[#f3f3f2] dark:hover:bg-[#2e2e32]",
-                    )}
-                  />
-                </div>
-              </Pagination>
+              {remainingWords > 0 && (
+                <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#A1A1A6]">
+                  {t(
+                    `আর ${fmt(remainingWords)}টি শব্দ বাকি আছে`,
+                    `${fmt(remainingWords)} words remaining`,
+                  )}
+                </span>
+              )}
             </div>
-          )}
+          ) : displayedWords.length > 0 ? (
+            <div className="my-6 sm:my-8 flex items-center justify-center text-center">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.04] px-4 py-1.5 text-[12px] font-medium text-[#6E6E73] dark:bg-white/[0.05] dark:text-[#A1A1A6]">
+                <CheckCircle2 className="size-3.5 text-emerald-500" />
+                {t(
+                  `এই লেভেলের সব ${fmt(total)}টি শব্দ লোড হয়েছে`,
+                  `All ${fmt(total)} words loaded for this level`,
+                )}
+              </span>
+            </div>
+          ) : null}
         </>
       )}
 

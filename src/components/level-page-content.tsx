@@ -2,6 +2,7 @@
 
 import type { ComponentProps, ReactNode } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { mainCategoryLabel } from "@/lib/category";
 import { getLevelMeta, isLevelLive } from "@/lib/level-copy";
 import type { Word, LevelPageSort } from "@/lib/data";
@@ -252,8 +253,14 @@ export function LevelPageContent({
   }
 
   return (
-    <div className="min-h-dvh bg-[#f8f8f6] text-[#242423] transition-colors duration-200 dark:bg-[#0c0c0e] dark:text-[#f3f3f2]">
-      <main className="mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-8">
+    <div className="min-h-dvh overflow-x-hidden bg-[#f8f8f6] text-[#242423] transition-colors duration-200 dark:bg-[#0c0c0e] dark:text-[#f3f3f2]">
+      <motion.main
+        key={`${upper}-${pageNum}`}
+        initial={{ opacity: 0, x: 24 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        className="mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-8"
+      >
         <LevelWordsClient
           hero={
             <LevelHero
@@ -290,7 +297,7 @@ export function LevelPageContent({
           status={status}
           levelWordIds={initialWordIds ?? []}
         />
-      </main>
+      </motion.main>
     </div>
   );
 }

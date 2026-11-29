@@ -63,9 +63,10 @@ export async function GET(request: NextRequest) {
     const level = searchParams.get("level") || undefined;
     const search = searchParams.get("search") || undefined;
     const category = searchParams.get("category") || undefined;
+    const wordType = searchParams.get("type") || searchParams.get("wordType") || undefined;
     const rawSort = searchParams.get("sort") || "";
     const sort = isLevelPageSort(rawSort) ? rawSort : undefined;
 
-    const result = await browseWords({ page, limit, level, search, category, sort });
+    const result = await browseWords({ page, limit, level, search, category, wordType, sort });
     return NextResponse.json(result);
 }

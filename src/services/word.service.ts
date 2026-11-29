@@ -83,6 +83,7 @@ interface BrowseWordsParams {
     level?: string;
     search?: string;
     category?: string;
+    wordType?: string;
     sort?: LevelPageSort;
 }
 
@@ -92,10 +93,11 @@ export const browseWords = async ({
     level,
     search,
     category,
+    wordType,
     sort,
 }: BrowseWordsParams = {}) => {
     try {
-        const result = await browsePublicWords({ page, limit, level, search, category, sort });
+        const result = await browsePublicWords({ page, limit, level, search, category, wordType, sort });
 
         return {
             data: result.words,

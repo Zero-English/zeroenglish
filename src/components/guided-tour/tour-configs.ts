@@ -135,16 +135,16 @@ export const LEVEL_WORDS_TOUR: TourConfig = {
     {
       target: '[data-tour="pagination"]',
       title: {
-        en: "Full-Width Page Navigator",
-        bn: "সম্পূর্ণ পেজ নেভিগেশন",
+        en: "Word Progress & Next Batch",
+        bn: "শব্দ অগ্রগতি ও পরবর্তী ব্যাচ",
       },
       description: {
-        en: "Scroll smoothly through all page numbers. The active page automatically stays centered as you advance through the level.",
-        bn: "সবগুলো পেজ নম্বরের মধ্য দিয়ে সহজে স্ক্রল করুন। আপনার বর্তমান পেজটি স্বয়ংক্রিয়ভাবে স্ক্রিনের কেন্দ্রে থাকবে।",
+        en: "Track your progress through this level. Tap the button below to fetch the next 10 words at your own pace.",
+        bn: "এই লেভেলে আপনার অগ্রগতি ট্র্যাক করুন। নিজের সুবিধামতো পরবর্তী ১০টি শব্দ দেখতে নিচের বাটনে ট্যাপ করুন।",
       },
       badge: {
-        en: "Auto-Centering Track",
-        bn: "অটো-সেন্টারিং ট্র্যাক",
+        en: "Load More",
+        bn: "আরও দেখুন",
       },
       icon: Layers,
       placement: "top",
