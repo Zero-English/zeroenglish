@@ -39,76 +39,81 @@ const geistMono = Geist_Mono({
  * per-page values from its children.
  */
 export const shellMetadata: Metadata = {
-    metadataBase: new URL(SITE_URL),
-    manifest: "/manifest.webmanifest",
-    icons: "/assets/logo/favicon.webp",
-    other: {
-        "theme-color": "#f97316",
-    },
+  metadataBase: new URL(SITE_URL),
+  manifest: "/manifest.webmanifest",
+  icons: "/assets/logo/favicon.webp",
+  other: {
+    "theme-color": "#f97316",
+  },
 };
 
 /** Default social card used by any page that does not ship its own image. */
 export const defaultSocialImage = SITE_OG_IMAGE;
 
 export const defaultSiteMetadata: Metadata = {
+  title: SITE_DEFAULT_TITLE,
+  description: SITE_DEFAULT_DESCRIPTION,
+  openGraph: {
     title: SITE_DEFAULT_TITLE,
     description: SITE_DEFAULT_DESCRIPTION,
-    openGraph: {
-        title: SITE_DEFAULT_TITLE,
-        description: SITE_DEFAULT_DESCRIPTION,
-        url: SITE_URL,
-        siteName: SITE_NAME,
-        type: "website",
-        images: [SITE_OG_IMAGE],
-    },
-    twitter: {
-        card: "summary_large_image",
-        title: SITE_DEFAULT_TITLE,
-        description: SITE_DEFAULT_DESCRIPTION,
-        images: [SITE_OG_IMAGE.url],
-    },
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    type: "website",
+    images: [SITE_OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_DEFAULT_TITLE,
+    description: SITE_DEFAULT_DESCRIPTION,
+    images: [SITE_OG_IMAGE.url],
+  },
 };
 
 export default function RootLayout({
-    children,
+  children,
 }: Readonly<{
-    children: React.ReactNode;
+  children: React.ReactNode;
 }>) {
-    return (
-        <html
-            lang="bn"
-            data-lang="bn"
-            className={cn(
-                "h-full",
-                "antialiased",
-                hindSiliguri.variable,
-                geistMono.variable,
-                "font-sans"
-            )}
-            suppressHydrationWarning
-        >
-            <head>
-                <Script
-                    src="https://www.googletagmanager.com/gtag/js?id=G-FPN6QHHBXY"
-                    strategy="afterInteractive"
-                />
-                <Script id="google-analytics" strategy="afterInteractive">
-                    {`window.dataLayer = window.dataLayer || [];
+  return (
+    <html
+      lang="bn"
+      data-lang="bn"
+      className={cn(
+        "h-full",
+        "antialiased",
+        hindSiliguri.variable,
+        geistMono.variable,
+        "font-sans",
+      )}
+      suppressHydrationWarning
+    >
+      <head>
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-FPN6QHHBXY"
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
 gtag('config', 'G-FPN6QHHBXY');`}
-                </Script>
-            </head>
-            <body className="min-h-full left-env-space right-env-space" cz-shortcut-listen="true" suppressHydrationWarning>
-                <ThemeProvider
-                    attribute="class"
-                    defaultTheme="system"
-                    enableSystem
-                    disableTransitionOnChange
-                >
-                    <SessionProvider>{children}</SessionProvider>
-                </ThemeProvider>
-            </body>
-        </html>
-    );
+        </Script>
+      </head>
+      <body
+        className="min-h-full left-env-space right-env-space"
+        cz-shortcut-listen="true"
+        suppressHydrationWarning
+      >
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <SessionProvider>{children}</SessionProvider>
+        </ThemeProvider>
+        <div className="bottom-env-space" />
+      </body>
+    </html>
+  );
 }

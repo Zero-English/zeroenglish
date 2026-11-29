@@ -5,6 +5,10 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import type { Word, LevelPageSort } from "@/lib/data";
 import { WordCard } from "@/components/word-card";
+import {
+  WordDetailDrawer,
+  WordCompactRow,
+} from "@/components/word-detail-drawer";
 import { LevelServerFilterBar } from "@/components/level-server-filter-bar";
 import {
   Pagination,
@@ -205,6 +209,24 @@ export function LevelWordsClient({
     loaded: bookmarkLoaded,
   } = useBookmarkedWords();
   const storesLoaded = learnedLoaded && bookmarkLoaded;
+
+  // View Mode: default to "compact", synced with localStorage
+  const [viewMode, setViewMode] = useState<"compact" | "cards">(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("zero_vocab_view_mode");
+      if (saved === "compact" || saved === "cards") return saved;
+    }
+    return "compact";
+  });
+
+  const handleViewModeChange = (mode: "compact" | "cards") => {
+    setViewMode(mode);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("zero_vocab_view_mode", mode);
+    }
+  };
+
+  const [selectedWord, setSelectedWord] = useState<Word | null>(null);
 
   const {
     isOpen: isTourOpen,
@@ -435,53 +457,90 @@ export function LevelWordsClient({
           categories={categories}
           wordType={wordType}
           status={status}
+          viewMode={viewMode}
+          onViewModeChange={handleViewModeChange}
         />
       </div>
 
       {isLoadingWords ? (
-        <div className="space-y-4">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div
-              key={i}
-              className="animate-pulse rounded-[22px] border border-black/[0.06] bg-white p-5 shadow-xs dark:border-white/[0.08] dark:bg-[#1c1c1e] sm:rounded-[26px] sm:p-6"
-            >
-              <div className="flex items-center gap-3">
-                <div className="size-9 rounded-full bg-[#f1f1ef] dark:bg-[#252528]" />
-                <div className="h-6 w-32 rounded-full bg-[#f1f1ef] dark:bg-[#252528]" />
-                <div className="h-5 w-16 rounded-full bg-[#f1f1ef] dark:bg-[#252528]" />
+        viewMode === "compact" ? (
+          <div className="rounded-[20px] bg-white overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E] divide-y divide-[rgba(60,60,67,0.14)] dark:divide-[rgba(84,84,88,0.5)]">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div
+                key={i}
+                className="flex items-center gap-3 px-4 py-3 min-h-[58px] animate-pulse"
+              >
+                <div className="size-[30px] rounded-[8px] bg-[#f1f1ef] dark:bg-[#252528] shrink-0" />
+                <div className="flex-1 space-y-1.5 min-w-0">
+                  <div className="h-4 w-28 rounded-md bg-[#f1f1ef] dark:bg-[#252528]" />
+                  <div className="h-3.5 w-44 rounded-md bg-[#f1f1ef] dark:bg-[#252528]" />
+                </div>
+                <div className="size-8 rounded-full bg-[#f1f1ef] dark:bg-[#252528] shrink-0" />
               </div>
-              <div className="mt-4 h-16 rounded-[18px] bg-[#f1f1ef] dark:bg-[#252528]" />
-              <div className="mt-3 h-4 w-3/4 rounded-full bg-[#f1f1ef] dark:bg-[#252528]" />
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div
+                key={i}
+                className="animate-pulse rounded-[22px] border border-black/[0.06] bg-white p-5 shadow-xs dark:border-white/[0.08] dark:bg-[#1c1c1e] sm:rounded-[26px] sm:p-6"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="size-9 rounded-full bg-[#f1f1ef] dark:bg-[#252528]" />
+                  <div className="h-6 w-32 rounded-full bg-[#f1f1ef] dark:bg-[#252528]" />
+                  <div className="h-5 w-16 rounded-full bg-[#f1f1ef] dark:bg-[#252528]" />
+                </div>
+                <div className="mt-4 h-16 rounded-[18px] bg-[#f1f1ef] dark:bg-[#252528]" />
+                <div className="mt-3 h-4 w-3/4 rounded-full bg-[#f1f1ef] dark:bg-[#252528]" />
+              </div>
+            ))}
+          </div>
+        )
       ) : displayedWords.length === 0 ? (
         <EmptyState filtered={hasFilters} basePath={basePath} status={status} />
       ) : (
         <>
-          <motion.div
-            key={`server-${search}-${sort}-${category}-${wordType}-${status}-${currentPage}`}
-            variants={listVariants}
-            initial="hidden"
-            animate="show"
-            className="space-y-4"
-          >
-            {displayedWords.map((word, index) => (
-              <motion.div
-                key={`${word.id}-${word.word}`}
-                variants={itemVariants}
-              >
-                <WordCard
+          {viewMode === "compact" ? (
+            <div className="rounded-[20px] bg-white overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E]">
+              {displayedWords.map((word, index) => (
+                <WordCompactRow
+                  key={`${word.id}-${word.word}`}
                   word={word}
-                  gradient={gradient}
+                  onClick={() => setSelectedWord(word)}
+                  showDivider={index > 0}
                   isFirst={index === 0}
                 />
-              </motion.div>
-            ))}
-          </motion.div>
+              ))}
+            </div>
+          ) : (
+            <motion.div
+              key={`server-${search}-${sort}-${category}-${wordType}-${status}-${currentPage}`}
+              variants={listVariants}
+              initial="hidden"
+              animate="show"
+              className="space-y-4"
+            >
+              {displayedWords.map((word, index) => (
+                <motion.div
+                  key={`${word.id}-${word.word}`}
+                  variants={itemVariants}
+                >
+                  <WordCard
+                    word={word}
+                    gradient={gradient}
+                    isFirst={index === 0}
+                  />
+                </motion.div>
+              ))}
+            </motion.div>
+          )}
 
           {/* Showing counter badge & Guide Replay */}
-          <div className="mt-8 mb-5 flex items-center justify-center gap-2">
+          <div
+            {...(totalPages <= 1 ? { "data-tour": "pagination" } : {})}
+            className="mt-8 mb-5 flex items-center justify-center gap-2"
+          >
             <span className="rounded-full bg-[#242423]/[0.05] px-4 py-1.5 text-xs font-semibold text-[#242423]/70 dark:bg-white/[0.06] dark:text-zinc-300">
               {t(
                 `মোট ${total}টির মধ্যে ${start + 1}–${Math.min(end, total)} দেখানো হচ্ছে`,
@@ -571,6 +630,12 @@ export function LevelWordsClient({
         onNext={tourNext}
         onPrev={tourPrev}
         onClose={closeTour}
+      />
+
+      {/* Reusable Word Details Sheet Dialog */}
+      <WordDetailDrawer
+        word={selectedWord}
+        onClose={() => setSelectedWord(null)}
       />
     </div>
   );

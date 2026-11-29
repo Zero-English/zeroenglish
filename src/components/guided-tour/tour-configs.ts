@@ -81,34 +81,34 @@ export const LEVEL_WORDS_TOUR: TourConfig = {
     {
       target: '[data-tour="word-card"]',
       title: {
-        en: "Secret Shortcut: Double-Click to Master",
-        bn: "গোপন শর্টকাট: ডাবল-ক্লিকে আয়ত্ত করুন",
+        en: "Tap to View Word Details",
+        bn: "বিস্তারিত অর্থ ও উচ্চারণ দেখুন",
       },
       description: {
-        en: "Double-click (or double-tap on mobile) anywhere on a word card to instantly mark it as Learned/Mastered without opening it!",
-        bn: "যেকোনো শব্দ কার্ডের ওপর পরপর দুইবার ক্লিক (বা মোবাইলে ডাবল-ট্যাপ) করলেই শব্দটি তৎক্ষণাৎ আপনার 'আয়ত্ত' তালিকায় যোগ হবে!",
+        en: "Tap any word to open the full detail sheet with native audio pronunciation, Bengali meanings, parts of speech, examples, and synonyms. In card view, double-tap to quickly mark it mastered!",
+        bn: "যেকোনো শব্দে ট্যাপ করে বিস্তারিত শিট খুলুন—যেখানে পাবেন সঠিক উচ্চারণ, বাংলা অর্থ, ব্যাকরণ, উদাহরণ বাক্য ও সমার্থক শব্দ। কার্ড ভিউতে ডাবল-ট্যাপ করে দ্রুত আয়ত্ত তালিকায় যোগ করতে পারেন!",
       },
       badge: {
-        en: "Double Click / Tap",
-        bn: "ডাবল ক্লিক বা ট্যাপ",
+        en: "Word Details & Audio",
+        bn: "শব্দ বিবরণী ও উচ্চারণ",
       },
       icon: MousePointerClick,
       placement: "bottom",
-      highlightPadding: 10,
+      highlightPadding: 6,
     },
     {
       target: '[data-tour="card-actions"]',
       title: {
-        en: "Audio & Quick Actions",
-        bn: "অডিও উচ্চারণ ও বুকমার্ক",
+        en: "Quick Bookmark & Revision",
+        bn: "দ্রুত বুকমার্ক ও রিভিশন",
       },
       description: {
-        en: "Tap the speaker icon to listen to natural pronunciation. Use the bookmark icon to save tricky words for quick revision.",
-        bn: "শব্দের সঠিক উচ্চারণ শুনতে স্পিকার বাটনে চাপুন এবং কঠিন শব্দগুলো দ্রুত রিভিশন দিতে বুকমার্কে সংরক্ষণ করুন।",
+        en: "Tap the bookmark icon to save difficult words for quick revision later. Your learning progress stays automatically synced.",
+        bn: "কঠিন শব্দগুলো পরবর্তীতে রিভিশন দিতে বুকমার্কে সংরক্ষণ করুন। আপনার শেখার অগ্রগতি স্বয়ংক্রিয়ভাবে সংরক্ষিত থাকে।",
       },
       badge: {
-        en: "Audio & Bookmark",
-        bn: "অডিও ও বুকমার্ক",
+        en: "Bookmark & Save",
+        bn: "বুকমার্ক ও সংরক্ষণ",
       },
       icon: Bookmark,
       placement: "bottom",
@@ -117,16 +117,16 @@ export const LEVEL_WORDS_TOUR: TourConfig = {
     {
       target: '[data-tour="filter-bar"]',
       title: {
-        en: "Smart Study Filters",
-        bn: "স্মার্ট স্টাডি ফিল্টার",
+        en: "Search, Filter & View Toggle",
+        bn: "সার্চ, ফিল্টার ও ভিউ টগল",
       },
       description: {
-        en: "Open the filter dialog to view only 'Unlearned' words, filter by parts of speech, or sort alphabetically and by frequency.",
-        bn: "শুধুমাত্র অজানা শব্দ ('না শেখা') দেখতে, ব্যাকরণগত পদ বা ক্যাটাগরি অনুযায়ী ফিল্টার করতে এই বাটনটি ব্যবহার করুন।",
+        en: "Search any word instantly, open filters to study unlearned words or specific parts of speech, and toggle between compact list and card views.",
+        bn: "যেকোনো শব্দ দ্রুত খুঁজুন, 'শেখা বাকি' বা ব্যাকরণ অনুযায়ী ফিল্টার করুন এবং এক ট্যাপে কমপ্যাক্ট তালিকা ও কার্ড ভিউ অদলবদল করুন।",
       },
       badge: {
-        en: "Study Status Filter",
-        bn: "শেখার স্ট্যাটাস ফিল্টার",
+        en: "Search & Controls",
+        bn: "সার্চ ও নিয়ন্ত্রণ",
       },
       icon: Filter,
       placement: "bottom",
