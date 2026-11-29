@@ -3,11 +3,9 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useLearnedWords } from "@/lib/use-learned-words";
-import { useT } from "@/components/language-provider";
+import { useLanguage, useT } from "@/components/language-provider";
+import { Play } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, Play, Sparkles } from "lucide-react";
-
-const ALL_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 
 interface LevelHeroProps {
   level: string;
@@ -28,6 +26,44 @@ interface LevelHeroProps {
   levelWordIds: number[];
 }
 
+const CEFR_BADGES: Record<string, { badgeClass: string; stroke: string }> = {
+  A1: {
+    badgeClass:
+      "bg-[#DCFCE7] text-[#166534] dark:bg-[rgba(52,199,89,0.18)] dark:text-[#4ADE80]",
+    stroke: "#34C759",
+  },
+  A2: {
+    badgeClass:
+      "bg-[#DBEAFE] text-[#1E40AF] dark:bg-[rgba(47,128,237,0.2)] dark:text-[#60A5FA]",
+    stroke: "#007AFF",
+  },
+  B1: {
+    badgeClass:
+      "bg-[#FEF3C7] text-[#92400E] dark:bg-[rgba(224,161,0,0.22)] dark:text-[#FBBF24]",
+    stroke: "#FF9500",
+  },
+  B2: {
+    badgeClass:
+      "bg-[#FFE4E6] text-[#9F1239] dark:bg-[rgba(229,72,77,0.2)] dark:text-[#FB7185]",
+    stroke: "#FF2D55",
+  },
+  C1: {
+    badgeClass:
+      "bg-[#EDE9FE] text-[#5B21B6] dark:bg-[rgba(124,92,252,0.22)] dark:text-[#A78BFA]",
+    stroke: "#AF52DE",
+  },
+  C2: {
+    badgeClass:
+      "bg-[#FDF2F8] text-[#9D174D] dark:bg-[rgba(219,39,119,0.2)] dark:text-[#F472B6]",
+    stroke: "#D946EF",
+  },
+};
+
+const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+function toBn(num: number | string): string {
+  return String(num).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
+}
+
 export function LevelHero({
   level,
   label,
@@ -36,6 +72,7 @@ export function LevelHero({
   levelWordIds,
 }: LevelHeroProps) {
   const { learnedIds, loaded } = useLearnedWords();
+  const { lang } = useLanguage();
   const t = useT();
 
   const learnedIdsSet = useMemo(() => new Set(levelWordIds), [levelWordIds]);
@@ -51,68 +88,112 @@ export function LevelHero({
   const pct = totalCount > 0 ? Math.round((learned / totalCount) * 100) : 0;
   const remaining = Math.max(0, totalCount - learned);
 
+  const upperLevel = level.toUpperCase();
+  const badgeConfig = CEFR_BADGES[upperLevel] ?? CEFR_BADGES.A1;
+
+  const fmt = (n: number | string) => (lang === "en" ? String(n) : toBn(n));
+
+  // Circular progress ring calculations
+  const size = 52;
+  const strokeWidth = 5;
+  const radius = (size - strokeWidth * 2) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference * (1 - Math.min(pct, 100) / 100);
+
   return (
     <section className="mx-auto max-w-4xl px-4 pt-4 pb-2 sm:px-6 lg:px-8">
-      {/* 2. Minimal Mobile Card Widget */}
-      <div className="mt-3 rounded-[22px] border border-black/[0.06] bg-white p-4 shadow-xs dark:border-white/[0.08] dark:bg-[#1c1c1e] sm:rounded-[26px] sm:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-bold tracking-tight text-[#242423] dark:text-[#f3f3f2] sm:text-xl">
-                {level} · {t(labelBn, label)}
-              </h1>
-              <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
-                CEFR
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs text-[#242423]/55 dark:text-zinc-400">
+      {/* iOS Minimal Level Card */}
+      <div className="rounded-[22px] bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E]">
+        {/* Top: Square Level Badge + Level Info + Circular Progress Ring */}
+        <div className="flex items-center gap-3 sm:gap-4">
+          <span
+            className={cn(
+              "flex size-13 sm:size-14 shrink-0 items-center justify-center rounded-[16px] font-mono text-[19px] sm:text-[21px] font-bold shadow-xs",
+              badgeConfig.badgeClass,
+            )}
+          >
+            {upperLevel}
+          </span>
+
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[17px] sm:text-[22px] font-bold leading-tight tracking-tight text-[#1C1C1E] dark:text-[#F5F5F7]">
+              {t(labelBn, label)}
+            </h1>
+            <p className="mt-0.5 text-[12.5px] sm:text-[13.5px] text-[#6E6E73] dark:text-[#A1A1A6] leading-snug truncate">
               {t(
-                `মোট ${totalCount}টি শব্দ · ${learned}টি আয়ত্ত`,
-                `${totalCount} words · ${learned} mastered`,
+                `দৈনন্দিন জীবনের ${fmt(totalCount)}+ মৌলিক শব্দ`,
+                `${fmt(totalCount)}+ core foundational words`,
               )}
             </p>
           </div>
 
-          {/* Quick Action Pills */}
-          <div className="flex items-center gap-1.5">
-            <Link
-              href={`/quiz/vocabulary?level=${level.toUpperCase()}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#242423] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-black active:scale-95 dark:bg-white dark:text-[#242423] dark:hover:bg-zinc-200"
-              title={t("কুইজ অনুশীলন", "Practice Quiz")}
+          {/* Minimal Circular Progress Ring */}
+          <div className="relative flex shrink-0 items-center justify-center">
+            <svg
+              width={size}
+              height={size}
+              className="-rotate-90 transform"
+              aria-label={`${pct}% completed`}
             >
-              <Play className="size-3 fill-current" />
-              <span>{t("কুইজ", "Quiz")}</span>
-            </Link>
-
-            <Link
-              href="/quiz/speed"
-              className="hidden items-center gap-1 rounded-full border border-black/[0.06] bg-[#f1f1ef] px-3 py-1.5 text-xs font-semibold text-[#242423] transition-all hover:bg-[#eaeae8] active:scale-95 dark:border-white/[0.08] dark:bg-[#252528] dark:text-[#f3f3f2] xs:inline-flex"
-              title={t("স্পিড টেস্ট", "Speed Test")}
-            >
-              <Sparkles className="size-3 text-amber-500" />
-              <span>{t("স্পিড", "Speed")}</span>
-            </Link>
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={strokeWidth}
+                className="text-[rgba(120,120,128,0.16)] dark:text-[rgba(120,120,128,0.26)]"
+              />
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                stroke={badgeConfig.stroke}
+                strokeWidth={strokeWidth}
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={strokeDashoffset}
+                className="transition-all duration-500 ease-out"
+              />
+            </svg>
+            <span className="absolute text-[12px] font-bold tabular-nums text-[#1C1C1E] dark:text-[#F5F5F7]">
+              {pct}%
+            </span>
           </div>
         </div>
 
-        {/* Minimal Progress Line */}
-        <div className="mt-3">
-          <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-black/5 dark:bg-white/10">
-            <div
-              className="relative h-full rounded-full bg-[#242423] transition-all duration-500 ease-out dark:bg-white"
-              style={{ width: `${pct}%` }}
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent animate-[shimmer_2s_infinite]" />
-            </div>
-          </div>
-          <div className="mt-1.5 flex items-center justify-between text-[11px] font-medium text-[#242423]/45 dark:text-zinc-500">
+        {/* Bottom Row: Metrics & Quick Quiz Action */}
+        <div className="mt-3.5 flex items-center justify-between border-t border-[rgba(60,60,67,0.1)] pt-3 text-[13px] dark:border-[rgba(84,84,88,0.4)]">
+          <div className="flex items-center gap-3.5 sm:gap-6 text-[#6E6E73] dark:text-[#A1A1A6]">
             <span>
-              {pct}% {t("সম্পন্ন", "completed")}
+              {t("মোট", "Total")}{" "}
+              <b className="font-mono text-[#1C1C1E] dark:text-[#F5F5F7]">
+                {fmt(totalCount)}
+              </b>
             </span>
             <span>
-              {remaining} {t("বাকি", "remaining")}
+              {t("শেখা", "Learned")}{" "}
+              <b className="font-mono text-[#1C1C1E] dark:text-[#F5F5F7]">
+                {fmt(learned)}
+              </b>
+            </span>
+            <span>
+              {t("বাকি", "Remaining")}{" "}
+              <b className="font-mono text-[#1C1C1E] dark:text-[#F5F5F7]">
+                {fmt(remaining)}
+              </b>
             </span>
           </div>
+
+          <Link
+            href={`/quiz/vocabulary?level=${upperLevel}`}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#1C1C1E] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-black active:scale-95 dark:bg-white dark:text-[#1C1C1E] dark:hover:bg-zinc-200"
+            title={t("কুইজ অনুশীলন", "Practice Quiz")}
+          >
+            <Play className="size-3 fill-current" />
+            <span>{t("কুইজ", "Quiz")}</span>
+          </Link>
         </div>
       </div>
     </section>

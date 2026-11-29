@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Search,
   SlidersHorizontal,
@@ -16,8 +16,9 @@ import {
   Layers,
   Tags,
   RotateCcw,
+  LayoutList,
+  LayoutGrid,
 } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -65,6 +66,8 @@ interface LevelServerFilterBarProps {
   categories: string[];
   wordType?: string;
   status?: string;
+  viewMode?: "compact" | "cards";
+  onViewModeChange?: (mode: "compact" | "cards") => void;
 }
 
 export function LevelServerFilterBar({
@@ -75,10 +78,17 @@ export function LevelServerFilterBar({
   categories,
   wordType = "all",
   status = "all",
+  viewMode = "compact",
+  onViewModeChange,
 }: LevelServerFilterBarProps) {
   const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState(search);
+
+  useEffect(() => {
+    setSearchTerm(search);
+  }, [search]);
 
   // Uncommitted dialog state
   const [pending, setPending] = useState({
@@ -172,31 +182,46 @@ export function LevelServerFilterBar({
   ];
 
   return (
-    <div className="mb-5 mt-2">
-      {/* Search Input and Filter Trigger */}
-      <div className="flex flex-wrap items-center gap-2 rounded-[22px] border border-black/[0.06] bg-white p-2 shadow-xs dark:border-white/[0.08] dark:bg-[#1c1c1e] sm:rounded-[26px] sm:p-2.5">
+    <div className="mb-4 mt-1">
+      {/* Search Bar, Filter Button & View Toggle (Strictly in One Line) */}
+      <div className="flex items-center gap-1.5 sm:gap-2.5 w-full flex-nowrap">
+        {/* iOS Search Bar */}
         <form
-          className="relative min-w-[12rem] flex-1"
+          className="relative flex-1 min-w-0 flex items-center min-h-[42px] sm:min-h-[44px] rounded-[14px] bg-[rgba(120,120,128,0.12)] dark:bg-[rgba(120,120,128,0.24)] px-3 text-[#6E6E73] dark:text-[#A1A1A6] transition-all"
           onSubmit={(e) => {
             e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            push({ q: String(data.get("q") ?? "") });
+            push({ q: searchTerm });
           }}
         >
           <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#242423]/40 dark:text-zinc-500"
+            className="size-4 sm:size-[19px] shrink-0 text-[#8E8E93] mr-2 pointer-events-none"
             aria-hidden
           />
-          <Input
-            type="search"
+          <input
+            type="text"
             name="q"
-            defaultValue={search}
-            placeholder={t("এই লেভেলে খুঁজুন...", "Search this level...")}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder={t("খুঁজুন…", "Search…")}
             aria-label={t("এই লেভেলে খুঁজুন", "Search this level")}
-            className="h-9.5 rounded-full border-0 bg-[#f1f1ef] pl-10 pr-4 text-[13px] font-medium text-[#242423] placeholder:text-[#242423]/40 focus-visible:ring-1 focus-visible:ring-[#242423]/30 dark:bg-[#252528] dark:text-[#f3f3f2] dark:placeholder:text-zinc-500"
+            className="w-full min-w-0 bg-transparent text-[14px] sm:text-[15.5px] text-[#1C1C1E] dark:text-[#F5F5F7] placeholder-[#8E8E93] outline-none"
           />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm("");
+                push({ q: "" });
+              }}
+              className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[rgba(120,120,128,0.3)] text-[#1C1C1E] dark:text-white text-xs ml-1 cursor-pointer transition-opacity hover:opacity-80"
+              aria-label={t("সার্চ মুছুন", "Clear search")}
+            >
+              ✕
+            </button>
+          )}
         </form>
 
+        {/* Filter Button */}
         <button
           type="button"
           onClick={() => {
@@ -204,21 +229,21 @@ export function LevelServerFilterBar({
             setOpen(true);
           }}
           className={cn(
-            "inline-flex h-9.5 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-[12.5px] font-semibold transition-all active:scale-95",
+            "flex min-h-[42px] sm:min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[14px] px-2.5 sm:px-3.5 text-[13px] sm:text-[13.5px] font-semibold transition-all active:scale-95",
             activeCount > 0
-              ? "border-[#242423] bg-[#242423] text-white dark:border-white dark:bg-white dark:text-[#242423]"
-              : "border-black/[0.06] bg-[#f1f1ef] text-[#242423] hover:bg-[#eaeae8] dark:border-white/[0.08] dark:bg-[#252528] dark:text-[#f3f3f2] dark:hover:bg-[#2c2c30]"
+              ? "bg-[#1C1C1E] text-white dark:bg-white dark:text-[#1C1C1E] shadow-xs"
+              : "bg-[rgba(120,120,128,0.12)] text-[#1C1C1E] hover:bg-[rgba(120,120,128,0.18)] dark:bg-[rgba(120,120,128,0.24)] dark:text-[#F5F5F7] dark:hover:bg-[rgba(120,120,128,0.3)]"
           )}
         >
-          <SlidersHorizontal className="size-3.5" />
-          <span>{t("ফিল্টার", "Filter")}</span>
+          <SlidersHorizontal className="size-4 shrink-0" />
+          <span className="hidden sm:inline">{t("ফিল্টার", "Filter")}</span>
           {activeCount > 0 && (
             <span
               className={cn(
-                "flex size-4.5 items-center justify-center rounded-full text-[10px] font-bold",
+                "flex size-4.5 sm:size-5 items-center justify-center rounded-full text-[10px] sm:text-[11px] font-bold",
                 activeCount > 0
-                  ? "bg-white text-[#242423] dark:bg-[#1c1c1e] dark:text-[#f3f3f2]"
-                  : "bg-[#242423] text-white"
+                  ? "bg-white text-[#1C1C1E] dark:bg-[#1C1C1E] dark:text-[#F5F5F7]"
+                  : "bg-[#1C1C1E] text-white"
               )}
             >
               {activeCount}
@@ -226,39 +251,52 @@ export function LevelServerFilterBar({
           )}
         </button>
 
-        {hasFilters && (
+        {/* Single View Toggle Button */}
+        {onViewModeChange && (
           <button
             type="button"
             onClick={() =>
-              push({
-                q: "",
-                sort: "default",
-                category: "all",
-                wordType: "all",
-                status: "all",
-              })
+              onViewModeChange(viewMode === "compact" ? "cards" : "compact")
             }
-            className="inline-flex h-9.5 items-center gap-1 rounded-full px-3 text-[12px] font-semibold text-rose-600 transition-colors hover:bg-rose-500/10 active:scale-95 dark:text-rose-400"
-            title={t("সব ফিল্টার মুছুন", "Clear all filters")}
+            aria-label={
+              viewMode === "compact"
+                ? t("কার্ড ভিউতে পরিবর্তন করুন", "Switch to Card view")
+                : t("কমপ্যাক্ট ভিউতে পরিবর্তন করুন", "Switch to Compact view")
+            }
+            title={
+              viewMode === "compact"
+                ? t("কার্ড ভিউ", "Card view")
+                : t("কমপ্যাক্ট ভিউ", "Compact view")
+            }
+            className={cn(
+              "flex min-h-[42px] sm:min-h-[44px] size-[42px] sm:size-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[14px] transition-all active:scale-95",
+              "bg-[rgba(120,120,128,0.12)] text-[#1C1C1E] hover:bg-[rgba(120,120,128,0.18)] dark:bg-[rgba(120,120,128,0.24)] dark:text-[#F5F5F7] dark:hover:bg-[rgba(120,120,128,0.3)]"
+            )}
           >
-            <X className="size-3.5" />
-            <span>{t("রিসেট", "Reset")}</span>
+            {viewMode === "compact" ? (
+              <LayoutGrid className="size-4.5 text-[#1C1C1E] dark:text-[#F5F5F7]" />
+            ) : (
+              <LayoutList className="size-4.5 text-[#1C1C1E] dark:text-[#F5F5F7]" />
+            )}
           </button>
         )}
       </div>
 
       {/* Active Filter Quick-Dismiss Chips */}
       {hasFilters && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 px-1">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#242423]/40 dark:text-zinc-500 mr-1">
-            {t("সক্রিয় ফিল্টার:", "Active:")}
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 px-0.5">
+          <span className="text-[11.5px] font-medium text-[#6E6E73] dark:text-[#A1A1A6] mr-1">
+            {t("ফিল্টার:", "Filters:")}
           </span>
 
           {search.trim() && (
             <button
               type="button"
-              onClick={() => push({ q: "" })}
-              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#242423] ring-1 ring-black/5 hover:bg-rose-50 hover:text-rose-600 dark:bg-[#1c1c1e] dark:text-[#f3f3f2] dark:ring-white/10 dark:hover:bg-rose-950/20 dark:hover:text-rose-400"
+              onClick={() => {
+                setSearchTerm("");
+                push({ q: "" });
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(120,120,128,0.12)] dark:bg-[rgba(120,120,128,0.24)] px-3 py-1 text-[12px] font-medium text-[#1C1C1E] dark:text-[#F5F5F7] hover:bg-rose-500/10 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400 transition-colors"
             >
               <span>&ldquo;{search}&rdquo;</span>
               <X className="size-3 opacity-60" />
@@ -269,13 +307,13 @@ export function LevelServerFilterBar({
             <button
               type="button"
               onClick={() => push({ status: "all" })}
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-500/20 hover:bg-rose-50 hover:text-rose-600 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-rose-950/20 dark:hover:text-rose-400"
+              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 px-3 py-1 text-[12px] font-semibold hover:bg-rose-500/10 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400 transition-colors"
             >
               <span>
                 {STATUS_OPTIONS.find((s) => s.value === status)
                   ? t(
                       STATUS_OPTIONS.find((s) => s.value === status)!.labelBn,
-                      STATUS_OPTIONS.find((s) => s.value === status)!.label
+                      STATUS_OPTIONS.find((s) => s.value === status)!.label,
                     )
                   : status}
               </span>
@@ -287,13 +325,13 @@ export function LevelServerFilterBar({
             <button
               type="button"
               onClick={() => push({ wordType: "all" })}
-              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#242423] ring-1 ring-black/5 hover:bg-rose-50 hover:text-rose-600 dark:bg-[#1c1c1e] dark:text-[#f3f3f2] dark:ring-white/10 dark:hover:bg-rose-950/20 dark:hover:text-rose-400"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(120,120,128,0.12)] dark:bg-[rgba(120,120,128,0.24)] px-3 py-1 text-[12px] font-medium text-[#1C1C1E] dark:text-[#F5F5F7] hover:bg-rose-500/10 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400 transition-colors"
             >
               <span>
                 {POS_OPTIONS.find((p) => p.value === wordType)
                   ? t(
                       POS_OPTIONS.find((p) => p.value === wordType)!.labelBn,
-                      POS_OPTIONS.find((p) => p.value === wordType)!.label
+                      POS_OPTIONS.find((p) => p.value === wordType)!.label,
                     )
                   : wordType}
               </span>
@@ -305,7 +343,7 @@ export function LevelServerFilterBar({
             <button
               type="button"
               onClick={() => push({ category: "all" })}
-              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#242423] ring-1 ring-black/5 hover:bg-rose-50 hover:text-rose-600 dark:bg-[#1c1c1e] dark:text-[#f3f3f2] dark:ring-white/10 dark:hover:bg-rose-950/20 dark:hover:text-rose-400"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(120,120,128,0.12)] dark:bg-[rgba(120,120,128,0.24)] px-3 py-1 text-[12px] font-medium text-[#1C1C1E] dark:text-[#F5F5F7] hover:bg-rose-500/10 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400 transition-colors"
             >
               <span>{formatCategoryLabel(category)}</span>
               <X className="size-3 opacity-60" />
@@ -316,7 +354,7 @@ export function LevelServerFilterBar({
             <button
               type="button"
               onClick={() => push({ sort: "default" })}
-              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#242423] ring-1 ring-black/5 hover:bg-rose-50 hover:text-rose-600 dark:bg-[#1c1c1e] dark:text-[#f3f3f2] dark:ring-white/10 dark:hover:bg-rose-950/20 dark:hover:text-rose-400"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(120,120,128,0.12)] dark:bg-[rgba(120,120,128,0.24)] px-3 py-1 text-[12px] font-medium text-[#1C1C1E] dark:text-[#F5F5F7] hover:bg-rose-500/10 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400 transition-colors"
             >
               <span>{sort === "az" ? "A → Z" : "Z → A"}</span>
               <X className="size-3 opacity-60" />
