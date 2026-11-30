@@ -3,6 +3,7 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import {
   Volume2,
   Bookmark,
@@ -238,8 +239,14 @@ export function WordDetailClient({
   ];
 
   return (
-    <div className="relative min-h-dvh bg-[#f8f8f6] px-3 py-4 transition-colors duration-200 dark:bg-[#0c0c0e] sm:px-6 sm:py-8 lg:px-8">
-      <div className="mx-auto max-w-3xl space-y-4 sm:space-y-6">
+    <div className="relative min-h-dvh overflow-x-hidden bg-[#f8f8f6] px-3 py-4 transition-colors duration-200 dark:bg-[#0c0c0e] sm:px-6 sm:py-8 lg:px-8">
+      <motion.div
+        key={word.id}
+        initial={{ opacity: 0, x: 24 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        className="mx-auto max-w-3xl space-y-4 sm:space-y-6"
+      >
         {/* Navigation & Breadcrumb Header with Quick Prev/Next Pills */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 text-[12px] sm:text-[13px] text-[#242423]/60 dark:text-zinc-400">
@@ -1066,7 +1073,7 @@ export function WordDetailClient({
             </div>
           )}
         </div>
-      </div>
+      </motion.div>
 
       <GuidedTour
         config={WORD_DETAIL_TOUR}

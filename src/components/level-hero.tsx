@@ -24,6 +24,7 @@ interface LevelHeroProps {
   introBn?: string;
   topics?: { en: string; bn: string }[];
   levelWordIds: number[];
+  className?: string;
 }
 
 const CEFR_BADGES: Record<string, { badgeClass: string; stroke: string }> = {
@@ -70,6 +71,7 @@ export function LevelHero({
   labelBn,
   totalCount,
   levelWordIds,
+  className,
 }: LevelHeroProps) {
   const { learnedIds, loaded } = useLearnedWords();
   const { lang } = useLanguage();
@@ -101,7 +103,7 @@ export function LevelHero({
   const strokeDashoffset = circumference * (1 - Math.min(pct, 100) / 100);
 
   return (
-    <section className="mx-auto max-w-4xl px-4 pt-4 pb-2 sm:px-6 lg:px-8">
+    <section className={cn("pt-4 pb-2", className)}>
       {/* iOS Minimal Level Card */}
       <div className="rounded-[22px] bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E]">
         {/* Top: Square Level Badge + Level Info + Circular Progress Ring */}

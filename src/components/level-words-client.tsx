@@ -2,34 +2,30 @@
 
 import { useMemo, useEffect, useState, useRef } from "react";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import type { Word, LevelPageSort } from "@/lib/data";
 import { WordCard } from "@/components/word-card";
 import {
   WordDetailDrawer,
   WordCompactRow,
+  normalizeWord,
 } from "@/components/word-detail-drawer";
 import { LevelServerFilterBar } from "@/components/level-server-filter-bar";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
 import { setSelectedLevel } from "@/lib/level-store";
 import { recordLastLearned } from "@/lib/last-learned-store";
-import { useT } from "@/components/language-provider";
+import { useLanguage, useT } from "@/components/language-provider";
 import { useLearnedWords } from "@/lib/use-learned-words";
 import { useBookmarkedWords } from "@/lib/use-bookmarked-words";
 import {
+  Search,
   SearchX,
   RotateCcw,
   CheckCircle2,
   Bookmark,
   Sparkles,
+  Loader2,
+  ChevronDown,
 } from "lucide-react";
 import {
   useGuidedTour,
@@ -168,6 +164,69 @@ function EmptyState({
   );
 }
 
+const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+function toBnDigits(num: number | string): string {
+  return String(num).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
+}
+
+const LEVEL_SUGGESTIONS: Record<string, string[]> = {
+  A1: [
+    "family",
+    "water",
+    "friend",
+    "happy",
+    "school",
+    "house",
+    "learn",
+    "speak",
+  ],
+  A2: [
+    "travel",
+    "future",
+    "important",
+    "problem",
+    "culture",
+    "health",
+    "weather",
+    "simple",
+  ],
+  B1: [
+    "opportunity",
+    "decision",
+    "relationship",
+    "community",
+    "improve",
+    "environment",
+    "success",
+  ],
+  B2: [
+    "significant",
+    "perspective",
+    "approach",
+    "sustainable",
+    "efficient",
+    "challenge",
+    "analyze",
+  ],
+  C1: [
+    "comprehensive",
+    "phenomenon",
+    "fundamental",
+    "subsequent",
+    "inevitable",
+    "advocate",
+    "synthesize",
+  ],
+  C2: [
+    "ubiquitous",
+    "ephemeral",
+    "quintessential",
+    "paradigm",
+    "juxtaposition",
+    "meticulous",
+  ],
+};
+
 export interface LevelWordsClientProps {
   words: Word[];
   gradient?: string;
@@ -183,6 +242,7 @@ export interface LevelWordsClientProps {
   wordType?: string;
   status?: string;
   levelWordIds?: number[];
+  hero?: React.ReactNode;
 }
 
 export function LevelWordsClient({
@@ -199,9 +259,14 @@ export function LevelWordsClient({
   wordType = "all",
   status = "all",
   levelWordIds,
+  hero,
 }: LevelWordsClientProps) {
-  useTrackLevel(level, pageNum);
+  const { lang } = useLanguage();
   const t = useT();
+  const upperLevel = level.toUpperCase();
+  const fmt = (n: number | string) =>
+    lang === "en" ? String(n) : toBnDigits(n);
+
   const { isLearned, learnedIds, loaded: learnedLoaded } = useLearnedWords();
   const {
     isBookmarked,
@@ -209,6 +274,80 @@ export function LevelWordsClient({
     loaded: bookmarkLoaded,
   } = useBookmarkedWords();
   const storesLoaded = learnedLoaded && bookmarkLoaded;
+
+  const suggestedWords = useMemo(() => {
+    if (LEVEL_SUGGESTIONS[upperLevel]) {
+      return LEVEL_SUGGESTIONS[upperLevel];
+    }
+    return words.slice(0, 8).map((w) => w.word);
+  }, [upperLevel, words]);
+
+  // Search State: active when search query exists or input is focused
+  const [isSearchActive, setIsSearchActive] = useState(
+    Boolean(search && search.trim()),
+  );
+  const [liveSearchQuery, setLiveSearchQuery] = useState(search || "");
+  const [searchResults, setSearchResults] = useState<Word[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [selectedWord, setSelectedWord] = useState<Word | null>(null);
+
+  // Sync if prop changes externally
+  useEffect(() => {
+    if (search && search.trim()) {
+      setLiveSearchQuery(search);
+      setIsSearchActive(true);
+    }
+  }, [search]);
+
+  // Keyboard shortcut: Escape exits search or closes drawer
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (selectedWord) {
+          setSelectedWord(null);
+        } else if (isSearchActive) {
+          setLiveSearchQuery("");
+          setIsSearchActive(false);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isSearchActive, selectedWord]);
+
+  // Live Debounced Search API scoped to this CEFR level
+  useEffect(() => {
+    const q = liveSearchQuery.trim();
+    if (!isSearchActive || !q) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    setIsSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/v1/words/browse?level=${encodeURIComponent(upperLevel)}&search=${encodeURIComponent(q)}&limit=40`,
+        );
+        if (res.ok) {
+          const json = await res.json();
+          const items: Word[] = Array.isArray(json.data)
+            ? json.data
+            : Array.isArray(json.words)
+              ? json.words
+              : [];
+          setSearchResults(items);
+        }
+      } catch (err) {
+        console.error("Level search error:", err);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 180);
+
+    return () => clearTimeout(timer);
+  }, [liveSearchQuery, isSearchActive, upperLevel]);
 
   // View Mode: default to "compact", synced with localStorage
   const [viewMode, setViewMode] = useState<"compact" | "cards">(() => {
@@ -225,8 +364,6 @@ export function LevelWordsClient({
       localStorage.setItem("zero_vocab_view_mode", mode);
     }
   };
-
-  const [selectedWord, setSelectedWord] = useState<Word | null>(null);
 
   const {
     isOpen: isTourOpen,
@@ -297,80 +434,41 @@ export function LevelWordsClient({
     bookmarkedIds,
   ]);
 
+  // Infinite Scroll State
+  const [loadedWords, setLoadedWords] = useState<Word[]>(words);
+  const [scrollPage, setScrollPage] = useState(pageNum ?? 1);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const loadingRef = useRef(false);
+  const [visibleStatusCount, setVisibleStatusCount] = useState(ITEMS_PER_PAGE);
+
+  useTrackLevel(level, scrollPage);
+
+  // Reset infinite scroll state when filter parameters or base words change
+  useEffect(() => {
+    setLoadedWords(words);
+    setScrollPage(1);
+    setVisibleStatusCount(ITEMS_PER_PAGE);
+  }, [words, level, sort, category, wordType, status, search]);
+
   const total =
     matchingIds !== null ? matchingIds.length : (totalCount ?? words.length);
 
-  const totalPages =
+  const hasMore =
     matchingIds !== null
-      ? Math.max(1, Math.ceil(matchingIds.length / ITEMS_PER_PAGE))
-      : (serverTotalPages ?? Math.max(1, Math.ceil(total / ITEMS_PER_PAGE)));
+      ? visibleStatusCount < matchingIds.length
+      : loadedWords.length < total;
 
-  const currentPage = Math.min(Math.max(1, pageNum), totalPages);
-  const start = (currentPage - 1) * ITEMS_PER_PAGE;
-  const end = Math.min(start + ITEMS_PER_PAGE, total);
-
-  const pageItems = useMemo(
-    () => Array.from({ length: totalPages }, (_, i) => i + 1),
-    [totalPages],
-  );
   const basePath = `/vocabulary/${level.toLowerCase()}`;
 
-  const activeItemRef = useRef<HTMLLIElement | null>(null);
-  const paginationContainerRef = useRef<HTMLDivElement | null>(null);
-  const isFirstPaginationMount = useRef(true);
-
-  useEffect(() => {
-    const behavior: ScrollBehavior = isFirstPaginationMount.current
-      ? "auto"
-      : "smooth";
-    isFirstPaginationMount.current = false;
-
-    const centerActiveItem = (mode: ScrollBehavior = behavior) => {
-      const container = paginationContainerRef.current;
-      const activeEl = activeItemRef.current;
-      if (!container || !activeEl) return;
-
-      const containerRect = container.getBoundingClientRect();
-      const activeRect = activeEl.getBoundingClientRect();
-      if (containerRect.width === 0 || activeRect.width === 0) return;
-
-      const currentRelativeLeft = activeRect.left - containerRect.left;
-      const targetOffsetInViewport =
-        containerRect.width / 2 - activeRect.width / 2;
-      const scrollDelta = currentRelativeLeft - targetOffsetInViewport;
-
-      if (Math.abs(scrollDelta) > 1) {
-        container.scrollBy({
-          left: scrollDelta,
-          behavior: mode,
-        });
-      }
-    };
-
-    const rafId = requestAnimationFrame(() => centerActiveItem());
-    const handleResize = () => centerActiveItem("auto");
-    window.addEventListener("resize", handleResize);
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", handleResize);
-    };
-  }, [currentPage]);
-
-  const pageHref = (n: number) => {
-    const qs = buildLevelQuery({ q: search, sort, category, wordType, status });
-    const path = n <= 1 ? basePath : `${basePath}/${n}`;
-    return qs ? `${path}?${qs}` : path;
-  };
-
-  const currentPageIds = useMemo(() => {
+  const visibleIds = useMemo(() => {
     if (matchingIds === null) return null;
-    return matchingIds.slice(start, end);
-  }, [matchingIds, start, end]);
+    return matchingIds.slice(0, visibleStatusCount);
+  }, [matchingIds, visibleStatusCount]);
 
   const missingIds = useMemo(() => {
-    if (!currentPageIds) return [];
-    return currentPageIds.filter((id) => !wordsCache.has(id));
-  }, [currentPageIds, wordsCache]);
+    if (!visibleIds) return [];
+    return visibleIds.filter((id) => !wordsCache.has(id));
+  }, [visibleIds, wordsCache]);
 
   const [fetching, setFetching] = useState(false);
 
@@ -403,8 +501,8 @@ export function LevelWordsClient({
 
   const displayedWords = useMemo(() => {
     if (matchingIds !== null) {
-      if (!currentPageIds || currentPageIds.length === 0) return [];
-      return currentPageIds
+      if (!visibleIds || visibleIds.length === 0) return [];
+      return visibleIds
         .map((id) => wordsCache.get(id))
         .filter((w): w is Word => Boolean(w));
     }
@@ -415,22 +513,82 @@ export function LevelWordsClient({
         status === "unlearned" ||
         status === "bookmarked")
     ) {
-      return words;
+      return loadedWords;
     }
-    if (status === "learned") return words.filter((w) => isLearned(w.id));
-    if (status === "unlearned") return words.filter((w) => !isLearned(w.id));
-    if (status === "bookmarked") return words.filter((w) => isBookmarked(w.id));
-    return words;
+    if (status === "learned") return loadedWords.filter((w) => isLearned(w.id));
+    if (status === "unlearned") return loadedWords.filter((w) => !isLearned(w.id));
+    if (status === "bookmarked") return loadedWords.filter((w) => isBookmarked(w.id));
+    return loadedWords;
   }, [
     matchingIds,
-    currentPageIds,
+    visibleIds,
     wordsCache,
     storesLoaded,
     status,
-    words,
+    loadedWords,
     isLearned,
     isBookmarked,
   ]);
+
+  // Load next batch of 10 items directly from DB / API
+  const loadMore = async () => {
+    if (loadingRef.current || !hasMore || isSearchActive) return;
+
+    if (matchingIds !== null) {
+      setVisibleStatusCount((prev) =>
+        Math.min(prev + ITEMS_PER_PAGE, matchingIds.length),
+      );
+      return;
+    }
+
+    loadingRef.current = true;
+    setIsLoadingMore(true);
+
+    try {
+      const nextPage = scrollPage + 1;
+      const params = new URLSearchParams({
+        level: upperLevel,
+        page: String(nextPage),
+        limit: String(ITEMS_PER_PAGE),
+      });
+      if (sort && sort !== "default") params.set("sort", sort);
+      if (category && category !== "all") params.set("category", category);
+      if (wordType && wordType !== "all") params.set("wordType", wordType);
+      if (search && search.trim()) params.set("search", search.trim());
+
+      const res = await fetch(`/api/v1/words/browse?${params.toString()}`);
+      if (res.ok) {
+        const json = await res.json();
+        const newWords: Word[] = Array.isArray(json.data)
+          ? json.data
+          : Array.isArray(json.words)
+            ? json.words
+            : [];
+
+        if (newWords.length > 0) {
+          setLoadedWords((prev) => {
+            const existingIds = new Set(prev.map((w) => w.id));
+            const uniqueNew = newWords.filter((w) => !existingIds.has(w.id));
+            return [...prev, ...uniqueNew];
+          });
+          setWordsCache((prev) => {
+            const next = new Map(prev);
+            for (const w of newWords) next.set(w.id, w);
+            return next;
+          });
+          setScrollPage(nextPage);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to load more words:", err);
+    } finally {
+      setIsLoadingMore(false);
+      loadingRef.current = false;
+    }
+  };
+
+  const remainingWords = Math.max(0, total - displayedWords.length);
+  const nextBatchCount = Math.min(ITEMS_PER_PAGE, remainingWords);
 
   const isLoadingWords =
     (isStatusFilterActive && !hasOtherFilters && !storesLoaded) ||
@@ -448,21 +606,146 @@ export function LevelWordsClient({
 
   return (
     <div>
-      <div data-tour="filter-bar">
-        <LevelServerFilterBar
-          basePath={basePath}
-          search={search}
-          sort={sort}
-          category={category}
-          categories={categories}
-          wordType={wordType}
-          status={status}
-          viewMode={viewMode}
-          onViewModeChange={handleViewModeChange}
-        />
-      </div>
+      {/* Smooth Collapsing Hero Section */}
+      <AnimatePresence initial={false}>
+        {!isSearchActive && hero && (
+          <motion.div
+            key="level-hero"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0, overflow: "hidden" }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            className="overflow-hidden"
+          >
+            {hero}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {isLoadingWords ? (
+      {/* Search Bar / Filter Bar (Smoothly glides to top when Hero collapses) */}
+      <motion.div
+        layout="position"
+        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        className={cn(isSearchActive ? "pt-2 sm:pt-4" : "pt-0")}
+      >
+        <div data-tour="filter-bar">
+          <LevelServerFilterBar
+            basePath={basePath}
+            search={search}
+            sort={sort}
+            category={category}
+            categories={categories}
+            wordType={wordType}
+            status={status}
+            viewMode={viewMode}
+            onViewModeChange={handleViewModeChange}
+            isSearchActive={isSearchActive}
+            onSearchActiveChange={setIsSearchActive}
+            searchQuery={liveSearchQuery}
+            onSearchQueryChange={setLiveSearchQuery}
+          />
+        </div>
+      </motion.div>
+
+      {/* ========================================================
+          CONDITIONAL RENDERING:
+          IF SEARCH ACTIVE -> ONLY SHOW CLEAN SEARCH RESULTS / PROMPT
+          IF IDLE -> SHOW REGULAR LEVEL WORDS, SKELETON, PAGINATION
+         ======================================================== */}
+      {isSearchActive ? (
+        <div className="space-y-3.5 pt-1">
+          {!liveSearchQuery.trim() ? (
+            /* Clean Empty Search Prompt with Level Suggestions */
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="space-y-3.5"
+            >
+              {/* Minimal iOS Search Card */}
+              <div className="rounded-[22px] bg-white p-6 sm:p-7 text-center shadow-[0_1px_2px_rgba(16,24,40,0.04)] ring-1 ring-black/[0.04] dark:bg-[#1C1C1E] dark:ring-white/[0.06]">
+                <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[rgba(120,120,128,0.08)] text-[#6E6E73] dark:bg-[rgba(120,120,128,0.18)] dark:text-[#A1A1A6]">
+                  <Search className="size-5.5 stroke-[2.2]" />
+                </div>
+                <h3 className="mt-3 text-[16.5px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]">
+                  {t(
+                    `${upperLevel} শব্দভাণ্ডারে খুঁজুন`,
+                    `Search ${upperLevel} Vocabulary`,
+                  )}
+                </h3>
+                <p className="mt-1 text-[13px] sm:text-[13.5px] leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6] max-w-sm mx-auto">
+                  {t(
+                    "যেকোনো ইংরেজি শব্দ বা বাংলা অর্থ লিখুন — সাথে সাথে ফলাফল দেখতে পাবেন।",
+                    "Type an English word or Bangla meaning to see instant results.",
+                  )}
+                </p>
+              </div>
+            </motion.div>
+          ) : isSearching ? (
+            /* Loading State */
+            <div className="rounded-[22px] bg-white p-8 text-center text-[#6E6E73] dark:text-[#A1A1A6] text-[14px] shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E]">
+              <Loader2 className="size-5 animate-spin mx-auto mb-2 text-primary" />
+              <span>{t("খোঁজা হচ্ছে…", "Searching…")}</span>
+            </div>
+          ) : searchResults.length > 0 ? (
+            /* Search Results List */
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-3"
+            >
+              <div className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] px-1">
+                {fmt(searchResults.length)}{" "}
+                {t("টি ফলাফল পাওয়া গেছে", `results found in ${upperLevel}`)}
+              </div>
+
+              {viewMode === "compact" ? (
+                <div className="rounded-[20px] bg-white overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E]">
+                  {searchResults.map((word, idx) => (
+                    <WordCompactRow
+                      key={word.id}
+                      word={normalizeWord(word)}
+                      onClick={() => setSelectedWord(normalizeWord(word))}
+                      showDivider={idx > 0}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {searchResults.map((word, idx) => (
+                    <WordCard
+                      key={word.id}
+                      word={normalizeWord(word)}
+                      gradient={gradient}
+                      isFirst={idx === 0}
+                    />
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          ) : (
+            /* Empty Search Results */
+            <div className="rounded-[22px] bg-white p-6 sm:p-8 text-center shadow-[0_1px_2px_rgba(16,24,40,0.04)] ring-1 ring-black/[0.04] dark:bg-[#1C1C1E] dark:ring-white/[0.06]">
+              <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[rgba(120,120,128,0.08)] text-[#8E8E93] dark:bg-[rgba(120,120,128,0.18)] dark:text-[#98989D]">
+                <SearchX className="size-5.5 stroke-[2.2]" />
+              </div>
+              <b className="mt-3 block text-[16px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]">
+                {t(
+                  `"${liveSearchQuery}" এর জন্য কোনো শব্দ মেলেনি`,
+                  `No words found for "${liveSearchQuery}" in ${upperLevel}`,
+                )}
+              </b>
+              <p className="mt-1 text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] max-w-xs mx-auto leading-relaxed">
+                {t(
+                  "বানান সঠিক আছে কিনা দেখুন অথবা অন্য শব্দ দিয়ে চেষ্টা করুন।",
+                  "Check your spelling or try another search term.",
+                )}
+              </p>
+            </div>
+          )}
+        </div>
+      ) : isLoadingWords ? (
         viewMode === "compact" ? (
           <div className="rounded-[20px] bg-white overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E] divide-y divide-[rgba(60,60,67,0.14)] dark:divide-[rgba(84,84,88,0.5)]">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -515,7 +798,7 @@ export function LevelWordsClient({
             </div>
           ) : (
             <motion.div
-              key={`server-${search}-${sort}-${category}-${wordType}-${status}-${currentPage}`}
+              key={`server-${level}-${search}-${sort}-${category}-${wordType}-${status}`}
               variants={listVariants}
               initial="hidden"
               animate="show"
@@ -538,88 +821,67 @@ export function LevelWordsClient({
 
           {/* Showing counter badge & Guide Replay */}
           <div
-            {...(totalPages <= 1 ? { "data-tour": "pagination" } : {})}
-            className="mt-8 mb-5 flex items-center justify-center gap-2"
+            data-tour="pagination"
+            className="mt-8 mb-4 flex items-center justify-center gap-2"
           >
             <span className="rounded-full bg-[#242423]/[0.05] px-4 py-1.5 text-xs font-semibold text-[#242423]/70 dark:bg-white/[0.06] dark:text-zinc-300">
               {t(
-                `মোট ${total}টির মধ্যে ${start + 1}–${Math.min(end, total)} দেখানো হচ্ছে`,
-                `Showing ${start + 1}–${Math.min(end, total)} of ${total}`,
+                `মোট ${fmt(total)}টির মধ্যে ${fmt(displayedWords.length)}টি দেখানো হচ্ছে`,
+                `Showing ${fmt(displayedWords.length)} of ${fmt(total)}`,
               )}
             </span>
             <TourReplayButton onReplay={startTour} />
           </div>
 
-          {totalPages > 1 && (
-            <div
-              data-tour="pagination"
-              className="w-full rounded-[22px] sm:rounded-full border border-black/[0.06] bg-white p-1.5 sm:p-2 shadow-[0_2px_12px_rgba(0,0,0,0.03),0_12px_28px_-12px_rgba(0,0,0,0.05)] dark:border-white/[0.08] dark:bg-[#1c1c1e]"
-            >
-              <Pagination className="mx-0 w-full max-w-none">
-                <div className="flex w-full items-center justify-between gap-1.5 sm:gap-2">
-                  <PaginationPrevious
-                    href={pageHref(currentPage - 1)}
-                    text={t("আগে", "Prev")}
-                    aria-disabled={currentPage <= 1}
-                    className={cn(
-                      "size-9 shrink-0 rounded-full p-0! text-xs font-semibold transition-all active:scale-95 sm:h-9 sm:w-auto sm:px-3.5!",
-                      currentPage <= 1
-                        ? "pointer-events-none opacity-35"
-                        : "bg-[#f1f1ef] text-[#242423] hover:bg-[#e7e7e4] dark:bg-[#252528] dark:text-[#f3f3f2] dark:hover:bg-[#2e2e32]",
-                    )}
-                  />
-
-                  {/* Horizontally scrollable container showing ALL page buttons without clipping across full width */}
-                  <div
-                    ref={paginationContainerRef}
-                    tabIndex={0}
-                    aria-label={t("পৃষ্ঠা নির্বাচন", "Page selector")}
-                    className="min-w-0 flex-1 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] scroll-smooth py-0.5 px-1 focus:outline-hidden"
-                  >
-                    <PaginationContent
-                      className={cn(
-                        "flex w-max items-center gap-1 px-1",
-                        totalPages <= 8 && "mx-auto",
+          {/* Fetch Next 10 Words Button / Completion Badge */}
+          {hasMore ? (
+            <div className="my-6 sm:my-8 flex flex-col items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={loadMore}
+                disabled={isLoadingMore || fetching}
+                className="group relative inline-flex items-center justify-center gap-2.5 rounded-full bg-[#1C1C1E] px-6 py-2.5 sm:py-3 text-[13.5px] sm:text-[14px] font-semibold text-white shadow-[0_2px_8px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.04)] transition-all hover:bg-black hover:shadow-[0_4px_16px_rgba(0,0,0,0.12)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60 dark:bg-[#F5F5F7] dark:text-[#1C1C1E] dark:hover:bg-white dark:shadow-[0_2px_12px_rgba(0,0,0,0.2)]"
+              >
+                {isLoadingMore || fetching ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin text-current" />
+                    <span>{t("শব্দ লোড হচ্ছে…", "Loading words…")}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      {t(
+                        `পরবর্তী ${fmt(nextBatchCount)}টি শব্দ দেখুন`,
+                        `Load Next ${nextBatchCount} Words`,
                       )}
-                    >
-                      {pageItems.map((n) => (
-                        <PaginationItem
-                          key={n}
-                          ref={n === currentPage ? activeItemRef : undefined}
-                          className="shrink-0"
-                        >
-                          <PaginationLink
-                            href={pageHref(n)}
-                            isActive={n === currentPage}
-                            className={cn(
-                              "size-8 sm:size-8.5 rounded-full text-xs font-semibold tabular-nums transition-all active:scale-95",
-                              n === currentPage
-                                ? "border-0 bg-[#242423] text-white shadow-xs hover:bg-[#242423] hover:text-white dark:bg-white dark:text-[#242423] dark:hover:bg-white"
-                                : "text-[#242423]/70 hover:bg-[#f1f1ef] hover:text-[#242423] dark:text-zinc-300 dark:hover:bg-[#252528] dark:hover:text-white",
-                            )}
-                          >
-                            {n}
-                          </PaginationLink>
-                        </PaginationItem>
-                      ))}
-                    </PaginationContent>
-                  </div>
+                    </span>
+                    <span className="flex size-5 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:translate-y-0.5 dark:bg-black/15 dark:text-[#1C1C1E]">
+                      <ChevronDown className="size-3.5 stroke-[2.5]" />
+                    </span>
+                  </>
+                )}
+              </button>
 
-                  <PaginationNext
-                    href={pageHref(currentPage + 1)}
-                    text={t("পরে", "Next")}
-                    aria-disabled={currentPage >= totalPages}
-                    className={cn(
-                      "size-9 shrink-0 rounded-full p-0! text-xs font-semibold transition-all active:scale-95 sm:h-9 sm:w-auto sm:px-3.5!",
-                      currentPage >= totalPages
-                        ? "pointer-events-none opacity-35"
-                        : "bg-[#f1f1ef] text-[#242423] hover:bg-[#e7e7e4] dark:bg-[#252528] dark:text-[#f3f3f2] dark:hover:bg-[#2e2e32]",
-                    )}
-                  />
-                </div>
-              </Pagination>
+              {remainingWords > 0 && (
+                <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#A1A1A6]">
+                  {t(
+                    `আর ${fmt(remainingWords)}টি শব্দ বাকি আছে`,
+                    `${fmt(remainingWords)} words remaining`,
+                  )}
+                </span>
+              )}
             </div>
-          )}
+          ) : displayedWords.length > 0 ? (
+            <div className="my-6 sm:my-8 flex items-center justify-center text-center">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.04] px-4 py-1.5 text-[12px] font-medium text-[#6E6E73] dark:bg-white/[0.05] dark:text-[#A1A1A6]">
+                <CheckCircle2 className="size-3.5 text-emerald-500" />
+                {t(
+                  `এই লেভেলের সব ${fmt(total)}টি শব্দ লোড হয়েছে`,
+                  `All ${fmt(total)} words loaded for this level`,
+                )}
+              </span>
+            </div>
+          ) : null}
         </>
       )}
 
