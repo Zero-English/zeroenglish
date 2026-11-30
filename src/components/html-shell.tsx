@@ -100,7 +100,7 @@ gtag('config', 'G-FPN6QHHBXY');`}
         </Script>
       </head>
       <body
-        className="min-h-full left-env-space right-env-space"
+        className="min-h-full left-env-space right-env-space bg-[#f2f2f7] dark:bg-black"
         cz-shortcut-listen="true"
         suppressHydrationWarning
       >

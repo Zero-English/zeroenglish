@@ -14,7 +14,7 @@ export default async function AdminIndexPage() {
   const [users, words, grammar, quizzes, exams, blogs] = await Promise.all([
     prisma.user.count().catch(() => 0),
     prisma.word.count().catch(() => 0),
-    prisma.grammarRule.count().catch(() => 0),
+    prisma.grammarLesson.count().catch(() => 0),
     prisma.quizQuestion.count().catch(() => 0),
     prisma.quizExam.count().catch(() => 0),
     prisma.blog.count().catch(() => 0),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -8,20 +8,16 @@ import {
   Save,
   ExternalLink,
   BookOpen,
-  Sparkles,
   Plus,
   Trash2,
   Check,
-  Eye,
-  FileText,
-  Lightbulb,
-  AlertTriangle,
-  RefreshCw,
-  GitCompare,
   Clock,
+  Sparkles,
   Layers,
-  GraduationCap,
-  Menu,
+  HelpCircle,
+  AlertTriangle,
+  MessageSquare,
+  ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,60 +30,53 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-type GrammarDifficulty = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
-type GrammarStatus = "APPROVED" | "PENDING" | "REJECTED";
-
-interface KeyRuleItem {
-  ruleEn: string;
-  ruleBn: string;
-  note?: string;
+interface WhenUseItem {
+  t: string;
+  b: string;
+  e: string;
 }
 
-interface ExampleItem {
-  en: string;
-  bn: string;
-  explanation?: string;
-  badge?: string;
-  highlights?: string;
+interface PatternItem {
+  k?: string;
+  label: string;
+  f: string;
+  e: string;
+  b: string;
 }
 
-interface ComparisonItem {
-  conceptA: string;
-  conceptB: string;
-  contrastEn: string;
-  contrastBn: string;
+interface SpeakingItem {
+  f: string;
+  e: string;
+  m: string;
 }
 
 interface MistakeItem {
-  incorrect: string;
-  correct: string;
-  reasonEn: string;
-  reasonBn: string;
+  w: string;
+  r: string;
+  n: string;
+}
+
+interface QuizItem {
+  s: string;
+  q: string;
+  o: string[];
+  a: number;
+  why: string;
 }
 
 interface AvailableCategory {
   id: number;
   slug: string;
-  titleEn: string;
-  titleBn: string;
-  section?: {
-    slug: string;
-    titleEn: string;
-  };
+  name: string;
+  nameBn: string;
+  color: string;
 }
 
-interface RuleOption {
-  id: number;
-  slug: string;
-  titleEn: string;
-  titleBn: string;
-}
-
-export default function RuleWorkspacePage() {
+export default function LessonWorkspacePage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -99,49 +88,28 @@ export default function RuleWorkspacePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState("meta");
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   // Metadata Dropdown Options
   const [categories, setCategories] = useState<AvailableCategory[]>([]);
-  const [allOtherRules, setAllOtherRules] = useState<RuleOption[]>([]);
 
-  // Core Rule Fields
+  // Core Lesson Fields
   const [categoryId, setCategoryId] = useState<number | null>(
     initialCategoryQuery ? parseInt(initialCategoryQuery, 10) : null
   );
   const [slug, setSlug] = useState("");
-  const [titleEn, setTitleEn] = useState("");
+  const [title, setTitle] = useState("");
   const [titleBn, setTitleBn] = useState("");
-  const [shortDescriptionEn, setShortDescriptionEn] = useState("");
-  const [shortDescriptionBn, setShortDescriptionBn] = useState("");
-  const [difficulty, setDifficulty] = useState<GrammarDifficulty>("BEGINNER");
-  const [order, setOrder] = useState<number>(0);
-  const [estimatedMinutes, setEstimatedMinutes] = useState<number>(5);
-  const [status, setStatus] = useState<GrammarStatus>("APPROVED");
+  const [level, setLevel] = useState("A1");
+  const [mins, setMins] = useState(4);
+  const [order, setOrder] = useState(0);
   const [isPublished, setIsPublished] = useState(true);
 
-  // Content Explanations
-  const [formulaOrPattern, setFormulaOrPattern] = useState("");
-  const [introductionEn, setIntroductionEn] = useState("");
-  const [introductionBn, setIntroductionBn] = useState("");
-  const [summaryEn, setSummaryEn] = useState("");
-  const [summaryBn, setSummaryBn] = useState("");
-  const [keyRules, setKeyRules] = useState<KeyRuleItem[]>([]);
-
-  // Examples
-  const [examples, setExamples] = useState<ExampleItem[]>([]);
-
-  // Comparisons & Mistakes
-  const [comparisons, setComparisons] = useState<ComparisonItem[]>([]);
-  const [commonMistakes, setCommonMistakes] = useState<MistakeItem[]>([]);
-
-  // Prerequisites & Related
-  const [prerequisiteIds, setPrerequisiteIds] = useState<number[]>([]);
-  const [relatedRuleIds, setRelatedRuleIds] = useState<number[]>([]);
-
-  // Parent Category & Section Slugs for Preview
-  const [parentCategorySlug, setParentCategorySlug] = useState("");
-  const [parentSectionSlug, setParentSectionSlug] = useState("");
+  // Structured Content Arrays
+  const [whenUse, setWhenUse] = useState<WhenUseItem[]>([]);
+  const [patterns, setPatterns] = useState<PatternItem[]>([]);
+  const [speaking, setSpeaking] = useState<SpeakingItem[]>([]);
+  const [mistakes, setMistakes] = useState<MistakeItem[]>([]);
+  const [quiz, setQuiz] = useState<QuizItem[]>([]);
 
   useEffect(() => {
     async function init() {
@@ -154,126 +122,63 @@ export default function RuleWorkspacePage() {
         const cats: AvailableCategory[] = catData.data || [];
         setCategories(cats);
 
-        // Load All Rules for prerequisites/related
-        const rulesRes = await fetch("/api/v1/grammar/admin/rules?limit=200");
-        const rulesData = await rulesRes.json();
-        const rulesList: RuleOption[] = (rulesData.rules || []).map((r: any) => ({
-          id: r.id,
-          slug: r.slug,
-          titleEn: r.titleEn,
-          titleBn: r.titleBn,
-        }));
-        setAllOtherRules(rulesList);
-
         if (isNew) {
           if (!categoryId && cats.length > 0) {
             setCategoryId(cats[0].id);
-            setParentCategorySlug(cats[0].slug);
-            setParentSectionSlug(cats[0].section?.slug || "parts-of-speech");
-          } else if (categoryId) {
-            const found = cats.find((c) => c.id === categoryId);
-            if (found) {
-              setParentCategorySlug(found.slug);
-              setParentSectionSlug(found.section?.slug || "parts-of-speech");
-            }
           }
+          // Seed defaults for a new lesson
+          setWhenUse([
+            { t: "Habits & routines", b: "প্রতিদিনের অভ্যাস ও রুটিন", e: "I wake up at 6 every day." },
+          ]);
+          setPatterns([
+            { k: "pos", label: "Positive", f: "Subject + verb", e: "She works in Dhaka.", b: "সে ঢাকায় কাজ করে।" },
+          ]);
+          setSpeaking([
+            { f: "I usually ___ .", e: "I usually drink tea.", m: "আমি সাধারণত … করি।" },
+          ]);
+          setMistakes([
+            { w: "She go to school.", r: "She goes to school.", n: "He/She/It এর পর s/es বসে।" },
+          ]);
+          setQuiz([
+            {
+              s: "Daily routine",
+              q: "Every morning he ___ to work at 8.",
+              o: ["goes", "go", "going", "went"],
+              a: 0,
+              why: "Routine with he takes verb+s.",
+            },
+          ]);
           setLoading(false);
           return;
         }
 
-        // Load Rule
-        const ruleRes = await fetch(`/api/v1/grammar/admin/rules/${idParam}`);
-        const ruleData = await ruleRes.json();
+        // Load Lesson
+        const res = await fetch(`/api/v1/grammar/admin/lessons/${idParam}`);
+        const data = await res.json();
 
-        if (!ruleData.success || !ruleData.data) {
-          toast.error("Rule not found");
-          router.push("/admin/grammar?tab=rules");
+        if (!data.success || !data.data) {
+          toast.error("Lesson not found");
+          router.push("/admin/grammar?tab=lessons");
           return;
         }
 
-        const r = ruleData.data;
-        setCategoryId(r.categoryId);
-        setSlug(r.slug || "");
-        setTitleEn(r.titleEn || "");
-        setTitleBn(r.titleBn || "");
-        setShortDescriptionEn(r.shortDescriptionEn || "");
-        setShortDescriptionBn(r.shortDescriptionBn || "");
-        setDifficulty((r.difficulty as GrammarDifficulty) || "BEGINNER");
-        setOrder(r.order ?? 0);
-        setEstimatedMinutes(r.estimatedMinutes ?? 5);
-        setStatus((r.status as GrammarStatus) || "APPROVED");
-        setIsPublished(r.isPublished ?? true);
+        const l = data.data;
+        setCategoryId(l.categoryId);
+        setSlug(l.slug || "");
+        setTitle(l.title || "");
+        setTitleBn(l.titleBn || "");
+        setLevel(l.level || "A1");
+        setMins(l.mins ?? 4);
+        setOrder(l.order ?? 0);
+        setIsPublished(l.isPublished ?? true);
 
-        setFormulaOrPattern(r.formulaOrPattern || "");
-        setIntroductionEn(r.introductionEn || "");
-        setIntroductionBn(r.introductionBn || "");
-        setSummaryEn(r.summaryEn || "");
-        setSummaryBn(r.summaryBn || "");
-
-        // ROBUST MAPPING: Key Rules (handles both schema & seeded DB properties)
-        if (Array.isArray(r.keyRules)) {
-          setKeyRules(
-            r.keyRules.map((k: any) => ({
-              ruleEn: k.ruleEn || "",
-              ruleBn: k.ruleBn || "",
-              note: k.note || k.exampleEn || k.exampleBn || "",
-            }))
-          );
-        }
-
-        // ROBUST MAPPING: Examples (handles sentenceEn/sentenceBn, noteEn/noteBn, badge, highlights)
-        if (Array.isArray(r.examples)) {
-          setExamples(
-            r.examples.map((ex: any) => ({
-              en: ex.en || ex.sentenceEn || "",
-              bn: ex.bn || ex.sentenceBn || "",
-              explanation: ex.explanation || ex.noteEn || ex.noteBn || "",
-              badge: ex.badge || ex.badgeEn || "",
-              highlights: Array.isArray(ex.highlights)
-                ? ex.highlights.join(", ")
-                : ex.highlights || "",
-            }))
-          );
-        }
-
-        // ROBUST MAPPING: Comparisons (handles incorrect/correct/explanationEn vs conceptA/conceptB)
-        if (Array.isArray(r.comparisons)) {
-          setComparisons(
-            r.comparisons.map((c: any) => ({
-              conceptA: c.conceptA || c.incorrect || "",
-              conceptB: c.conceptB || c.correct || "",
-              contrastEn: c.contrastEn || c.explanationEn || "",
-              contrastBn: c.contrastBn || c.explanationBn || "",
-            }))
-          );
-        }
-
-        // ROBUST MAPPING: Common Mistakes (handles mistakeEn/mistakeBn, correctionEn/correctionBn, whyEn)
-        if (Array.isArray(r.commonMistakes)) {
-          setCommonMistakes(
-            r.commonMistakes.map((m: any) => ({
-              incorrect: m.incorrect || m.mistakeEn || m.mistakeBn || "",
-              correct: m.correct || m.correctionEn || m.correctionBn || "",
-              reasonEn: m.reasonEn || m.whyEn || "",
-              reasonBn: m.reasonBn || m.whyBn || "",
-            }))
-          );
-        }
-
-        // ROBUST MAPPING: Prerequisites & Related Rules
-        if (Array.isArray(r.prerequisites)) {
-          setPrerequisiteIds(r.prerequisites.map((p: any) => p.id));
-        }
-        if (Array.isArray(r.relatedRules)) {
-          setRelatedRuleIds(r.relatedRules.map((rel: any) => rel.id));
-        }
-
-        if (r.category) {
-          setParentCategorySlug(r.category.slug || "");
-          setParentSectionSlug(r.category.section?.slug || "parts-of-speech");
-        }
+        setWhenUse(Array.isArray(l.whenUse) ? l.whenUse : []);
+        setPatterns(Array.isArray(l.patterns) ? l.patterns : []);
+        setSpeaking(Array.isArray(l.speaking) ? l.speaking : []);
+        setMistakes(Array.isArray(l.mistakes) ? l.mistakes : []);
+        setQuiz(Array.isArray(l.quiz) ? l.quiz : []);
       } catch (err: any) {
-        toast.error("Error loading rule: " + err.message);
+        toast.error("Error loading lesson: " + err.message);
       } finally {
         setLoading(false);
       }
@@ -283,8 +188,8 @@ export default function RuleWorkspacePage() {
   }, [idParam, isNew, categoryId, router]);
 
   const generateSlugFromTitle = () => {
-    if (!titleEn) return;
-    const generated = titleEn
+    if (!title) return;
+    const generated = title
       .toLowerCase()
       .trim()
       .replace(/[^a-z0-9]+/g, "-")
@@ -292,140 +197,33 @@ export default function RuleWorkspacePage() {
     setSlug(generated);
   };
 
-  const addKeyRule = () => {
-    setKeyRules((prev) => [
-      ...prev,
-      {
-        ruleEn: "Rule breakdown in English",
-        ruleBn: "বাংলায় নিয়মের সারসংক্ষেপ",
-        note: "Important note or exception",
-      },
-    ]);
-  };
-
-  const removeKeyRule = (idx: number) => {
-    setKeyRules((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  const addExample = () => {
-    setExamples((prev) => [
-      ...prev,
-      {
-        en: "He has lived here for three years.",
-        bn: "সে এখানে তিন বছর ধরে বসবাস করছে।",
-        explanation: "Indicates an action that started in the past and continues into the present.",
-        badge: "Usage",
-        highlights: "has lived",
-      },
-    ]);
-  };
-
-  const removeExample = (idx: number) => {
-    setExamples((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  const addMistake = () => {
-    setCommonMistakes((prev) => [
-      ...prev,
-      {
-        incorrect: "I am living here since three years.",
-        correct: "I have been living here for three years.",
-        reasonEn: "Use 'for' with duration, and present perfect continuous for ongoing states.",
-        reasonBn: "সময়কাল বোঝাতে 'for' এবং চলমান সময়ের ক্ষেত্রে Present Perfect Continuous ব্যবহৃত হয়।",
-      },
-    ]);
-  };
-
-  const removeMistake = (idx: number) => {
-    setCommonMistakes((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  const addComparison = () => {
-    setComparisons((prev) => [
-      ...prev,
-      {
-        conceptA: "Concept A (e.g. Simple Past)",
-        conceptB: "Concept B (e.g. Present Perfect)",
-        contrastEn: "Simple Past focuses on a finished past time; Present Perfect links to now.",
-        contrastBn: "Simple Past অতীত সময় নির্দেশ করে; Present Perfect বর্তমানের সাথে সম্পর্ক রাখে।",
-      },
-    ]);
-  };
-
-  const removeComparison = (idx: number) => {
-    setComparisons((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  // Save Rule
-  const handleSave = useCallback(async () => {
-    if (!categoryId) {
-      toast.error("Please select a Category");
-      setActiveTab("meta");
-      return;
-    }
-    if (!slug.trim()) {
-      toast.error("Please enter a Rule Slug");
-      setActiveTab("meta");
-      return;
-    }
-    if (!titleEn.trim()) {
-      toast.error("Please enter English Title");
-      setActiveTab("meta");
-      return;
-    }
-    if (!titleBn.trim()) {
-      toast.error("Please enter Bangla Title");
-      setActiveTab("meta");
+  const handleSave = async () => {
+    if (!title || !titleBn || !slug || !categoryId) {
+      toast.error("Please fill in required fields (Title, Bangla Title, Slug, Category)");
       return;
     }
 
-    // Format examples with highlights array and dual keys for seamless compatibility
-    const formattedExamples = examples.map((ex) => {
-      const highlightsArray = ex.highlights
-        ? ex.highlights.split(",").map((s) => s.trim()).filter(Boolean)
-        : [];
-      return {
-        en: ex.en.trim(),
-        bn: ex.bn.trim(),
-        sentenceEn: ex.en.trim(),
-        sentenceBn: ex.bn.trim(),
-        explanation: ex.explanation?.trim() || "",
-        noteEn: ex.explanation?.trim() || "",
-        badge: ex.badge?.trim() || "",
-        highlights: highlightsArray,
-      };
-    });
-
-    const payload = {
-      categoryId: Number(categoryId),
-      slug: slug.trim(),
-      titleEn: titleEn.trim(),
-      titleBn: titleBn.trim(),
-      shortDescriptionEn: shortDescriptionEn.trim(),
-      shortDescriptionBn: shortDescriptionBn.trim(),
-      difficulty,
-      order: Number(order) || 0,
-      estimatedMinutes: Number(estimatedMinutes) || 5,
-      status,
-      isPublished,
-      formulaOrPattern: formulaOrPattern.trim(),
-      introductionEn: introductionEn.trim(),
-      introductionBn: introductionBn.trim(),
-      summaryEn: summaryEn.trim(),
-      summaryBn: summaryBn.trim(),
-      keyRules,
-      examples: formattedExamples,
-      comparisons,
-      commonMistakes,
-      prerequisiteIds,
-      relatedRuleIds,
-    };
-
+    setSaving(true);
     try {
-      setSaving(true);
+      const payload = {
+        title,
+        titleBn,
+        slug,
+        categoryId,
+        level,
+        mins: Number(mins) || 4,
+        order: Number(order) || 0,
+        isPublished,
+        whenUse,
+        patterns,
+        speaking,
+        mistakes,
+        quiz,
+      };
+
       const url = isNew
-        ? "/api/v1/grammar/admin/rules"
-        : `/api/v1/grammar/admin/rules/${idParam}`;
+        ? "/api/v1/grammar/admin/lessons"
+        : `/api/v1/grammar/admin/lessons/${idParam}`;
       const method = isNew ? "POST" : "PATCH";
 
       const res = await fetch(url, {
@@ -433,1066 +231,788 @@ export default function RuleWorkspacePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-
       const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.message || "Failed to save rule");
-      }
 
-      toast.success(isNew ? "Lesson Rule created successfully!" : "Rule updated successfully!");
-      if (isNew && data.data?.id) {
-        router.push(`/admin/grammar/rule/${data.data.id}`);
+      if (data.success) {
+        toast.success(isNew ? "Lesson created successfully!" : "Lesson saved successfully!");
+        if (isNew && data.data?.id) {
+          router.push(`/admin/grammar/rule/${data.data.id}`);
+        }
+      } else {
+        toast.error(data.message || "Failed to save lesson");
       }
-    } catch (err: any) {
-      toast.error(err.message || "Failed to save rule");
+    } catch {
+      toast.error("Error saving lesson");
     } finally {
       setSaving(false);
     }
-  }, [
-    categoryId, slug, titleEn, titleBn, shortDescriptionEn, shortDescriptionBn,
-    difficulty, order, estimatedMinutes, status, isPublished, formulaOrPattern,
-    introductionEn, introductionBn, summaryEn, summaryBn, keyRules, examples,
-    comparisons, commonMistakes, prerequisiteIds, relatedRuleIds, isNew, idParam, router
-  ]);
-
-  // Keyboard shortcut Ctrl+S
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
-        e.preventDefault();
-        handleSave();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleSave]);
+  };
 
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center p-8 gap-4">
-        <RefreshCw className="w-8 h-8 text-primary animate-spin" />
-        <p className="text-muted-foreground text-sm font-medium">Loading lesson studio...</p>
+      <div className="p-8 text-center text-muted-foreground animate-pulse">
+        Loading lesson workspace...
       </div>
     );
   }
 
-  // Sidebar navigation items
-  const sidebarNavItems = [
-    {
-      id: "meta",
-      label: "Lesson Meta & Taxonomy",
-      sublabel: "Category, Difficulty, Order",
-      icon: FileText,
-      badge: difficulty,
-      badgeColor: difficulty === "BEGINNER"
-        ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-        : difficulty === "INTERMEDIATE"
-        ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
-        : "bg-rose-500/10 text-rose-500 border-rose-500/20",
-    },
-    {
-      id: "content",
-      label: "Formula & Key Rules",
-      sublabel: "Structural Pattern & Rules",
-      icon: Lightbulb,
-      badge: `${keyRules.length} Rules`,
-      badgeColor: "bg-amber-500/10 text-amber-500 border-amber-500/20",
-    },
-    {
-      id: "examples",
-      label: "Practical Examples",
-      sublabel: "Showcase Sentences",
-      icon: Sparkles,
-      badge: `${examples.length} Sentences`,
-      badgeColor: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-    },
-    {
-      id: "comparisons",
-      label: "Mistakes & Comparisons",
-      sublabel: "Pitfalls & Concept Contrasts",
-      icon: GitCompare,
-      badge: `${commonMistakes.length + comparisons.length} Items`,
-      badgeColor: "bg-sky-500/10 text-sky-500 border-sky-500/20",
-    },
-    {
-      id: "relations",
-      label: "Prerequisites & Relations",
-      sublabel: "Prerequisites & Companions",
-      icon: Layers,
-      badge: `${prerequisiteIds.length + relatedRuleIds.length} Linked`,
-      badgeColor: "bg-violet-500/10 text-violet-500 border-violet-500/20",
-    },
-  ];
-
-  const renderSidebarContent = () => (
-    <div className="flex flex-col h-full gap-5">
-      {/* Top back & lesson banner */}
-      <div className="space-y-3 pb-3 border-b border-border/50">
-        <Link href="/admin/grammar?tab=rules">
-          <Button variant="ghost" size="sm" className="gap-1.5 text-xs text-muted-foreground hover:text-foreground w-full justify-start -ml-2">
-            <ArrowLeft className="w-4 h-4" />
-            <span>Curriculum Rules</span>
-          </Button>
-        </Link>
-        <div className="flex items-start gap-2.5 pt-1">
-          <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 font-bold shrink-0">
-            <GraduationCap className="w-4 h-4" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-semibold text-foreground truncate">
-              {isNew ? "New Lesson Rule" : titleEn || "Edit Rule"}
-            </h2>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <Badge variant={isPublished ? "default" : "secondary"} className="text-[10px] px-1.5 py-0 h-4">
-                {isPublished ? "Published" : "Draft"}
-              </Badge>
-              <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">
-                {estimatedMinutes}m read
-              </Badge>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Navigation items */}
-      <nav className="space-y-1.5 flex-1">
-        <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-2">
-          Lesson Sections
-        </p>
-        {sidebarNavItems.map((item) => {
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setActiveTab(item.id);
-                setMobileSidebarOpen(false);
-              }}
-              className={cn(
-                "w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium transition-all flex items-center justify-between group",
-                isActive
-                  ? "bg-primary/10 text-primary font-semibold border border-primary/20 shadow-xs"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50 border border-transparent"
-              )}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <item.icon className={cn("w-4 h-4 shrink-0 transition-colors", isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
-                <div className="truncate">
-                  <div className="truncate">{item.label}</div>
-                  <div className="text-[10px] font-normal text-muted-foreground truncate">{item.sublabel}</div>
-                </div>
-              </div>
-              {item.badge && (
-                <span className={cn("text-[9px] font-semibold px-1.5 py-0.5 rounded-md border shrink-0", item.badgeColor)}>
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* Actions Hub */}
-      <div className="space-y-2.5 pt-3 border-t border-border/50">
-        {!isNew && slug && parentSectionSlug && parentCategorySlug && (
-          <Link
-            href={`/grammar/${parentSectionSlug}/${parentCategorySlug}/${slug}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block"
-          >
-            <Button variant="outline" size="sm" className="w-full justify-center gap-1.5 text-xs h-8.5">
-              <Eye className="w-3.5 h-3.5 text-muted-foreground" />
-              <span>Public Lesson</span>
-              <ExternalLink className="w-3 h-3 text-muted-foreground ml-auto" />
+  return (
+    <div className="space-y-6 max-w-5xl mx-auto pb-16">
+      {/* Top Action Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
+        <div className="flex items-center gap-3">
+          <Link href="/admin/grammar?tab=lessons">
+            <Button variant="ghost" size="icon" className="size-9">
+              <ArrowLeft className="size-4" />
             </Button>
           </Link>
-        )}
-
-        <Button
-          onClick={handleSave}
-          disabled={saving}
-          size="sm"
-          className="w-full justify-center gap-2 text-xs h-9 bg-primary text-primary-foreground hover:bg-primary/90 font-medium shadow-sm"
-        >
-          {saving ? (
-            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <Save className="w-3.5 h-3.5" />
-          )}
-          <span>{saving ? "Saving..." : isNew ? "Create Lesson" : "Save Changes"}</span>
-          <kbd className="hidden sm:inline-block ml-auto text-[9px] font-mono opacity-60 bg-primary-foreground/20 px-1 py-0.2 rounded">
-            ⌘S
-          </kbd>
-        </Button>
-      </div>
-    </div>
-  );
-
-  return (
-    <div className="flex-1 flex flex-col md:flex-row h-full min-h-0 overflow-hidden bg-background text-foreground">
-      {/* Mobile Sticky Bar */}
-      <div className="md:hidden sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border/60 px-4 py-2.5 flex items-center justify-between shadow-xs">
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setMobileSidebarOpen(true)}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <Menu className="w-4 h-4" />
-            <span>Lesson Menu</span>
-          </Button>
-          <span className="text-xs font-semibold truncate max-w-[150px]">
-            {isNew ? "New Lesson" : titleEn}
-          </span>
-        </div>
-        <Button
-          onClick={handleSave}
-          disabled={saving}
-          size="sm"
-          className="h-8 text-xs gap-1.5 bg-primary text-primary-foreground"
-        >
-          {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-          <span>Save</span>
-        </Button>
-      </div>
-
-      {/* Mobile Sheet Drawer */}
-      <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
-        <SheetContent side="left" className="w-72 p-5 bg-card border-r border-border/60 flex flex-col">
-          <SheetTitle className="sr-only">Lesson Studio Navigation</SheetTitle>
-          {renderSidebarContent()}
-        </SheetContent>
-      </Sheet>
-
-      {/* Desktop Sticky Workspace Sidebar */}
-      <aside className="hidden md:flex w-64 lg:w-72 shrink-0 border-r border-border/60 bg-card/40 p-5 flex-col sticky top-0 h-screen overflow-y-auto select-none">
-        {renderSidebarContent()}
-      </aside>
-
-      {/* Main Workspace Canvas Area */}
-      <main className="flex-1 min-w-0 h-full overflow-y-auto p-4 sm:p-8 lg:p-10 max-w-5xl mx-auto space-y-6 pb-24">
-        {/* TAB 1: LESSON META */}
-        {activeTab === "meta" && (
-          <div className="space-y-6">
-            <div className="border-b border-border/40 pb-4">
-              <h1 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-primary" />
-                Lesson Identity & Classification
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold tracking-tight text-foreground">
+                {isNew ? "New Grammar Lesson" : title || "Edit Lesson"}
               </h1>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Category taxonomy, bilingual titles, routing slug, and learning metrics.
-              </p>
+              <Badge variant={isPublished ? "default" : "secondary"}>
+                {isPublished ? "Published" : "Draft"}
+              </Badge>
+              <Badge variant="outline" className="font-mono text-xs">
+                Level {level}
+              </Badge>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="md:col-span-2 space-y-5 rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur-sm shadow-xs">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">
-                    Parent Category <span className="text-rose-500">*</span>
-                  </label>
-                  <Select
-                    value={categoryId ? String(categoryId) : ""}
-                    onValueChange={(val) => {
-                      const idNum = parseInt(val, 10);
-                      setCategoryId(idNum);
-                      const cat = categories.find((c) => c.id === idNum);
-                      if (cat) {
-                        setParentCategorySlug(cat.slug);
-                        setParentSectionSlug(cat.section?.slug || "parts-of-speech");
-                      }
-                    }}
-                  >
-                    <SelectTrigger className="w-full text-xs">
-                      <SelectValue placeholder="Select Category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories.map((c) => (
-                        <SelectItem key={c.id} value={String(c.id)} className="text-xs">
-                          {c.section?.titleEn ? `[${c.section.titleEn}] ` : ""}
-                          {c.titleEn} ({c.titleBn})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-foreground">
-                      English Title <span className="text-rose-500">*</span>
-                    </label>
-                    <Input
-                      placeholder="e.g. Present Continuous for Future Plans"
-                      value={titleEn}
-                      onChange={(e) => setTitleEn(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-foreground">
-                      Bangla Title <span className="text-rose-500">*</span>
-                    </label>
-                    <Input
-                      placeholder="e.g. ভবিষ্যতের নির্ধারিত পরিকল্পনায় Present Continuous"
-                      value={titleBn}
-                      onChange={(e) => setTitleBn(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-foreground">
-                      Lesson Slug <span className="text-rose-500">*</span>
-                    </label>
-                    {isNew && (
-                      <button
-                        type="button"
-                        onClick={generateSlugFromTitle}
-                        className="text-[11px] text-primary hover:underline font-medium"
-                      >
-                        Auto-generate from Title
-                      </button>
-                    )}
-                  </div>
-                  <Input
-                    placeholder="present-continuous-future"
-                    value={slug}
-                    onChange={(e) => setSlug(e.target.value.toLowerCase().trim())}
-                    className="font-mono text-xs"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Short English Summary</label>
-                  <Textarea
-                    rows={2}
-                    placeholder="Quick 1-2 sentence overview for lesson cards and previews..."
-                    value={shortDescriptionEn}
-                    onChange={(e) => setShortDescriptionEn(e.target.value)}
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Short Bangla Summary</label>
-                  <Textarea
-                    rows={2}
-                    placeholder="নিয়মের দ্রুত সংক্ষেপ বাংলা বিবরণ..."
-                    value={shortDescriptionBn}
-                    onChange={(e) => setShortDescriptionBn(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              {/* Right Column: Meta Controls */}
-              <div className="space-y-5 rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur-sm shadow-xs">
-                <div className="border-b border-border/40 pb-3">
-                  <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-emerald-500" />
-                    Pacing & Metrics
-                  </h3>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Difficulty Level</label>
-                  <Select
-                    value={difficulty}
-                    onValueChange={(val: GrammarDifficulty) => setDifficulty(val)}
-                  >
-                    <SelectTrigger className="w-full text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="BEGINNER">Beginner (Foundational)</SelectItem>
-                      <SelectItem value="INTERMEDIATE">Intermediate (Practical Nuance)</SelectItem>
-                      <SelectItem value="ADVANCED">Advanced (Mastery & Edge Cases)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Estimated Minutes</label>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={60}
-                    value={estimatedMinutes}
-                    onChange={(e) => setEstimatedMinutes(parseInt(e.target.value, 10) || 5)}
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Sort Order</label>
-                  <Input
-                    type="number"
-                    min={0}
-                    value={order}
-                    onChange={(e) => setOrder(parseInt(e.target.value, 10) || 0)}
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Workflow Review Status</label>
-                  <Select
-                    value={status}
-                    onValueChange={(val: GrammarStatus) => setStatus(val)}
-                  >
-                    <SelectTrigger className="w-full text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="APPROVED">Approved (Verified Lesson)</SelectItem>
-                      <SelectItem value="PENDING">Pending (Needs Review)</SelectItem>
-                      <SelectItem value="REJECTED">Rejected (Needs Revision)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="pt-2 border-t border-border/40 flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-medium text-foreground">Published Status</p>
-                    <p className="text-[11px] text-muted-foreground">Visible to students</p>
-                  </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={isPublished ? "default" : "outline"}
-                    onClick={() => setIsPublished(!isPublished)}
-                    className="text-xs h-7 px-3"
-                  >
-                    {isPublished ? "Published" : "Draft"}
-                  </Button>
-                </div>
-              </div>
-            </div>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {titleBn || "No Bangla title yet"} · <span className="font-mono">/grammar/{slug || "slug"}</span>
+            </p>
           </div>
-        )}
+        </div>
 
-        {/* TAB 2: FORMULA & KEY RULES */}
-        {activeTab === "content" && (
-          <div className="space-y-8">
-            <div className="border-b border-border/40 pb-4">
-              <h1 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <Lightbulb className="w-5 h-5 text-amber-500" />
-                Formula & Concept Breakdown
-              </h1>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Formula patterns, in-depth introduction, summary takeaway, and numbered rules.
-              </p>
-            </div>
+        <div className="flex items-center gap-2">
+          {!isNew && slug && (
+            <Link href={`/grammar/${slug}`} target="_blank">
+              <Button variant="outline" size="sm" className="gap-2">
+                <ExternalLink className="size-4" />
+                Live Preview
+              </Button>
+            </Link>
+          )}
 
-            <div className="rounded-2xl border border-border/60 bg-card/60 p-6 space-y-5 shadow-xs">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">Formula / Structural Pattern</label>
+          <Button
+            onClick={handleSave}
+            disabled={saving}
+            className="gap-2 bg-[#F26419] hover:bg-[#D14E0E] text-white"
+          >
+            <Save className="size-4" />
+            {saving ? "Saving..." : "Save Lesson"}
+          </Button>
+        </div>
+      </div>
+
+      {/* Main Workspace Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="grid grid-cols-6 w-full max-w-3xl">
+          <TabsTrigger value="meta" className="text-xs">
+            Overview
+          </TabsTrigger>
+          <TabsTrigger value="when" className="text-xs">
+            When to Use ({whenUse.length})
+          </TabsTrigger>
+          <TabsTrigger value="patterns" className="text-xs">
+            Patterns ({patterns.length})
+          </TabsTrigger>
+          <TabsTrigger value="speaking" className="text-xs">
+            Speaking ({speaking.length})
+          </TabsTrigger>
+          <TabsTrigger value="mistakes" className="text-xs">
+            Mistakes ({mistakes.length})
+          </TabsTrigger>
+          <TabsTrigger value="quiz" className="text-xs">
+            Quiz ({quiz.length})
+          </TabsTrigger>
+        </TabsList>
+
+        {/* 1. OVERVIEW & METADATA TAB */}
+        <TabsContent value="meta" className="space-y-4 pt-4">
+          <div className="rounded-xl border bg-card p-6 shadow-xs space-y-4">
+            <h3 className="text-base font-semibold text-foreground">Lesson Core Information</h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-medium text-foreground block mb-1">
+                  English Title *
+                </label>
                 <Input
-                  className="font-mono text-xs bg-muted/30"
-                  placeholder="e.g. Subject + am/is/are + verb-ing + future time marker"
-                  value={formulaOrPattern}
-                  onChange={(e) => setFormulaOrPattern(e.target.value)}
+                  placeholder="e.g. Present Simple"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Detailed Introduction (EN)</label>
-                  <Textarea
-                    rows={5}
-                    placeholder="In-depth conceptual breakdown in English..."
-                    value={introductionEn}
-                    onChange={(e) => setIntroductionEn(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Detailed Introduction (BN)</label>
-                  <Textarea
-                    rows={5}
-                    placeholder="নিয়মের বিস্তারিত বাংলা বিবরণ ও প্রেক্ষাপট..."
-                    value={introductionBn}
-                    onChange={(e) => setIntroductionBn(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Summary & Takeaway (EN)</label>
-                  <Textarea
-                    rows={3}
-                    placeholder="Quick conclusion takeaway..."
-                    value={summaryEn}
-                    onChange={(e) => setSummaryEn(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">Summary & Takeaway (BN)</label>
-                  <Textarea
-                    rows={3}
-                    placeholder="পাঠের মূল স্মরণীয় পয়েন্ট..."
-                    value={summaryBn}
-                    onChange={(e) => setSummaryBn(e.target.value)}
-                  />
-                </div>
+              <div>
+                <label className="text-xs font-medium text-foreground block mb-1">
+                  Bangla Title *
+                </label>
+                <Input
+                  placeholder="e.g. বর্তমান সাধারণ কাল"
+                  value={titleBn}
+                  onChange={(e) => setTitleBn(e.target.value)}
+                />
               </div>
             </div>
 
-            {/* Key Rules List */}
-            <div className="rounded-2xl border border-border/60 bg-card/60 p-6 space-y-5 shadow-xs">
-              <div className="flex items-center justify-between border-b border-border/40 pb-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-emerald-500" />
-                    Essential Principles ({keyRules.length})
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Numbered guidelines and rules governing this lesson.
-                  </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-medium text-foreground">URL Slug *</label>
+                  <button
+                    type="button"
+                    onClick={generateSlugFromTitle}
+                    className="text-[11px] text-[#F26419] hover:underline"
+                  >
+                    Auto-generate
+                  </button>
                 </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={addKeyRule}
-                  className="text-xs gap-1.5 h-8"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Principle
-                </Button>
+                <Input
+                  placeholder="e.g. present-simple"
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                />
               </div>
 
-              <div className="space-y-3">
-                {keyRules.map((rule, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-border/60 bg-muted/30 p-4 space-y-3 relative group"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-primary">Rule #{idx + 1}</span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => removeKeyRule(idx)}
-                        className="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 h-7 w-7 p-0"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
+              <div>
+                <label className="text-xs font-medium text-foreground block mb-1">
+                  Parent Category *
+                </label>
+                <Select
+                  value={categoryId?.toString() || ""}
+                  onValueChange={(v) => setCategoryId(parseInt(v, 10))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((c) => (
+                      <SelectItem key={c.id} value={c.id.toString()}>
+                        {c.name} ({c.nameBn})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-muted-foreground">Rule (EN)</label>
-                        <Input
-                          className="h-8 text-xs font-medium"
-                          value={rule.ruleEn}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setKeyRules((prev) =>
-                              prev.map((r, i) => (i === idx ? { ...r, ruleEn: val } : r))
-                            );
-                          }}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-muted-foreground">Rule (BN)</label>
-                        <Input
-                          className="h-8 text-xs font-medium"
-                          value={rule.ruleBn}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setKeyRules((prev) =>
-                              prev.map((r, i) => (i === idx ? { ...r, ruleBn: val } : r))
-                            );
-                          }}
-                        />
-                      </div>
-                    </div>
+              <div>
+                <label className="text-xs font-medium text-foreground block mb-1">
+                  CEFR Level
+                </label>
+                <Select value={level} onValueChange={setLevel}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="A1">Level A1 (Beginner)</SelectItem>
+                    <SelectItem value="A2">Level A2 (Elementary)</SelectItem>
+                    <SelectItem value="B1">Level B1 (Intermediate)</SelectItem>
+                    <SelectItem value="B2">Level B2 (Upper Intermediate)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
 
-                    <div className="space-y-1">
-                      <label className="text-[11px] text-muted-foreground">Note / Exception / Example</label>
-                      <Input
-                        className="h-8 text-xs"
-                        value={rule.note || ""}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setKeyRules((prev) =>
-                            prev.map((r, i) => (i === idx ? { ...r, note: val } : r))
-                          );
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+              <div>
+                <label className="text-xs font-medium text-foreground block mb-1">
+                  Estimated Reading (Mins)
+                </label>
+                <Input
+                  type="number"
+                  value={mins}
+                  onChange={(e) => setMins(parseInt(e.target.value, 10) || 4)}
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground block mb-1">
+                  Display Order
+                </label>
+                <Input
+                  type="number"
+                  value={order}
+                  onChange={(e) => setOrder(parseInt(e.target.value, 10) || 0)}
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground block mb-1">
+                  Publish Status
+                </label>
+                <div className="flex items-center h-10 gap-2">
+                  <input
+                    type="checkbox"
+                    id="lessonPublish"
+                    className="size-4 rounded"
+                    checked={isPublished}
+                    onChange={(e) => setIsPublished(e.target.checked)}
+                  />
+                  <label htmlFor="lessonPublish" className="text-sm cursor-pointer">
+                    Publish immediately on frontend
+                  </label>
+                </div>
               </div>
             </div>
           </div>
-        )}
+        </TabsContent>
 
-        {/* TAB 3: EXAMPLES */}
-        {activeTab === "examples" && (
-          <div className="space-y-6">
-            <div className="border-b border-border/40 pb-4">
-              <h1 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-emerald-500" />
-                Practical Showcase Sentences ({examples.length})
-              </h1>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Bilingual examples with contextual explanations, badges, and highlighted focus words.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border/60 bg-card/60 p-6 space-y-5 shadow-xs">
-              <div className="flex items-center justify-between">
-                <p className="text-xs text-muted-foreground">
-                  Provide crystal-clear sentences that illustrate this grammar rule in authentic contexts.
-                </p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={addExample}
-                  className="text-xs gap-1.5 h-8"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Sentence
-                </Button>
-              </div>
-
-              <div className="space-y-4">
-                {examples.map((ex, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-border/60 bg-muted/30 p-4 space-y-3 relative group"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-primary">Sentence #{idx + 1}</span>
-                        {ex.badge && (
-                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">
-                            {ex.badge}
-                          </Badge>
-                        )}
-                      </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => removeExample(idx)}
-                        className="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 h-7 w-7 p-0"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-muted-foreground">English Sentence</label>
-                        <Input
-                          className="h-8 text-xs font-mono font-medium"
-                          value={ex.en}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setExamples((prev) =>
-                              prev.map((item, i) => (i === idx ? { ...item, en: val } : item))
-                            );
-                          }}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-muted-foreground">Bangla Translation</label>
-                        <Input
-                          className="h-8 text-xs font-medium"
-                          value={ex.bn}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setExamples((prev) =>
-                              prev.map((item, i) => (i === idx ? { ...item, bn: val } : item))
-                            );
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div className="sm:col-span-2 space-y-1">
-                        <label className="text-[11px] text-muted-foreground">Context / Grammar Explanation</label>
-                        <Input
-                          className="h-8 text-xs"
-                          value={ex.explanation || ""}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setExamples((prev) =>
-                              prev.map((item, i) => (i === idx ? { ...item, explanation: val } : item))
-                            );
-                          }}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-muted-foreground">Badge (e.g. Habit, Fact)</label>
-                        <Input
-                          className="h-8 text-xs"
-                          value={ex.badge || ""}
-                          placeholder="Concept"
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setExamples((prev) =>
-                              prev.map((item, i) => (i === idx ? { ...item, badge: val } : item))
-                            );
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[11px] text-muted-foreground">Highlight Words (comma separated)</label>
-                      <Input
-                        className="h-8 text-xs font-mono"
-                        placeholder="words in sentence to visually highlight"
-                        value={ex.highlights || ""}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setExamples((prev) =>
-                            prev.map((item, i) => (i === idx ? { ...item, highlights: val } : item))
-                          );
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+        {/* 2. WHEN TO USE TAB */}
+        <TabsContent value="when" className="space-y-4 pt-4">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">
+              Define the real-world situations when a learner should use this grammar rule.
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                setWhenUse((prev) => [
+                  ...prev,
+                  { t: "Usage context", b: "বাংলা বিবরণ", e: "Example sentence." },
+                ])
+              }
+              className="gap-1.5"
+            >
+              <Plus className="size-3.5" /> Add Situation
+            </Button>
           </div>
-        )}
 
-        {/* TAB 4: MISTAKES & COMPARISONS */}
-        {activeTab === "comparisons" && (
-          <div className="space-y-8">
-            <div className="border-b border-border/40 pb-4">
-              <h1 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <GitCompare className="w-5 h-5 text-sky-500" />
-                Mistakes & Conceptual Contrasts
-              </h1>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Side-by-side corrections and contrasts against frequently confused concepts.
-              </p>
-            </div>
-
-            {/* Common Mistakes */}
-            <div className="rounded-2xl border border-border/60 bg-card/60 p-6 space-y-5 shadow-xs">
-              <div className="flex items-center justify-between border-b border-border/40 pb-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 text-rose-500" />
-                    Common Pitfalls & Mistakes ({commonMistakes.length})
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Clear side-by-side incorrect vs correct examples with reasoning.
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={addMistake}
-                  className="text-xs gap-1.5 h-8"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Mistake
-                </Button>
-              </div>
-
-              <div className="space-y-3">
-                {commonMistakes.map((m, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-border/60 bg-muted/30 p-4 space-y-3"
+          <div className="space-y-3">
+            {whenUse.map((item, idx) => (
+              <div key={idx} className="rounded-xl border bg-card p-4 space-y-3 relative group">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#F26419] uppercase tracking-wider">
+                    Situation #{idx + 1}
+                  </span>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-7 text-destructive hover:text-destructive/80"
+                    onClick={() => setWhenUse((prev) => prev.filter((_, i) => i !== idx))}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-rose-400">Pitfall #{idx + 1}</span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => removeMistake(idx)}
-                        className="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 h-7 w-7 p-0"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-rose-400 font-medium">Incorrect Sentence ✕</label>
-                        <Input
-                          className="h-8 text-xs font-mono border-rose-500/30 bg-rose-500/5 text-rose-300"
-                          value={m.incorrect}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setCommonMistakes((prev) =>
-                              prev.map((item, i) => (i === idx ? { ...item, incorrect: val } : item))
-                            );
-                          }}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-emerald-400 font-medium">Correct Sentence ✓</label>
-                        <Input
-                          className="h-8 text-xs font-mono border-emerald-500/30 bg-emerald-500/5 text-emerald-300"
-                          value={m.correct}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setCommonMistakes((prev) =>
-                              prev.map((item, i) => (i === idx ? { ...item, correct: val } : item))
-                            );
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-muted-foreground">Reason (EN)</label>
-                        <Input
-                          className="h-8 text-xs"
-                          value={m.reasonEn}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setCommonMistakes((prev) =>
-                              prev.map((item, i) => (i === idx ? { ...item, reasonEn: val } : item))
-                            );
-                          }}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-muted-foreground">Reason (BN)</label>
-                        <Input
-                          className="h-8 text-xs"
-                          value={m.reasonBn}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setCommonMistakes((prev) =>
-                              prev.map((item, i) => (i === idx ? { ...item, reasonBn: val } : item))
-                            );
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Comparisons */}
-            <div className="rounded-2xl border border-border/60 bg-card/60 p-6 space-y-5 shadow-xs">
-              <div className="flex items-center justify-between border-b border-border/40 pb-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    <GitCompare className="w-4 h-4 text-sky-500" />
-                    Conceptual Comparisons ({comparisons.length})
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Compare this rule against frequently confused grammatical concepts.
-                  </p>
+                    <Trash2 className="size-3.5" />
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={addComparison}
-                  className="text-xs gap-1.5 h-8"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Comparison
-                </Button>
-              </div>
 
-              <div className="space-y-3">
-                {comparisons.map((c, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-border/60 bg-muted/30 p-4 space-y-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-sky-400">Comparison #{idx + 1}</span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => removeComparison(idx)}
-                        className="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 h-7 w-7 p-0"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-muted-foreground">Concept A</label>
-                        <Input
-                          className="h-8 text-xs font-medium"
-                          value={c.conceptA}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setComparisons((prev) =>
-                              prev.map((item, i) => (i === idx ? { ...item, conceptA: val } : item))
-                            );
-                          }}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-muted-foreground">Concept B</label>
-                        <Input
-                          className="h-8 text-xs font-medium"
-                          value={c.conceptB}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setComparisons((prev) =>
-                              prev.map((item, i) => (i === idx ? { ...item, conceptB: val } : item))
-                            );
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-muted-foreground">Contrast Difference (EN)</label>
-                        <Input
-                          className="h-8 text-xs"
-                          value={c.contrastEn}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setComparisons((prev) =>
-                              prev.map((item, i) => (i === idx ? { ...item, contrastEn: val } : item))
-                            );
-                          }}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] text-muted-foreground">Contrast Difference (BN)</label>
-                        <Input
-                          className="h-8 text-xs"
-                          value={c.contrastBn}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setComparisons((prev) =>
-                              prev.map((item, i) => (i === idx ? { ...item, contrastBn: val } : item))
-                            );
-                          }}
-                        />
-                      </div>
-                    </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs text-muted-foreground block mb-1">
+                      Topic / Situation (EN)
+                    </label>
+                    <Input
+                      value={item.t}
+                      placeholder="e.g. Habits & routines"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setWhenUse((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, t: val } : row))
+                        );
+                      }}
+                    />
                   </div>
-                ))}
+                  <div>
+                    <label className="text-xs text-muted-foreground block mb-1">
+                      Bangla Meaning (BN)
+                    </label>
+                    <Input
+                      value={item.b}
+                      placeholder="e.g. প্রতিদিনের অভ্যাস ও রুটিন"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setWhenUse((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, b: val } : row))
+                        );
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs text-muted-foreground block mb-1">
+                    Example Sentence
+                  </label>
+                  <Input
+                    value={item.e}
+                    placeholder="e.g. I wake up at 6 every day."
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setWhenUse((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, e: val } : row))
+                      );
+                    }}
+                  />
+                </div>
               </div>
-            </div>
+            ))}
           </div>
-        )}
+        </TabsContent>
 
-        {/* TAB 5: PREREQUISITES & RELATIONS */}
-        {activeTab === "relations" && (
-          <div className="space-y-6">
-            <div className="border-b border-border/40 pb-4">
-              <h1 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <Layers className="w-5 h-5 text-violet-500" />
-                Lesson Network & Dependencies
-              </h1>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Prerequisite rules that students must master first, and related companion lessons.
-              </p>
-            </div>
+        {/* 3. SENTENCE PATTERNS TAB */}
+        <TabsContent value="patterns" className="space-y-4 pt-4">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">
+              Define the positive, negative, and question formulas with clear examples and Bangla meanings.
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                setPatterns((prev) => [
+                  ...prev,
+                  {
+                    k: "pos",
+                    label: "Positive",
+                    f: "Subject + verb",
+                    e: "She works.",
+                    b: "সে কাজ করে।",
+                  },
+                ])
+              }
+              className="gap-1.5"
+            >
+              <Plus className="size-3.5" /> Add Pattern
+            </Button>
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {/* Prerequisites */}
-              <div className="rounded-2xl border border-border/60 bg-card/60 p-6 space-y-4 shadow-xs">
-                <div className="border-b border-border/40 pb-3 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-violet-500" />
-                    Prerequisites ({prerequisiteIds.length})
-                  </h3>
-                  <span className="text-[11px] text-muted-foreground">Required first</span>
+          <div className="space-y-3">
+            {patterns.map((item, idx) => (
+              <div key={idx} className="rounded-xl border bg-card p-4 space-y-3 relative group">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#F26419] uppercase tracking-wider">
+                    Pattern #{idx + 1}
+                  </span>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-7 text-destructive hover:text-destructive/80"
+                    onClick={() => setPatterns((prev) => prev.filter((_, i) => i !== idx))}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
                 </div>
 
-                <div className="max-h-96 overflow-y-auto space-y-1.5 pr-2">
-                  {allOtherRules
-                    .filter((r) => r.id !== (isNew ? -1 : parseInt(idParam, 10)))
-                    .map((r) => {
-                      const selected = prerequisiteIds.includes(r.id);
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs text-muted-foreground block mb-1">
+                      Label (e.g. Positive / Negative / Question)
+                    </label>
+                    <Input
+                      value={item.label}
+                      placeholder="e.g. Positive"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPatterns((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, label: val } : row))
+                        );
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground block mb-1">
+                      Formula / Structure
+                    </label>
+                    <Input
+                      value={item.f}
+                      placeholder="e.g. Subject + verb (+ s / es for he, she, it)"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPatterns((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, f: val } : row))
+                        );
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs text-muted-foreground block mb-1">
+                      Example Sentence
+                    </label>
+                    <Input
+                      value={item.e}
+                      placeholder="e.g. She works in Dhaka."
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPatterns((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, e: val } : row))
+                        );
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground block mb-1">
+                      Bangla Translation
+                    </label>
+                    <Input
+                      value={item.b}
+                      placeholder="e.g. সে ঢাকায় কাজ করে।"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPatterns((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, b: val } : row))
+                        );
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </TabsContent>
+
+        {/* 4. SPEAKING PATTERNS TAB */}
+        <TabsContent value="speaking" className="space-y-4 pt-4">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">
+              Conversational speaking frames for everyday speaking. Use <code>___</code> to indicate fill-in blanks.
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                setSpeaking((prev) => [
+                  ...prev,
+                  { f: "I usually ___ .", e: "I usually drink tea.", m: "আমি সাধারণত … করি।" },
+                ])
+              }
+              className="gap-1.5"
+            >
+              <Plus className="size-3.5" /> Add Speaking Frame
+            </Button>
+          </div>
+
+          <div className="space-y-3">
+            {speaking.map((item, idx) => (
+              <div key={idx} className="rounded-xl border bg-card p-4 space-y-3 relative group">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#F26419] uppercase tracking-wider">
+                    Speaking Frame #{idx + 1}
+                  </span>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-7 text-destructive hover:text-destructive/80"
+                    onClick={() => setSpeaking((prev) => prev.filter((_, i) => i !== idx))}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </div>
+
+                <div>
+                  <label className="text-xs text-muted-foreground block mb-1">
+                    Frame Template (use <code>___</code> for blank)
+                  </label>
+                  <Input
+                    value={item.f}
+                    placeholder="e.g. I usually ___ ."
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSpeaking((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, f: val } : row))
+                      );
+                    }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs text-muted-foreground block mb-1">
+                      Example Sentence
+                    </label>
+                    <Input
+                      value={item.e}
+                      placeholder="e.g. I usually drink tea in the morning."
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSpeaking((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, e: val } : row))
+                        );
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground block mb-1">
+                      Bangla Meaning
+                    </label>
+                    <Input
+                      value={item.m}
+                      placeholder="e.g. আমি সাধারণত … করি।"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSpeaking((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, m: val } : row))
+                        );
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </TabsContent>
+
+        {/* 5. COMMON MISTAKES TAB */}
+        <TabsContent value="mistakes" className="space-y-4 pt-4">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">
+              Highlight common errors with wrong sentence, correct sentence, and a friendly Bangla explanation.
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                setMistakes((prev) => [
+                  ...prev,
+                  {
+                    w: "She go to school.",
+                    r: "She goes to school.",
+                    n: "He/She/It এর পর verb-এর সাথে s/es বসে।",
+                  },
+                ])
+              }
+              className="gap-1.5"
+            >
+              <Plus className="size-3.5" /> Add Common Mistake
+            </Button>
+          </div>
+
+          <div className="space-y-3">
+            {mistakes.map((item, idx) => (
+              <div key={idx} className="rounded-xl border bg-card p-4 space-y-3 relative group">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-destructive uppercase tracking-wider">
+                    Common Mistake #{idx + 1}
+                  </span>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-7 text-destructive hover:text-destructive/80"
+                    onClick={() => setMistakes((prev) => prev.filter((_, i) => i !== idx))}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs text-destructive font-medium block mb-1">
+                      ✕ Incorrect Sentence
+                    </label>
+                    <Input
+                      value={item.w}
+                      placeholder="e.g. She go to school."
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setMistakes((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, w: val } : row))
+                        );
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-emerald-600 dark:text-emerald-400 font-medium block mb-1">
+                      ✓ Correct Sentence
+                    </label>
+                    <Input
+                      value={item.r}
+                      placeholder="e.g. She goes to school."
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setMistakes((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, r: val } : row))
+                        );
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs text-muted-foreground block mb-1">
+                    Bangla Explanation Note
+                  </label>
+                  <Input
+                    value={item.n}
+                    placeholder="e.g. He / She / It-এর পর verb-এর শেষে s বা es যোগ হয়।"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setMistakes((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, n: val } : row))
+                      );
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </TabsContent>
+
+        {/* 6. INTERACTIVE QUIZ TAB */}
+        <TabsContent value="quiz" className="space-y-4 pt-4">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">
+              Real-life situation questions to test comprehension. 3 questions recommended per lesson.
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                setQuiz((prev) => [
+                  ...prev,
+                  {
+                    s: "At the office",
+                    q: "Every morning he ___ to work.",
+                    o: ["goes", "go", "going", "went"],
+                    a: 0,
+                    why: "Every morning is a routine, he takes goes.",
+                  },
+                ])
+              }
+              className="gap-1.5"
+            >
+              <Plus className="size-3.5" /> Add Quiz Question
+            </Button>
+          </div>
+
+          <div className="space-y-4">
+            {quiz.map((item, idx) => (
+              <div key={idx} className="rounded-xl border bg-card p-5 space-y-4 relative group">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                      Question #{idx + 1}
+                    </span>
+                    <Badge variant="outline" className="text-xs">
+                      Correct: Option {String.fromCharCode(65 + item.a)}
+                    </Badge>
+                  </div>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-7 text-destructive hover:text-destructive/80"
+                    onClick={() => setQuiz((prev) => prev.filter((_, i) => i !== idx))}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-xs text-muted-foreground block mb-1">
+                      Situation / Context
+                    </label>
+                    <Input
+                      value={item.s}
+                      placeholder="e.g. At the office"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setQuiz((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, s: val } : row))
+                        );
+                      }}
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="text-xs text-muted-foreground block mb-1">
+                      Question Text (use <code>___</code> for blank)
+                    </label>
+                    <Input
+                      value={item.q}
+                      placeholder="e.g. Rahim is a teacher. Every morning he ___ to school at 8."
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setQuiz((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, q: val } : row))
+                        );
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* 4 Options */}
+                <div>
+                  <label className="text-xs text-muted-foreground block mb-2">
+                    Options & Correct Answer Selection:
+                  </label>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {[0, 1, 2, 3].map((optIdx) => {
+                      const letter = String.fromCharCode(65 + optIdx);
+                      const isCorrect = item.a === optIdx;
+
                       return (
                         <div
-                          key={r.id}
-                          onClick={() => {
-                            if (selected) {
-                              setPrerequisiteIds(prerequisiteIds.filter((id) => id !== r.id));
-                            } else {
-                              setPrerequisiteIds([...prerequisiteIds, r.id]);
-                            }
-                          }}
+                          key={optIdx}
                           className={cn(
-                            "p-2.5 rounded-lg border text-xs cursor-pointer flex items-center justify-between transition-colors",
-                            selected
-                              ? "border-violet-500 bg-violet-500/10 text-foreground"
-                              : "border-border/50 hover:bg-muted/40 text-muted-foreground"
+                            "flex items-center gap-2 p-2 rounded-lg border transition-colors",
+                            isCorrect
+                              ? "border-emerald-500 bg-emerald-500/5 dark:bg-emerald-500/10"
+                              : "border-border"
                           )}
                         >
-                          <div>
-                            <p className="font-medium">{r.titleEn}</p>
-                            <p className="text-[10px] opacity-70">{r.titleBn}</p>
-                          </div>
-                          {selected && <Check className="w-3.5 h-3.5 text-violet-400" />}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuiz((prev) =>
+                                prev.map((row, i) => (i === idx ? { ...row, a: optIdx } : row))
+                              );
+                            }}
+                            className={cn(
+                              "size-7 rounded flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer transition-colors",
+                              isCorrect
+                                ? "bg-emerald-500 text-white"
+                                : "bg-muted text-muted-foreground hover:bg-muted/80"
+                            )}
+                            title="Click to mark as correct answer"
+                          >
+                            {letter}
+                          </button>
+                          <Input
+                            className="h-8 text-sm"
+                            value={item.o[optIdx] || ""}
+                            placeholder={`Option ${letter}`}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setQuiz((prev) =>
+                                prev.map((row, i) => {
+                                  if (i !== idx) return row;
+                                  const newOpts = [...(row.o || [])];
+                                  newOpts[optIdx] = val;
+                                  return { ...row, o: newOpts };
+                                })
+                              );
+                            }}
+                          />
                         </div>
                       );
                     })}
-                </div>
-              </div>
-
-              {/* Related Rules */}
-              <div className="rounded-2xl border border-border/60 bg-card/60 p-6 space-y-4 shadow-xs">
-                <div className="border-b border-border/40 pb-3 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-sky-500" />
-                    Related Rules ({relatedRuleIds.length})
-                  </h3>
-                  <span className="text-[11px] text-muted-foreground">Companions</span>
+                  </div>
                 </div>
 
-                <div className="max-h-96 overflow-y-auto space-y-1.5 pr-2">
-                  {allOtherRules
-                    .filter((r) => r.id !== (isNew ? -1 : parseInt(idParam, 10)))
-                    .map((r) => {
-                      const selected = relatedRuleIds.includes(r.id);
-                      return (
-                        <div
-                          key={r.id}
-                          onClick={() => {
-                            if (selected) {
-                              setRelatedRuleIds(relatedRuleIds.filter((id) => id !== r.id));
-                            } else {
-                              setRelatedRuleIds([...relatedRuleIds, r.id]);
-                            }
-                          }}
-                          className={cn(
-                            "p-2.5 rounded-lg border text-xs cursor-pointer flex items-center justify-between transition-colors",
-                            selected
-                              ? "border-sky-500 bg-sky-500/10 text-foreground"
-                              : "border-border/50 hover:bg-muted/40 text-muted-foreground"
-                          )}
-                        >
-                          <div>
-                            <p className="font-medium">{r.titleEn}</p>
-                            <p className="text-[10px] opacity-70">{r.titleBn}</p>
-                          </div>
-                          {selected && <Check className="w-3.5 h-3.5 text-sky-400" />}
-                        </div>
+                <div>
+                  <label className="text-xs text-muted-foreground block mb-1">
+                    Explanation / Why this answer is correct
+                  </label>
+                  <Textarea
+                    rows={2}
+                    value={item.why}
+                    placeholder='e.g. “Every morning” is a routine, and “he” takes verb + s — goes.'
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setQuiz((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, why: val } : row))
                       );
-                    })}
+                    }}
+                  />
                 </div>
               </div>
-            </div>
+            ))}
           </div>
-        )}
-      </main>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

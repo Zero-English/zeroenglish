@@ -1,32 +1,25 @@
-import { type Metadata } from "next";
-import { GrammarOverview } from "@/components/grammar/grammar-overview";
-import {
-  fetchDbSections,
-  fetchDbCategories,
-  fetchAllDbRules,
-} from "@/services/grammar.service";
+import type { Metadata } from "next";
+import { GrammarHomeView } from "@/components/grammar/grammar-home-view";
+import { getAllGrammarDbData } from "@/services/grammar.service";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "English Grammar Rules & Lessons",
+  title: "English Grammar for Everyday Conversation | Zero English",
   description:
-    "Master English grammar with structured rules, bilingual Bengali explanations, real-world examples, and common mistake breakdowns.",
+    "Practical English grammar for everyday conversation — no heavy textbook rules. 18 bite-sized lessons with sentence patterns, common mistakes, and real-life practice quizzes.",
   alternates: {
     canonical: "/grammar",
   },
 };
 
 export default async function GrammarPage() {
-  const [sections, categories, allRules] = await Promise.all([
-    fetchDbSections(),
-    fetchDbCategories(),
-    fetchAllDbRules(),
-  ]);
+  const data = await getAllGrammarDbData();
+  const safeData = data || {
+    categories: [],
+    catLessons: {},
+    lessons: [],
+  };
 
-  return (
-    <GrammarOverview
-      sections={sections}
-      categories={categories}
-      allRules={allRules}
-    />
-  );
+  return <GrammarHomeView data={safeData} />;
 }

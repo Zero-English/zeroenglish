@@ -1,6 +1,6 @@
 import { NextResponse, NextRequest } from "next/server";
 import { getApiSessionUser, unauthorizedResponse } from "@/lib/api-auth";
-import { getGrammarRuleBySlug, updateUserRuleProgress } from "@/services/grammar.service";
+import { setLessonProgress } from "@/services/grammar.service";
 import logger from "@/utils/logger";
 
 export async function POST(
@@ -12,19 +12,10 @@ export async function POST(
     if (!user) return unauthorizedResponse();
 
     const { slug } = await params;
-    const rule = await getGrammarRuleBySlug(slug);
-    if (!rule) {
-      return NextResponse.json(
-        { success: false, message: "Rule not found" },
-        { status: 404 }
-      );
-    }
+    const body = await request.json().catch(() => ({}));
+    const isCompleted = body.isCompleted !== undefined ? Boolean(body.isCompleted) : true;
 
-    const body = await request.json();
-    const isCompleted = Boolean(body.isCompleted);
-    const isVisited = body.isVisited !== undefined ? Boolean(body.isVisited) : true;
-
-    const progress = await updateUserRuleProgress(user.id, rule.id, isCompleted, isVisited);
+    const progress = await setLessonProgress(user.id, slug, isCompleted);
 
     return NextResponse.json({
       success: true,

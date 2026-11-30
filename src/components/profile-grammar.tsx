@@ -511,9 +511,8 @@ export function ProfileGrammarPanel({
       ) : (
         <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
           {displayedRules.map((rule) => {
-            const targetSection = rule.sectionSlug || "parts-of-speech";
-            const targetCategory = rule.categorySlug || "rules";
-            const ruleHref = `/grammar/${targetSection}/${targetCategory}/${rule.slug}`;
+            const targetCategory = rule.categorySlug || "tenses";
+            const ruleHref = `/grammar/${targetCategory}/${rule.slug}`;
             const ruleIsBookmarked = isBookmarked(rule.slug) || Boolean(rule.isBookmarked);
             const ruleIsCompleted = isCompleted(rule.slug) || Boolean(rule.isCompleted);
 

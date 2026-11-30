@@ -1,5 +1,5 @@
 import { NextResponse, NextRequest } from "next/server";
-import { getGrammarRuleBySlug } from "@/services/grammar.service";
+import { getGrammarLessonBySlug } from "@/services/grammar.service";
 import logger from "@/utils/logger";
 
 export async function GET(
@@ -8,9 +8,9 @@ export async function GET(
 ) {
   try {
     const { slug } = await params;
-    const rule = await getGrammarRuleBySlug(slug);
+    const lesson = await getGrammarLessonBySlug(slug);
 
-    if (!rule) {
+    if (!lesson) {
       return NextResponse.json(
         { success: false, message: "Rule not found" },
         { status: 404 }
@@ -19,7 +19,7 @@ export async function GET(
 
     return NextResponse.json({
       success: true,
-      data: rule,
+      data: lesson,
     });
   } catch (error) {
     logger.error("Error in GET /api/v1/grammar/rules/[slug]", { error });

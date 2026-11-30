@@ -1,8 +1,7 @@
 import { NextResponse, NextRequest } from "next/server";
 import { getApiSessionUser, requireAdmin, unauthorizedResponse } from "@/lib/api-auth";
-import { getAdminGrammarRules, createGrammarRule } from "@/services/grammar.service";
-import { grammarRuleSchema } from "@/utils/validation/zod";
-import { GrammarDifficulty, grammarRuleStatus } from "@/generated/prisma/client";
+import { getAdminLessons, createGrammarLesson } from "@/services/grammar.service";
+import { grammarLessonSchema } from "@/utils/validation/zod";
 import logger from "@/utils/logger";
 
 export async function GET(request: NextRequest) {
@@ -12,26 +11,25 @@ export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const categoryIdParam = searchParams.get("categoryId");
-    const difficultyParam = searchParams.get("difficulty");
-    const statusParam = searchParams.get("status");
+    const level = searchParams.get("level") || searchParams.get("difficulty") || undefined;
     const search = searchParams.get("search") || undefined;
+    const isPublishedParam = searchParams.get("isPublished");
+    const isPublished = isPublishedParam !== null ? isPublishedParam === "true" : undefined;
     const page = parseInt(searchParams.get("page") || "1", 10);
     const limit = parseInt(searchParams.get("limit") || "20", 10);
 
     const categoryId = categoryIdParam ? parseInt(categoryIdParam, 10) : undefined;
-    const difficulty = difficultyParam ? (difficultyParam as GrammarDifficulty) : undefined;
-    const status = statusParam ? (statusParam as grammarRuleStatus) : undefined;
 
-    const result = await getAdminGrammarRules({
+    const result = await getAdminLessons({
       categoryId,
-      difficulty,
-      status,
+      level,
+      isPublished,
       search,
       page,
       limit,
     });
 
-    return NextResponse.json({ success: true, ...result });
+    return NextResponse.json({ success: true, ...result, rules: result.lessons });
   } catch (error) {
     logger.error("Error in GET /api/v1/grammar/admin/rules", { error });
     return NextResponse.json(
@@ -50,10 +48,10 @@ export async function POST(request: NextRequest) {
     if (!user) return unauthorizedResponse();
 
     const body = await request.json();
-    const validated = grammarRuleSchema.parse(body);
-    const rule = await createGrammarRule(validated, user.id);
+    const validated = grammarLessonSchema.parse(body);
+    const lesson = await createGrammarLesson(validated, user.id);
 
-    return NextResponse.json({ success: true, data: rule }, { status: 201 });
+    return NextResponse.json({ success: true, data: lesson }, { status: 201 });
   } catch (error: any) {
     logger.error("Error in POST /api/v1/grammar/admin/rules", { error });
     return NextResponse.json(
