@@ -370,7 +370,7 @@ export function GrammarLessonView({
                   <div className="mt-6 space-y-2">
                     {passed && nextLesson ? (
                       <Link
-                        href={`/grammar/${nextLesson.id}`}
+                        href={`/grammar/${nextLesson.cat || category.id}/${nextLesson.id}`}
                         className="flex w-full min-h-[50px] items-center justify-center gap-1.5 rounded-full bg-[#F26419] px-5 py-3 text-[16.5px] font-semibold text-white transition-all active:scale-[0.98] active:bg-[#D14E0E] dark:bg-[#FF7A33] dark:active:bg-[#FF9A5C]"
                       >
                         Next Lesson: {nextLesson.title}
@@ -591,7 +591,7 @@ export function GrammarLessonView({
             </button>
             {nextLesson ? (
               <Link
-                href={`/grammar/${nextLesson.id}`}
+                href={`/grammar/${nextLesson.cat || category.id}/${nextLesson.id}`}
                 className="flex min-h-[44px] w-full items-center justify-center gap-1.5 p-2 text-[16px] font-medium text-[#F26419] transition-opacity active:opacity-55 dark:text-[#FF7A33]"
               >
                 Next Lesson: {nextLesson.title}

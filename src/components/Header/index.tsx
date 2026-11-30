@@ -156,27 +156,27 @@ const NAV_ITEMS: NavItem[] = [
         title: { en: 'Popular Topics', bn: 'জনপ্রিয় বিষয়সমূহ' },
         links: [
           {
-            label: { en: 'Parts of Speech', bn: 'পদ প্রকরণ (Parts of Speech)' },
-            href: '/grammar/parts-of-speech',
+            label: { en: 'Core Tenses', bn: 'মূল Tense সমূহ' },
+            href: '/grammar/tenses',
             description: {
-              en: 'Nouns, Pronouns, Verbs, Adjectives & more',
-              bn: 'নাউন, প্রোনাউন, ভার্ব ও অন্যান্য পদের নিয়ম',
+              en: 'Present, Past, Future, Continuous & Perfect',
+              bn: 'দৈনন্দিন কথোপকথনের জন্য প্রয়োজনীয় Tense',
             },
           },
           {
-            label: { en: 'Tense & Time', bn: 'টেন্স ও সময় (Tense)' },
-            href: '/grammar/tense',
+            label: { en: 'Questions & Negatives', bn: 'প্রশ্ন ও না-বোধক' },
+            href: '/grammar/questions',
             description: {
-              en: 'Master present, past, and future tense rules',
-              bn: '১২টি টেন্সের গঠন, ব্যবহার ও বাস্তব উদাহরণ',
+              en: 'Do, Does, Did, Wh-questions & negative forms',
+              bn: 'সহজে প্রশ্ন করা এবং না-বোধক বাক্য তৈরি',
             },
           },
           {
-            label: { en: 'Sentence Structure', bn: 'বাক্য গঠন (Sentence)' },
-            href: '/grammar/sentence-structure',
+            label: { en: 'Sentence Structure', bn: 'বাক্য গঠন' },
+            href: '/grammar/structure',
             description: {
-              en: 'Simple, Compound, Complex & conditionals',
-              bn: 'বাক্যের প্রকারভেদ ও রূপান্তরের নিয়মাবলী',
+              en: 'Word order, conjunctions, and sentence flow',
+              bn: 'সঠিক নিয়মে বাক্য তৈরি ও সংযোগকারী শব্দ',
             },
           },
         ],

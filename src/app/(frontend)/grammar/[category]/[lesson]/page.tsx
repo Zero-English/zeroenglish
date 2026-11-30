@@ -27,7 +27,7 @@ export async function generateMetadata({
     title: `${lesson.title} (${lesson.bn}) - Level ${lesson.level} Grammar | Zero English`,
     description: `Master ${lesson.title} (${lesson.bn}) with clear sentence patterns, speaking frames, common mistakes, and interactive quiz.`,
     alternates: {
-      canonical: `/grammar/${lesson.id}`,
+      canonical: `/grammar/${lessonData.category.id}/${lesson.id}`,
     },
   };
 }

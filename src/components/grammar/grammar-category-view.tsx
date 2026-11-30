@@ -167,7 +167,7 @@ export function GrammarCategoryView({
             return (
               <Link
                 key={l.id}
-                href={`/grammar/${l.id}`}
+                href={`/grammar/${category.id}/${l.id}`}
                 className="relative flex min-h-[56px] w-full items-center gap-3 px-4 py-[11px] text-left transition-colors hover:bg-[rgba(120,120,128,0.06)] active:bg-[rgba(120,120,128,0.12)] dark:hover:bg-[rgba(120,120,128,0.12)] dark:active:bg-[rgba(120,120,128,0.24)]"
               >
                 {idx > 0 && (

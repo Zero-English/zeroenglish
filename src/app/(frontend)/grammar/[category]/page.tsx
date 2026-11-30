@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   getGrammarCategoryWithLessons,
   getGrammarLessonWithContext,
 } from "@/services/grammar.service";
 import { GrammarCategoryView } from "@/components/grammar/grammar-category-view";
-import { GrammarLessonView } from "@/components/grammar/grammar-lesson-view";
 
 export const dynamic = "force-dynamic";
 
@@ -31,19 +30,19 @@ export async function generateMetadata({
   }
 
   const lessonData = await getGrammarLessonWithContext(slug);
-  if (lessonData) {
-    const { lesson } = lessonData;
+  if (lessonData && lessonData.category) {
+    const { lesson, category } = lessonData;
     return {
       title: `${lesson.title} (${lesson.bn}) - Level ${lesson.level} Grammar | Zero English`,
       description: `Master ${lesson.title} (${lesson.bn}) with clear sentence patterns, speaking frames, common mistakes, and interactive quiz.`,
       alternates: {
-        canonical: `/grammar/${lesson.id}`,
+        canonical: `/grammar/${category.id}/${lesson.id}`,
       },
     };
   }
 
   return {
-    title: "Grammar Lesson Not Found",
+    title: "Grammar Category Not Found",
   };
 }
 
@@ -52,7 +51,7 @@ export default async function GrammarCategoryOrLessonPage({
 }: PageProps) {
   const { category: slug } = await params;
 
-  // 1. Check if it matches a category slug (e.g. 'tenses', 'questions', 'modals')
+  // 1. If it matches a category slug (e.g. 'tenses', 'questions', 'modals'), render the category
   const catData = await getGrammarCategoryWithLessons(slug);
   if (catData) {
     return (
@@ -63,16 +62,11 @@ export default async function GrammarCategoryOrLessonPage({
     );
   }
 
-  // 2. Check if it matches a direct lesson slug (e.g. 'present-simple', 'can-could')
+  // 2. If it matches a single-level lesson slug (e.g. '/grammar/present-simple'),
+  // redirect directly to the nested route '/grammar/[category]/[lesson]' (e.g. '/grammar/tenses/present-simple')
   const lessonData = await getGrammarLessonWithContext(slug);
   if (lessonData && lessonData.category) {
-    return (
-      <GrammarLessonView
-        lesson={lessonData.lesson}
-        category={lessonData.category}
-        nextLesson={lessonData.nextLesson}
-      />
-    );
+    redirect(`/grammar/${lessonData.category.id}/${lessonData.lesson.id}`);
   }
 
   notFound();

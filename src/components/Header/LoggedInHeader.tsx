@@ -62,25 +62,19 @@ export function LoggedInHeader() {
   const currentTheme = theme === "system" ? systemTheme : theme;
 
   const headerPage = getHeaderPage(pathname);
-  const isDashboard = pathname === "/dashboard" || pathname === "/";
 
   // Resolve hierarchy navigation
-  const backHref =
-    headerPage?.parentHref ?? (isDashboard ? null : "/dashboard");
+  const backHref = headerPage?.parentHref ?? null;
   const backLabel =
     lang === "en"
-      ? (headerPage?.parentTitleEn ?? "Dashboard")
-      : (headerPage?.parentTitleBn ?? "ড্যাশবোর্ড");
+      ? (headerPage?.parentTitleEn ?? "Back")
+      : (headerPage?.parentTitleBn ?? "পেছনে");
 
   const currentTitle = headerPage
     ? lang === "en"
       ? headerPage.titleEn
       : headerPage.titleBn
-    : isDashboard
-      ? lang === "en"
-        ? "Dashboard"
-        : "ড্যাশবোর্ড"
-      : "Zero English";
+    : "Zero English";
 
   const toggleTheme = () => {
     setTheme(currentTheme === "dark" ? "light" : "dark");
@@ -110,17 +104,6 @@ export function LoggedInHeader() {
               <ChevronLeft className="size-[20px] stroke-[2.4]" />
               <span className="truncate max-w-[100px] sm:max-w-[140px]">
                 {backLabel}
-              </span>
-            </Link>
-          ) : pathname === "/dashboard" ? (
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1 -ml-1 py-1.5 pr-2 text-xs font-semibold text-[#242423] transition-colors hover:text-primary active:scale-95 dark:text-[#f3f3f2]"
-              aria-label={lang === "en" ? "Home" : "মূলপাতা"}
-            >
-              <ChevronLeft className="size-4 shrink-0 text-primary" />
-              <span className="truncate max-w-[100px] sm:max-w-[140px]">
-                {lang === "en" ? "Home" : "মূলপাতা"}
               </span>
             </Link>
           ) : (

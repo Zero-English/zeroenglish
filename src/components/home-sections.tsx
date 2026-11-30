@@ -134,7 +134,7 @@ export function HomeSectionHeader({
 
 const GRAMMAR_MODULES = [
   {
-    href: "/grammar/parts-of-speech",
+    href: "/grammar/tenses",
     icon: Layers,
     index: "01",
     badgeBn: "৮টি ক্যাটাগরি",
