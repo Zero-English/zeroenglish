@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import {
-  getCategoryById,
-  getLessonById,
-  getNextLesson,
-} from "@/lib/grammar-store";
+import { getGrammarLessonWithContext } from "@/services/grammar.service";
 import { GrammarLessonView } from "@/components/grammar/grammar-lesson-view";
+
+export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: Promise<{ category: string; lesson: string }>;
@@ -14,14 +12,16 @@ type PageProps = {
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
-  const { lesson: lessonId } = await params;
-  const lesson = getLessonById(lessonId);
+  const { lesson: lessonSlug } = await params;
+  const lessonData = await getGrammarLessonWithContext(lessonSlug);
 
-  if (!lesson) {
+  if (!lessonData) {
     return {
       title: "Grammar Lesson Not Found",
     };
   }
+
+  const { lesson } = lessonData;
 
   return {
     title: `${lesson.title} (${lesson.bn}) - Level ${lesson.level} Grammar | Zero English`,
@@ -33,22 +33,24 @@ export async function generateMetadata({
 }
 
 export default async function GrammarCategoryLessonPage({ params }: PageProps) {
-  const { category: catId, lesson: lessonId } = await params;
+  const { category: catSlug, lesson: lessonSlug } = await params;
 
-  const lesson = getLessonById(lessonId);
-  const category = getCategoryById(catId);
+  const lessonData = await getGrammarLessonWithContext(lessonSlug);
 
-  if (!lesson || !category) {
+  if (!lessonData || !lessonData.category) {
     notFound();
   }
 
-  const nextLesson = getNextLesson(lesson.id);
+  // If the lesson's category slug doesn't match the URL, 404
+  if (lessonData.category.id.toLowerCase() !== catSlug.toLowerCase()) {
+    notFound();
+  }
 
   return (
     <GrammarLessonView
-      lesson={lesson}
-      category={category}
-      nextLesson={nextLesson}
+      lesson={lessonData.lesson}
+      category={lessonData.category}
+      nextLesson={lessonData.nextLesson}
     />
   );
 }

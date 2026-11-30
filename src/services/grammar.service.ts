@@ -8,8 +8,11 @@ import type {
   GrammarLessonUpdateInput,
   BulkGrammarRuleUpdateInput,
 } from "@/utils/validation/zod";
-import fs from "fs";
-import path from "path";
+import type {
+  GrammarCategory,
+  GrammarLesson,
+  GrammarData,
+} from "@/types/grammar";
 
 // ==========================================
 // Learner & Public Queries
@@ -115,6 +118,135 @@ export async function getGrammarLessonBySlug(slug: string) {
     };
   } catch (error) {
     logger.error("Failed to fetch grammar lesson by slug", { slug, error });
+    return null;
+  }
+}
+
+export async function getGrammarCategoryWithLessons(
+  slug: string
+): Promise<{ category: GrammarCategory; lessons: GrammarLesson[] } | null> {
+  try {
+    const category = await prisma.grammarCategory.findUnique({
+      where: { slug },
+      include: {
+        lessons: {
+          where: { isPublished: true },
+          orderBy: { order: "asc" },
+        },
+      },
+    });
+
+    if (!category) return null;
+
+    const formattedCategory: GrammarCategory = {
+      id: category.slug,
+      name: category.name,
+      bn: category.nameBn,
+      color: category.color,
+      desc: category.desc,
+      topics: category.topics,
+      icon: category.icon,
+    };
+
+    const formattedLessons: GrammarLesson[] = category.lessons.map((l) => ({
+      id: l.slug,
+      cat: category.slug,
+      title: l.title,
+      bn: l.titleBn,
+      level: l.level,
+      mins: l.mins,
+      whenUse: (l.whenUse || []) as any,
+      patterns: (l.patterns || []) as any,
+      speaking: (l.speaking || []) as any,
+      mistakes: (l.mistakes || []) as any,
+      quiz: (l.quiz || []) as any,
+    }));
+
+    return {
+      category: formattedCategory,
+      lessons: formattedLessons,
+    };
+  } catch (error) {
+    logger.error("Failed to fetch grammar category with lessons", { slug, error });
+    return null;
+  }
+}
+
+export async function getGrammarLessonWithContext(slug: string): Promise<{
+  lesson: GrammarLesson;
+  category: GrammarCategory;
+  nextLesson: GrammarLesson | null;
+} | null> {
+  try {
+    const lesson = await prisma.grammarLesson.findUnique({
+      where: { slug },
+      include: {
+        category: true,
+      },
+    });
+
+    if (!lesson || !lesson.category) return null;
+
+    const formattedCategory: GrammarCategory = {
+      id: lesson.category.slug,
+      name: lesson.category.name,
+      bn: lesson.category.nameBn,
+      color: lesson.category.color,
+      desc: lesson.category.desc,
+      topics: lesson.category.topics,
+      icon: lesson.category.icon,
+    };
+
+    const formattedLesson: GrammarLesson = {
+      id: lesson.slug,
+      cat: lesson.category.slug,
+      title: lesson.title,
+      bn: lesson.titleBn,
+      level: lesson.level,
+      mins: lesson.mins,
+      whenUse: (lesson.whenUse || []) as any,
+      patterns: (lesson.patterns || []) as any,
+      speaking: (lesson.speaking || []) as any,
+      mistakes: (lesson.mistakes || []) as any,
+      quiz: (lesson.quiz || []) as any,
+    };
+
+    // Find next lesson by ordering
+    const next = await prisma.grammarLesson.findFirst({
+      where: {
+        isPublished: true,
+        order: { gt: lesson.order },
+      },
+      orderBy: { order: "asc" },
+      include: {
+        category: true,
+      },
+    });
+
+    let nextLesson: GrammarLesson | null = null;
+    if (next && next.category) {
+      nextLesson = {
+        id: next.slug,
+        cat: next.category.slug,
+        title: next.title,
+        bn: next.titleBn,
+        level: next.level,
+        mins: next.mins,
+        whenUse: (next.whenUse || []) as any,
+        patterns: (next.patterns || []) as any,
+        speaking: (next.speaking || []) as any,
+        mistakes: (next.mistakes || []) as any,
+        quiz: (next.quiz || []) as any,
+      };
+    }
+
+    return {
+      lesson: formattedLesson,
+      category: formattedCategory,
+      nextLesson,
+    };
+  } catch (error) {
+    logger.error("Failed to fetch grammar lesson with context", { slug, error });
     return null;
   }
 }
@@ -720,94 +852,4 @@ export async function getGrammarRulesBySlugs(
   }
 }
 
-// ==========================================
-// Seed / Sync from src/data/grammar.json
-// ==========================================
 
-export async function syncGrammarFromStore() {
-  try {
-    const jsonPath = path.resolve(process.cwd(), "src/data/grammar.json");
-    if (!fs.existsSync(jsonPath)) {
-      throw new Error("grammar.json not found");
-    }
-    const rawData = fs.readFileSync(jsonPath, "utf-8");
-    const data = JSON.parse(rawData);
-
-    let createdCats = 0;
-    let createdLessons = 0;
-
-    for (let i = 0; i < data.categories.length; i++) {
-      const c = data.categories[i];
-      const cat = await prisma.grammarCategory.upsert({
-        where: { slug: c.id },
-        create: {
-          slug: c.id,
-          name: c.name,
-          nameBn: c.bn,
-          color: c.color || "#F26419",
-          desc: c.desc || "",
-          topics: c.topics || "",
-          icon: c.icon || "",
-          order: i + 1,
-          isPublished: true,
-        },
-        update: {
-          name: c.name,
-          nameBn: c.bn,
-          color: c.color || "#F26419",
-          desc: c.desc || "",
-          topics: c.topics || "",
-          icon: c.icon || "",
-          order: i + 1,
-        },
-      });
-      createdCats++;
-
-      const lessonsForCat = data.lessons.filter((l: any) => l.cat === c.id);
-      for (let j = 0; j < lessonsForCat.length; j++) {
-        const l = lessonsForCat[j];
-        await prisma.grammarLesson.upsert({
-          where: { slug: l.id },
-          create: {
-            slug: l.id,
-            categoryId: cat.id,
-            title: l.title,
-            titleBn: l.bn,
-            level: l.level || "A1",
-            mins: l.mins || 4,
-            order: j + 1,
-            isPublished: true,
-            whenUse: (l.whenUse || []) as any,
-            patterns: (l.patterns || []) as any,
-            speaking: (l.speaking || []) as any,
-            mistakes: (l.mistakes || []) as any,
-            quiz: (l.quiz || []) as any,
-          },
-          update: {
-            categoryId: cat.id,
-            title: l.title,
-            titleBn: l.bn,
-            level: l.level || "A1",
-            mins: l.mins || 4,
-            order: j + 1,
-            whenUse: (l.whenUse || []) as any,
-            patterns: (l.patterns || []) as any,
-            speaking: (l.speaking || []) as any,
-            mistakes: (l.mistakes || []) as any,
-            quiz: (l.quiz || []) as any,
-          },
-        });
-        createdLessons++;
-      }
-    }
-
-    return {
-      success: true,
-      categoriesCount: createdCats,
-      lessonsCount: createdLessons,
-    };
-  } catch (error) {
-    logger.error("Failed to sync grammar from store", { error });
-    throw error;
-  }
-}

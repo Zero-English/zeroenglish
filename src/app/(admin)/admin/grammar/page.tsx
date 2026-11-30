@@ -98,7 +98,7 @@ interface AdminLesson {
 }
 
 export default function AdminGrammarPage() {
-  const [currentView, setCurrentView] = useState<"overview" | "categories" | "lessons" | "quizzes" | "settings" | "editor">("overview");
+  const [currentView, setCurrentView] = useState<"overview" | "categories" | "lessons" | "quizzes" | "editor">("overview");
   const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [lessons, setLessons] = useState<AdminLesson[]>([]);
   const [loading, setLoading] = useState(true);
@@ -425,7 +425,6 @@ export default function AdminGrammarPage() {
               { id: "categories", label: "Categories" },
               { id: "lessons", label: "Lessons" },
               { id: "quizzes", label: "Quizzes" },
-              { id: "settings", label: "Settings" },
             ].map((navItem) => (
               <button
                 key={navItem.id}
@@ -806,63 +805,6 @@ export default function AdminGrammarPage() {
           </section>
         )}
 
-        {/* ============================================================== */}
-        {/* VIEW 5: SETTINGS */}
-        {/* ============================================================== */}
-        {currentView === "settings" && (
-          <section className="space-y-4 animate-in fade-in duration-200">
-            <div className="pagehead">
-              <h2 className="text-[30px] font-bold tracking-[-0.03em] leading-[1.15]">Settings</h2>
-              <p className="mt-1 text-[15px] text-[#6E6E73] dark:text-[#98989F]">
-                Grammar section rules, taken from the brief.
-              </p>
-            </div>
-
-            <div className="bg-white dark:bg-[#1C1C1E] rounded-[14px] p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-4 divide-y divide-[rgba(60,60,67,0.12)] dark:divide-[rgba(235,235,245,0.14)]">
-              <div className="flex items-center justify-between gap-3 pt-1">
-                <div>
-                  <b className="text-[15px] font-semibold block">Levels A1 – C1 only</b>
-                  <span className="text-[13.5px] text-[#6E6E73] dark:text-[#98989F]">No C2 content in Zero English</span>
-                </div>
-                <span className="inline-flex items-center px-[9px] py-[2px] rounded-full text-[12.5px] font-semibold bg-[#E6F4EA] text-[#248A3D] dark:bg-[#10381F] dark:text-[#248A3D]">
-                  On
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-3 pt-4">
-                <div>
-                  <b className="text-[15px] font-semibold block">Quiz timer</b>
-                  <span className="text-[13.5px] text-[#6E6E73] dark:text-[#98989F]">20 seconds per question</span>
-                </div>
-                <span className="text-[14px] text-[#6E6E73] dark:text-[#98989F] tabular-nums font-semibold">20s</span>
-              </div>
-
-              <div className="flex items-center justify-between gap-3 pt-4">
-                <div>
-                  <b className="text-[15px] font-semibold block">Pass mark</b>
-                  <span className="text-[13.5px] text-[#6E6E73] dark:text-[#98989F]">Lesson quiz — 2 of 3 to complete a lesson</span>
-                </div>
-                <span className="text-[14px] text-[#6E6E73] dark:text-[#98989F] tabular-nums font-semibold">2 / 3</span>
-              </div>
-
-              <div className="flex items-center justify-between gap-3 pt-4">
-                <div>
-                  <b className="text-[15px] font-semibold block">Lesson structure</b>
-                  <span className="text-[13.5px] text-[#6E6E73] dark:text-[#98989F]">When to Use · Patterns · Speaking · Mistakes · Practice</span>
-                </div>
-                <span className="text-[14px] text-[#6E6E73] dark:text-[#98989F] tabular-nums font-semibold">5 sections</span>
-              </div>
-
-              <div className="flex items-center justify-between gap-3 pt-4">
-                <div>
-                  <b className="text-[15px] font-semibold block">Language</b>
-                  <span className="text-[13.5px] text-[#6E6E73] dark:text-[#98989F]">Bangla-first explanations, English examples</span>
-                </div>
-                <span className="text-[14px] text-[#6E6E73] dark:text-[#98989F] tabular-nums font-semibold">BN + EN</span>
-              </div>
-            </div>
-          </section>
-        )}
 
         {/* ============================================================== */}
         {/* VIEW 6: EDITOR (MATCHING PROTOTYPE EXACT FORM STRUCTURE) */}

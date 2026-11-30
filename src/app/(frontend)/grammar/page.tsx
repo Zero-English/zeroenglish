@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { GrammarHomeView } from "@/components/grammar/grammar-home-view";
+import { getAllGrammarDbData } from "@/services/grammar.service";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "English Grammar for Everyday Conversation | Zero English",
@@ -10,6 +13,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function GrammarPage() {
-  return <GrammarHomeView />;
+export default async function GrammarPage() {
+  const data = await getAllGrammarDbData();
+  const safeData = data || {
+    categories: [],
+    catLessons: {},
+    lessons: [],
+  };
+
+  return <GrammarHomeView data={safeData} />;
 }

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { grammarData } from "@/lib/grammar-store";
+import type { GrammarData } from "@/types/grammar";
 
 function CategoryIcon({ id }: { id: string }) {
   if (id === "tenses") {
@@ -95,8 +95,12 @@ const CHIP_COLORS: Record<string, string> = {
   conditionals: "#2B2721",
 };
 
-export function GrammarHomeView() {
-  const { categories, catLessons, lessons } = grammarData;
+interface GrammarHomeViewProps {
+  data: GrammarData;
+}
+
+export function GrammarHomeView({ data }: GrammarHomeViewProps) {
+  const { categories, catLessons, lessons } = data;
 
   const [completed, setCompleted] = useState<Record<string, boolean>>({});
 
