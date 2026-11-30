@@ -1,11 +1,11 @@
 import { NextResponse, NextRequest } from "next/server";
 import { requireAdmin } from "@/lib/api-auth";
 import {
-  getAdminGrammarRuleById,
-  updateGrammarRule,
-  deleteGrammarRule,
+  getAdminLessonById,
+  updateGrammarLesson,
+  deleteGrammarLesson,
 } from "@/services/grammar.service";
-import { grammarRuleUpdateSchema } from "@/utils/validation/zod";
+import { grammarLessonUpdateSchema } from "@/utils/validation/zod";
 import logger from "@/utils/logger";
 
 export async function GET(
@@ -22,7 +22,7 @@ export async function GET(
       return NextResponse.json({ success: false, message: "Invalid ID" }, { status: 400 });
     }
 
-    const rule = await getAdminGrammarRuleById(ruleId);
+    const rule = await getAdminLessonById(ruleId);
     if (!rule) {
       return NextResponse.json({ success: false, message: "Rule not found" }, { status: 404 });
     }
@@ -52,8 +52,8 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const validated = grammarRuleUpdateSchema.parse(body);
-    const updated = await updateGrammarRule(ruleId, validated);
+    const validated = grammarLessonUpdateSchema.parse(body);
+    const updated = await updateGrammarLesson(ruleId, validated);
 
     return NextResponse.json({ success: true, data: updated });
   } catch (error: any) {
@@ -79,13 +79,13 @@ export async function DELETE(
       return NextResponse.json({ success: false, message: "Invalid ID" }, { status: 400 });
     }
 
-    await deleteGrammarRule(ruleId);
-    return NextResponse.json({ success: true, message: "Rule deleted" });
+    await deleteGrammarLesson(ruleId);
+    return NextResponse.json({ success: true, message: "Rule deleted successfully" });
   } catch (error: any) {
     logger.error("Error in DELETE /api/v1/grammar/admin/rules/[id]", { error });
     return NextResponse.json(
       { success: false, message: error.message || "Failed to delete rule" },
-      { status: 400 }
+      { status: 500 }
     );
   }
 }

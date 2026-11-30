@@ -737,108 +737,101 @@ export const grammarSectionSchema = z.object({
 
 export const grammarSectionUpdateSchema = grammarSectionSchema.partial();
 
+// Structured Grammar Item Schemas
+export const whenUseItemSchema = z.object({
+  t: z.string().trim().min(1, "Usage topic is required"),
+  b: z.string().trim().min(1, "Bangla explanation is required"),
+  e: z.string().trim().min(1, "Example sentence is required"),
+});
+
+export const patternItemSchema = z.object({
+  k: z.string().trim().optional(),
+  label: z.string().trim().min(1, "Pattern label is required"),
+  f: z.string().trim().min(1, "Formula is required"),
+  e: z.string().trim().min(1, "Example sentence is required"),
+  b: z.string().trim().min(1, "Bangla translation is required"),
+});
+
+export const speakingItemSchema = z.object({
+  f: z.string().trim().min(1, "Speaking frame is required"),
+  e: z.string().trim().min(1, "Example is required"),
+  m: z.string().trim().min(1, "Meaning is required"),
+});
+
+export const mistakeItemSchema = z.object({
+  w: z.string().trim().min(1, "Wrong sentence is required"),
+  r: z.string().trim().min(1, "Right sentence is required"),
+  n: z.string().trim().min(1, "Explanation note is required"),
+});
+
+export const grammarQuizItemSchema = z.object({
+  s: z.string().trim().min(1, "Situation is required"),
+  q: z.string().trim().min(1, "Question is required"),
+  o: z.array(z.string().trim()).min(2, "At least 2 options are required"),
+  a: z.number().int().min(0, "Answer index must be >= 0"),
+  why: z.string().trim().min(1, "Explanation is required"),
+});
+
 // Category Schema
 export const grammarCategorySchema = z.object({
   slug: z.string().trim().min(1, "Category slug is required").regex(/^[a-z0-9-]+$/, "Slug must be lowercase alphanumeric with hyphens"),
-  sectionId: z.number().int().positive("Section ID is required"),
-  titleEn: z.string().trim().min(1, "English title is required"),
-  titleBn: z.string().trim().min(1, "Bangla title is required"),
-  descriptionEn: z.string().trim().default(""),
-  descriptionBn: z.string().trim().default(""),
-  icon: z.string().trim().default("FileText"),
+  name: z.string().trim().min(1, "English name is required"),
+  nameBn: z.string().trim().min(1, "Bangla name is required"),
+  color: z.string().trim().default("#F26419"),
+  desc: z.string().trim().default(""),
+  topics: z.string().trim().default(""),
+  icon: z.string().trim().default(""),
   order: z.number().int().default(0),
-  accentColor: z.string().trim().default("from-sky-500 to-blue-600"),
   isPublished: z.boolean().default(true),
-
-  headlineEn: z.string().trim().optional().default(""),
-  headlineBn: z.string().trim().optional().default(""),
-  overviewEn: z.string().trim().optional().default(""),
-  overviewBn: z.string().trim().optional().default(""),
-  sentenceRoles: z.array(sentenceRoleSchema).default([]),
-  keyTypes: z.array(keyTypeSchema).default([]),
-  identificationHacks: identificationHacksSchema.default({
-    questionHooks: [],
-    suffixClues: [],
-    positionRule: "",
-    questionEn: "",
-    questionBn: "",
-    clueEn: "",
-    clueBn: "",
-    suffixes: [],
-  }),
-  commonTrap: commonTrapSchema.default({
-    misconception: "",
-    reality: "",
-    testSentence: "",
-    explanation: "",
-    titleEn: "",
-    titleBn: "",
-    incorrect: "",
-    correct: "",
-    explanationEn: "",
-    explanationBn: "",
-  }),
 });
 
 export const grammarCategoryUpdateSchema = grammarCategorySchema.partial();
 
-// Rule Schema
-export const grammarRuleSchema = z.object({
-  slug: z.string().trim().min(1, "Rule slug is required").regex(/^[a-z0-9-]+$/, "Slug must be lowercase alphanumeric with hyphens"),
+// Lesson Schema
+export const grammarLessonSchema = z.object({
+  slug: z.string().trim().min(1, "Lesson slug is required").regex(/^[a-z0-9-]+$/, "Slug must be lowercase alphanumeric with hyphens"),
   categoryId: z.number().int().positive("Category ID is required"),
-  titleEn: z.string().trim().min(1, "English title is required"),
+  title: z.string().trim().min(1, "English title is required"),
   titleBn: z.string().trim().min(1, "Bangla title is required"),
-  shortDescriptionEn: z.string().trim().default(""),
-  shortDescriptionBn: z.string().trim().default(""),
-  difficulty: grammarDifficultyEnumSchema.default("BEGINNER"),
+  level: z.string().trim().default("A1"),
+  mins: z.number().int().positive().default(4),
   order: z.number().int().default(0),
-  estimatedMinutes: z.number().int().positive().default(5),
-  status: grammarRuleStatusEnumSchema.default("APPROVED"),
   isPublished: z.boolean().default(true),
 
-  introductionEn: z.string().trim().default(""),
-  introductionBn: z.string().trim().default(""),
-  summaryEn: z.string().trim().default(""),
-  summaryBn: z.string().trim().default(""),
-  formulaOrPattern: z.string().trim().nullable().optional().default(""),
-
-  keyRules: z.array(grammarRuleItemSchema).default([]),
-  examples: z.array(grammarExampleItemSchema).default([]),
-  comparisons: z.array(grammarComparisonItemSchema).default([]),
-  commonMistakes: z.array(grammarMistakeItemSchema).default([]),
-
-  prerequisiteIds: z.array(z.number().int().positive()).optional().default([]),
-  relatedRuleIds: z.array(z.number().int().positive()).optional().default([]),
+  whenUse: z.array(whenUseItemSchema).default([]),
+  patterns: z.array(patternItemSchema).default([]),
+  speaking: z.array(speakingItemSchema).default([]),
+  mistakes: z.array(mistakeItemSchema).default([]),
+  quiz: z.array(grammarQuizItemSchema).default([]),
 });
 
-export const contributorCurriculumGrammarRuleSchema = grammarRuleSchema
-  .omit({
-    order: true,
-    status: true,
-    isPublished: true,
-    prerequisiteIds: true,
-    relatedRuleIds: true,
-  })
-  .strict();
+export const grammarLessonUpdateSchema = grammarLessonSchema.partial();
 
-export const grammarRuleUpdateSchema = grammarRuleSchema.partial();
+// Backward compatibility aliases
+export const grammarRuleSchema = grammarLessonSchema;
+export const grammarRuleUpdateSchema = grammarLessonUpdateSchema;
+export const contributorCurriculumGrammarRuleSchema = grammarLessonSchema;
 
-export const bulkGrammarRuleUpdateSchema = z.object({
-  ids: z.array(z.number().int().positive()).min(1, "At least one rule ID is required"),
-  status: grammarRuleStatusEnumSchema.optional(),
+export const bulkGrammarLessonUpdateSchema = z.object({
+  ids: z.array(z.number().int().positive()).min(1, "At least one lesson ID is required"),
   isPublished: z.boolean().optional(),
   categoryId: z.number().int().positive().optional(),
 });
+export const bulkGrammarRuleUpdateSchema = bulkGrammarLessonUpdateSchema;
 
-export type GrammarDifficultyInput = z.infer<typeof grammarDifficultyEnumSchema>;
-export type GrammarRuleStatusInput = z.infer<typeof grammarRuleStatusEnumSchema>;
-export type GrammarSectionInput = z.infer<typeof grammarSectionSchema>;
-export type GrammarSectionUpdateInput = z.infer<typeof grammarSectionUpdateSchema>;
+export type WhenUseItemInput = z.infer<typeof whenUseItemSchema>;
+export type PatternItemInput = z.infer<typeof patternItemSchema>;
+export type SpeakingItemInput = z.infer<typeof speakingItemSchema>;
+export type MistakeItemInput = z.infer<typeof mistakeItemSchema>;
+export type GrammarQuizItemInput = z.infer<typeof grammarQuizItemSchema>;
+
 export type GrammarCategoryInput = z.infer<typeof grammarCategorySchema>;
 export type GrammarCategoryUpdateInput = z.infer<typeof grammarCategoryUpdateSchema>;
-export type GrammarRuleInput = z.infer<typeof grammarRuleSchema>;
-export type GrammarRuleUpdateInput = z.infer<typeof grammarRuleUpdateSchema>;
-export type BulkGrammarRuleUpdateInput = z.infer<typeof bulkGrammarRuleUpdateSchema>;
+export type GrammarLessonInput = z.infer<typeof grammarLessonSchema>;
+export type GrammarLessonUpdateInput = z.infer<typeof grammarLessonUpdateSchema>;
+export type GrammarRuleInput = GrammarLessonInput;
+export type GrammarRuleUpdateInput = GrammarLessonUpdateInput;
+export type BulkGrammarRuleUpdateInput = z.infer<typeof bulkGrammarLessonUpdateSchema>;
 
 export const contributorGrammarRuleSchema = z
   .object({

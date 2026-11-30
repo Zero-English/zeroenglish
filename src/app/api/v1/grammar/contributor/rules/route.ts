@@ -57,10 +57,7 @@ export async function POST(request: NextRequest) {
       {
         ...parsed.data,
         order: 0,
-        status: grammarRuleStatus.PENDING,
         isPublished: false,
-        prerequisiteIds: [],
-        relatedRuleIds: [],
       },
       user.id
     );

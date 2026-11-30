@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
-import { type GrammarRule } from "@/data/grammar-data";
+import { type GrammarLesson as GrammarRule } from "@/types/grammar";
 
 const STORAGE_KEY = "zero_grammar_progress_v1";
 

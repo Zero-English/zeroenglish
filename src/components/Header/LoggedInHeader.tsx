@@ -97,17 +97,17 @@ export function LoggedInHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full shrink-0 select-none border-b border-black/[0.06] bg-white/90 backdrop-blur-xl backdrop-saturate-150 transition-colors dark:border-white/[0.08] dark:bg-[#0c0c0e]/90">
+    <header className="sticky top-0 z-40 w-full shrink-0 select-none border-b border-black/[0.06] bg-white/50 backdrop-blur-xl backdrop-saturate-150 transition-colors dark:border-white/[0.08] dark:bg-black/10">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 md:px-8">
         {/* LEFT ZONE: Back / Parent Link (min-w-[80px]) */}
         <div className="flex min-w-[80px] sm:min-w-[120px] items-center gap-2">
           {backHref ? (
             <Link
               href={backHref}
-              className="inline-flex items-center gap-1 -ml-1 py-1.5 pr-2 text-xs font-semibold text-[#242423] transition-colors hover:text-primary active:scale-95 dark:text-[#f3f3f2]"
+              className="inline-flex items-center gap-1 text-[#F26419] dark:text-[#FF7A33] -ml-1 py-1.5 pr-2 text-[14px] font-semibold transition-colors hover:text-primary active:scale-95"
               aria-label={`Back to ${backLabel}`}
             >
-              <ChevronLeft className="size-4 shrink-0 text-primary" />
+              <ChevronLeft className="size-[20px] stroke-[2.4]" />
               <span className="truncate max-w-[100px] sm:max-w-[140px]">
                 {backLabel}
               </span>

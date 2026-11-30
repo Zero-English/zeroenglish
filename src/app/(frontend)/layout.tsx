@@ -9,7 +9,7 @@ import Footer from "@/components/Footer";
 import { TopLoader } from "@/components/top-loader";
 import { Toaster } from "@/components/ui/sonner";
 import { AppHydration } from "@/components/app-hydration";
-import {ActivityTracker} from "@/components/activity-tracker";
+import { ActivityTracker } from "@/components/activity-tracker";
 import { LoginRequiredDrawer } from "@/components/login-required-drawer";
 import { NotesDialog } from "@/components/notes/notes-dialog";
 import { SessionAdopter } from "@/components/session-adopter";
@@ -25,20 +25,11 @@ import {
 
 export const metadata: Metadata = {
   ...shellMetadata,
-  // Pages supply only the part that differs; the brand is appended for them.
   title: {
     default: SITE_DEFAULT_TITLE,
     template: SITE_TITLE_TEMPLATE,
   },
-  // Describes only what the site actually does today. The previous copy
-  // promised "grammar" and "composition" lessons that do not exist.
   description: SITE_BRAND_DESCRIPTION_EN,
-  // No `alternates` and no `openGraph.url` here on purpose. A canonical in a
-  // layout is inherited by every page that does not override it, so a
-  // layout-level `canonical: "/"` makes the entire site canonicalise to the
-  // homepage. Likewise a fixed `openGraph.url` makes every share preview point
-  // back at `/`. Both belong to the individual pages, and each one that is
-  // indexable now sets them.
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
@@ -70,7 +61,7 @@ export default function FrontendLayout({
       <AppHydration />
       <SidebarProvider>
         <LanguageProvider>
-          <div className="flex flex-col min-h-screen bg-background text-foreground">
+          <div className="flex flex-col min-h-screen bg-[#f2f2f7] dark:bg-black text-foreground">
             <Header />
             <ActivityTracker />
             <main className="flex-1 min-w-0 w-full pb-14 md:pb-20">

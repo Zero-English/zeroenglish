@@ -2,337 +2,387 @@
 
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
-import {
-  Search,
-  Plus,
-  Pencil,
-  Trash2,
-  Check,
-  X,
-  Layers,
-  BookOpen,
-  GraduationCap,
-  Sparkles,
-  ExternalLink,
-  Clock,
-  AlertCircle,
-  FileText,
-  SlidersHorizontal,
-  ChevronRight,
-  Lightbulb,
-  Zap,
-  Split,
-  Code,
-  LayoutGrid,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ConfirmDialog } from "@/components/confirm-dialog";
-import { BackButton } from "@/components/back-button";
-import { PaginationNav } from "@/components/pagination-nav";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-type GrammarDifficulty = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
-type GrammarStatus = "APPROVED" | "PENDING" | "REJECTED";
-
-interface AdminRule {
-  id: number;
-  slug: string;
-  categoryId: number;
-  titleEn: string;
-  titleBn: string;
-  shortDescriptionEn: string;
-  shortDescriptionBn: string;
-  difficulty: GrammarDifficulty;
-  order: number;
-  estimatedMinutes: number;
-  status: GrammarStatus;
-  isPublished: boolean;
-  introductionEn: string;
-  introductionBn: string;
-  summaryEn: string;
-  summaryBn: string;
-  formulaOrPattern: string | null;
-  keyRules: any[];
-  examples: any[];
-  comparisons: any[];
-  commonMistakes: any[];
-  category: {
-    id: number;
-    slug: string;
-    titleEn: string;
-    titleBn: string;
-  };
+// Category Icons (matching prototype exact SVGs)
+function CatIcon({ id }: { id: string }) {
+  if (id === "tenses") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" className="size-5">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3.5 2" />
+      </svg>
+    );
+  }
+  if (id === "questions") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-5">
+        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z" />
+        <path d="M9.4 9.2a2.7 2.7 0 0 1 5.3.6c0 1.7-2.6 2.1-2.6 3.6" />
+      </svg>
+    );
+  }
+  if (id === "modals") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinejoin="round" className="size-5">
+        <path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4L12 3z" />
+        <path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z" />
+      </svg>
+    );
+  }
+  if (id === "structure") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" className="size-5">
+        <path d="M4 6h16M4 12h10M4 18h13" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-5">
+      <path d="M6 3v6a3 3 0 0 0 3 3h9" />
+      <path d="M14 8l4 4-4 4" />
+    </svg>
+  );
 }
+
+const CHEV_ICON = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="size-[17px] text-[#AEAEB2] dark:text-[#636366]">
+    <path d="M9 5l7 7-7 7" />
+  </svg>
+);
+
+const SEARCH_ICON = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-[17px] text-[#AEAEB2] dark:text-[#636366]">
+    <circle cx="11" cy="11" r="7" />
+    <path d="M20 20l-3.5-3.5" />
+  </svg>
+);
 
 interface AdminCategory {
   id: number;
   slug: string;
-  sectionId: number;
-  titleEn: string;
-  titleBn: string;
-  descriptionEn: string;
-  descriptionBn: string;
+  name: string;
+  nameBn: string;
+  color: string;
+  desc: string;
+  topics: string;
   icon: string;
   order: number;
-  accentColor: string;
   isPublished: boolean;
-  headlineEn?: string;
-  headlineBn?: string;
-  overviewEn?: string;
-  overviewBn?: string;
-  sentenceRoles?: any[];
-  keyTypes?: any[];
-  identificationHacks?: any;
-  commonTrap?: any;
-  section?: {
-    id: number;
-    slug: string;
-    titleEn: string;
-    titleBn: string;
-  };
-  _count?: {
-    rules: number;
-  };
+  _count?: { lessons: number };
 }
 
-interface AdminSection {
+interface AdminLesson {
   id: number;
   slug: string;
-  titleEn: string;
+  categoryId: number;
+  title: string;
   titleBn: string;
-  descriptionEn: string;
-  descriptionBn: string;
-  icon: string;
-  badgeText: string | null;
+  level: string;
+  mins: number;
   order: number;
-  status: string;
   isPublished: boolean;
-  hasLearningGuide?: boolean;
-  learningGuide?: any;
-  categories?: {
+  whenUse?: any[];
+  patterns?: any[];
+  speaking?: any[];
+  mistakes?: any[];
+  quiz?: any[];
+  category?: {
     id: number;
-    titleEn: string;
-    _count: { rules: number };
-  }[];
+    slug: string;
+    name: string;
+    nameBn: string;
+    color: string;
+  };
 }
 
 export default function AdminGrammarPage() {
-  const [activeTab, setActiveTab] = useState<"rules" | "categories" | "sections">("rules");
-
-  // Data states
-  const [rules, setRules] = useState<AdminRule[]>([]);
+  const [currentView, setCurrentView] = useState<"overview" | "categories" | "lessons" | "quizzes" | "settings" | "editor">("overview");
   const [categories, setCategories] = useState<AdminCategory[]>([]);
-  const [sections, setSections] = useState<AdminSection[]>([]);
+  const [lessons, setLessons] = useState<AdminLesson[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Pagination & Filtering
-  const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
-  const [difficultyFilter, setDifficultyFilter] = useState<string>("ALL");
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalRules, setTotalRules] = useState(0);
+  // Filtering & Search
+  const [filterCat, setFilterCat] = useState<string>("all");
+  const [searchQ, setSearchQ] = useState("");
 
-  // Selected for bulk
-  const [selectedRuleIds, setSelectedRuleIds] = useState<number[]>([]);
+  // Editor State
+  const [editingId, setEditingId] = useState<number | "new" | null>(null);
+  const [editorTab, setEditorTab] = useState<"when" | "patterns" | "speaking" | "mistakes" | "quiz">("when");
+  const [saving, setSaving] = useState(false);
 
-  // Modals
-  const [ruleModalOpen, setRuleModalOpen] = useState(false);
-  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
-  const [sectionModalOpen, setSectionModalOpen] = useState(false);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState<{ type: "rule" | "category" | "section"; id: number; title: string } | null>(null);
+  // Form Fields
+  const [fTitle, setFTitle] = useState("");
+  const [fBn, setFBn] = useState("");
+  const [fCatId, setFCatId] = useState<number>(1);
+  const [fLevel, setFLevel] = useState("A1");
+  const [fMins, setFMins] = useState(4);
+  const [fStatus, setFStatus] = useState("Published");
+  const [fWhen, setFWhen] = useState("");
+  const [fPatterns, setFPatterns] = useState("");
+  const [fSpeaking, setFSpeaking] = useState("");
+  const [fMistakes, setFMistakes] = useState("");
+  const [fQuiz, setFQuiz] = useState<Array<{ s: string; q: string; opts: string[]; a: number; why: string }>>([]);
 
-  // Form states
-  const [editingRule, setEditingRule] = useState<Partial<AdminRule> | null>(null);
-  const [editingCategory, setEditingCategory] = useState<Partial<AdminCategory> | null>(null);
-  const [editingSection, setEditingSection] = useState<Partial<AdminSection> | null>(null);
-  const [sectionGuideJson, setSectionGuideJson] = useState<string>("{}");
+  // Preview Sheet
+  const [previewLesson, setPreviewLesson] = useState<AdminLesson | null>(null);
 
-  // Load Categories & Sections initially
-  const loadMetadata = async () => {
+  // Load Data
+  const loadData = async () => {
     try {
-      const [catsRes, secsRes] = await Promise.all([
+      setLoading(true);
+      const [catsRes, lessonsRes] = await Promise.all([
         fetch("/api/v1/grammar/admin/categories"),
-        fetch("/api/v1/grammar/admin/sections"),
+        fetch("/api/v1/grammar/admin/lessons?limit=100"),
       ]);
       const catsData = await catsRes.json();
-      const secsData = await secsRes.json();
+      const lessonsData = await lessonsRes.json();
 
-      if (catsData.success) setCategories(catsData.data);
-      if (secsData.success) setSections(secsData.data);
-    } catch (err) {
-      toast.error("Failed to load grammar categories and sections");
-    }
-  };
-
-  // Load Rules
-  const loadRules = async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        page: page.toString(),
-        limit: "20",
-      });
-      if (search) params.set("search", search);
-      if (categoryFilter !== "ALL") params.set("categoryId", categoryFilter);
-      if (difficultyFilter !== "ALL") params.set("difficulty", difficultyFilter);
-      if (statusFilter !== "ALL") params.set("status", statusFilter);
-
-      const res = await fetch(`/api/v1/grammar/admin/rules?${params.toString()}`);
-      const data = await res.json();
-
-      if (data.success) {
-        setRules(data.rules || []);
-        setTotalPages(data.totalPages || 1);
-        setTotalRules(data.total || 0);
+      if (catsData.success) {
+        setCategories(catsData.data || []);
       }
-    } catch (err) {
-      toast.error("Failed to load grammar rules");
+      if (lessonsData.success) {
+        setLessons(lessonsData.lessons || []);
+      }
+    } catch {
+      toast.error("Failed to load grammar data");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadMetadata();
+    loadData();
   }, []);
 
-  useEffect(() => {
-    if (activeTab === "rules") {
-      loadRules();
-    }
-  }, [page, categoryFilter, difficultyFilter, statusFilter, activeTab]);
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setPage(1);
-    loadRules();
+  const catById = (cid: number | string) => {
+    return categories.find((c) => c.id === Number(cid) || c.slug === cid) || categories[0] || {
+      id: 1,
+      slug: "tenses",
+      name: "Core Tenses",
+      nameBn: "মূল Tense সমূহ",
+      color: "#F26419",
+      desc: "",
+      topics: "",
+      icon: "",
+      order: 1,
+      isPublished: true,
+    };
   };
 
+  const lessonsInCat = (cid: number | string) => {
+    return lessons.filter((l) => l.categoryId === Number(cid) || l.category?.slug === cid);
+  };
 
-  // Save Rule
-  const handleSaveRule = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingRule?.slug || !editingRule?.titleEn || !editingRule?.titleBn || !editingRule?.categoryId) {
-      toast.error("Please fill in required fields (slug, category, titleEn, titleBn)");
+  // Filtered Lessons
+  const filteredLessons = useMemo(() => {
+    return lessons.filter((l) => {
+      const matchCat = filterCat === "all" || l.category?.slug === filterCat || l.categoryId === Number(filterCat);
+      const q = searchQ.trim().toLowerCase();
+      const matchSearch = !q || (l.title + " " + l.titleBn + " " + (l.category?.name || "")).toLowerCase().includes(q);
+      return matchCat && matchSearch;
+    });
+  }, [lessons, filterCat, searchQ]);
+
+  // Open Editor
+  const openEditor = (id: number | "new", initialTab: typeof editorTab = "when") => {
+    setEditorTab(initialTab);
+    if (id === "new") {
+      setEditingId("new");
+      setFTitle("");
+      setFBn("");
+      setFCatId(categories[0]?.id || 1);
+      setFLevel("A1");
+      setFMins(4);
+      setFStatus("Published");
+      setFWhen("Habits & routines — I wake up at 6 every day.\nFacts that are always true — The sun rises in the east.");
+      setFPatterns("Positive: Subject + verb (+ s / es for he, she, it) — She works in Dhaka.\nNegative: Subject + don't / doesn't + verb — He doesn't work here.\nQuestion: Do / Does + subject + verb? — Do you speak English?");
+      setFSpeaking("I usually ___ . — I usually drink tea in the morning.\nShe ___ every day. — She practices English every day.\nDo you ___ ? — Do you live in Dhaka?");
+      setFMistakes("She go to school. → She goes to school. (He / She / It-এর পর verb-এর শেষে s/es বসে)\nDoes he goes home? → Does he go home? (Does থাকলে base form বসে)");
+      setFQuiz([
+        { s: "At the office", q: "Rahim is a teacher. Every morning he ___ to school at 8.", opts: ["goes", "go", "going", "went"], a: 0, why: "Routine with he takes verb+s." },
+        { s: "Choose the correct sentence", q: "Which sentence is correct?", opts: ["She doesn't like coffee.", "She don't likes coffee.", "She not like coffee.", "She doesn't likes coffee."], a: 0, why: "With doesn't, use base verb." },
+        { s: "Talking to a friend", q: "___ your father work in a bank?", opts: ["Does", "Do", "Is", "Are"], a: 0, why: "Your father is he — questions start with Does." },
+      ]);
+      setCurrentView("editor");
+      window.scrollTo(0, 0);
       return;
     }
 
-    try {
-      const isEditing = Boolean(editingRule.id);
-      const url = isEditing
-        ? `/api/v1/grammar/admin/rules/${editingRule.id}`
-        : "/api/v1/grammar/admin/rules";
-      const method = isEditing ? "PATCH" : "POST";
+    const l = lessons.find((x) => x.id === id);
+    if (!l) return;
 
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editingRule),
-      });
-      const data = await res.json();
+    setEditingId(l.id);
+    setFTitle(l.title);
+    setFBn(l.titleBn);
+    setFCatId(l.categoryId);
+    setFLevel(l.level);
+    setFMins(l.mins);
+    setFStatus(l.isPublished ? "Published" : "Draft");
 
-      if (data.success) {
-        toast.success(isEditing ? "Rule updated successfully!" : "Rule created successfully!");
-        setRuleModalOpen(false);
-        setEditingRule(null);
-        loadRules();
-      } else {
-        toast.error(data.message || "Failed to save rule");
-      }
-    } catch (err) {
-      toast.error("Error saving rule");
+    // Convert structured whenUse array to text lines
+    if (Array.isArray(l.whenUse) && l.whenUse.length > 0) {
+      setFWhen(l.whenUse.map((u: any) => `${u.t}${u.b ? " — " + u.b : ""}${u.e ? " — " + u.e : ""}`).join("\n"));
+    } else {
+      setFWhen("");
     }
+
+    // Convert patterns to text lines
+    if (Array.isArray(l.patterns) && l.patterns.length > 0) {
+      setFPatterns(l.patterns.map((p: any) => `${p.label ? p.label + ": " : ""}${p.f || ""}${p.e ? " — " + p.e : ""}${p.b ? " — " + p.b : ""}`).join("\n"));
+    } else {
+      setFPatterns("");
+    }
+
+    // Convert speaking to text lines
+    if (Array.isArray(l.speaking) && l.speaking.length > 0) {
+      setFSpeaking(l.speaking.map((s: any) => `${s.f || ""}${s.e ? " — " + s.e : ""}${s.m ? " — " + s.m : ""}`).join("\n"));
+    } else {
+      setFSpeaking("");
+    }
+
+    // Convert mistakes to text lines
+    if (Array.isArray(l.mistakes) && l.mistakes.length > 0) {
+      setFMistakes(l.mistakes.map((m: any) => `${m.w || ""} → ${m.r || ""}${m.n ? " (" + m.n + ")" : ""}`).join("\n"));
+    } else {
+      setFMistakes("");
+    }
+
+    // Quiz array
+    if (Array.isArray(l.quiz) && l.quiz.length > 0) {
+      setFQuiz(
+        l.quiz.map((q: any) => ({
+          s: q.s || "Situation",
+          q: q.q || "",
+          opts: Array.isArray(q.o) ? [...q.o] : ["A", "B", "C", "D"],
+          a: q.a ?? 0,
+          why: q.why || "",
+        }))
+      );
+    } else {
+      setFQuiz([
+        { s: "Quiz Question", q: "Question text...", opts: ["Option A", "Option B", "Option C", "Option D"], a: 0, why: "Explanation..." },
+      ]);
+    }
+
+    setCurrentView("editor");
+    window.scrollTo(0, 0);
   };
 
-  // Save Category
-  const handleSaveCategory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingCategory?.slug || !editingCategory?.titleEn || !editingCategory?.titleBn || !editingCategory?.sectionId) {
-      toast.error("Please fill in required fields (slug, section, titleEn, titleBn)");
+  // Save Lesson Handler
+  const handleSaveLesson = async () => {
+    if (!fTitle.trim() || !fBn.trim()) {
+      toast.error("Please provide both English title and Bangla subtitle.");
       return;
     }
 
+    setSaving(true);
     try {
-      const isEditing = Boolean(editingCategory.id);
-      const url = isEditing
-        ? `/api/v1/grammar/admin/categories/${editingCategory.id}`
-        : "/api/v1/grammar/admin/categories";
-      const method = isEditing ? "PATCH" : "POST";
+      // Parse whenUse lines into structured array
+      const whenUseArray = fWhen
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const parts = line.split("—").map((p) => p.trim());
+          return {
+            t: parts[0] || line,
+            b: parts[1] || "",
+            e: parts[2] || parts[1] || "",
+          };
+        });
 
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editingCategory),
-      });
-      const data = await res.json();
+      // Parse patterns lines into structured array
+      const patternsArray = fPatterns
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const colonIdx = line.indexOf(":");
+          let label = "Pattern";
+          let rest = line;
+          if (colonIdx > 0 && colonIdx < 25) {
+            label = line.substring(0, colonIdx).trim();
+            rest = line.substring(colonIdx + 1).trim();
+          }
+          const parts = rest.split("—").map((p) => p.trim());
+          return {
+            label,
+            f: parts[0] || rest,
+            e: parts[1] || "",
+            b: parts[2] || "",
+          };
+        });
 
-      if (data.success) {
-        toast.success(isEditing ? "Category updated successfully!" : "Category created successfully!");
-        setCategoryModalOpen(false);
-        setEditingCategory(null);
-        loadMetadata();
-      } else {
-        toast.error(data.message || "Failed to save category");
-      }
-    } catch (err) {
-      toast.error("Error saving category");
-    }
-  };
+      // Parse speaking lines into structured array
+      const speakingArray = fSpeaking
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const parts = line.split("—").map((p) => p.trim());
+          return {
+            f: parts[0] || line,
+            e: parts[1] || "",
+            m: parts[2] || parts[1] || "",
+          };
+        });
 
-  // Save Section
-  const handleSaveSection = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingSection?.slug || !editingSection?.titleEn || !editingSection?.titleBn) {
-      toast.error("Please fill in required fields (slug, titleEn, titleBn)");
-      return;
-    }
+      // Parse mistakes lines into structured array
+      const mistakesArray = fMistakes
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const arrowIdx = line.indexOf("→");
+          if (arrowIdx > -1) {
+            const wrong = line.substring(0, arrowIdx).trim();
+            let rightPart = line.substring(arrowIdx + 1).trim();
+            let note = "";
+            const parenStart = rightPart.indexOf("(");
+            const parenEnd = rightPart.lastIndexOf(")");
+            if (parenStart > -1 && parenEnd > parenStart) {
+              note = rightPart.substring(parenStart + 1, parenEnd).trim();
+              rightPart = rightPart.substring(0, parenStart).trim();
+            }
+            return { w: wrong, r: rightPart, n: note };
+          }
+          return { w: line, r: line, n: "" };
+        });
 
-    let finalLearningGuide = editingSection.learningGuide || {};
-    if (editingSection.hasLearningGuide && sectionGuideJson.trim()) {
-      try {
-        finalLearningGuide = JSON.parse(sectionGuideJson);
-      } catch (err) {
-        toast.error("Learning Guide JSON has syntax errors. Please fix before saving.");
-        return;
-      }
-    }
-
-    try {
-      const isEditing = Boolean(editingSection.id);
-      const url = isEditing
-        ? `/api/v1/grammar/admin/sections/${editingSection.id}`
-        : "/api/v1/grammar/admin/sections";
-      const method = isEditing ? "PATCH" : "POST";
+      // Slug generation if new
+      const genSlug =
+        editingId === "new"
+          ? fTitle.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+          : lessons.find((l) => l.id === editingId)?.slug || fTitle.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-");
 
       const payload = {
-        ...editingSection,
-        learningGuide: finalLearningGuide,
+        title: fTitle.trim(),
+        titleBn: fBn.trim(),
+        slug: genSlug,
+        categoryId: fCatId,
+        level: fLevel,
+        mins: Number(fMins) || 4,
+        isPublished: fStatus === "Published",
+        whenUse: whenUseArray,
+        patterns: patternsArray,
+        speaking: speakingArray,
+        mistakes: mistakesArray,
+        quiz: fQuiz.map((q) => ({
+          s: q.s,
+          q: q.q,
+          o: q.opts,
+          a: q.a,
+          why: q.why,
+        })),
       };
+
+      const url =
+        editingId === "new"
+          ? "/api/v1/grammar/admin/lessons"
+          : `/api/v1/grammar/admin/lessons/${editingId}`;
+      const method = editingId === "new" ? "POST" : "PATCH";
 
       const res = await fetch(url, {
         method,
@@ -342,1324 +392,953 @@ export default function AdminGrammarPage() {
       const data = await res.json();
 
       if (data.success) {
-        toast.success(isEditing ? "Section updated successfully!" : "Section created successfully!");
-        setSectionModalOpen(false);
-        setEditingSection(null);
-        loadMetadata();
+        toast.success(`Saved — “${fTitle}” updated in the database.`);
+        await loadData();
+        setCurrentView("lessons");
       } else {
-        toast.error(data.message || "Failed to save section");
+        toast.error(data.message || "Failed to save lesson");
       }
-    } catch (err) {
-      toast.error("Error saving section");
+    } catch {
+      toast.error("Error saving lesson");
+    } finally {
+      setSaving(false);
     }
   };
 
-  // Delete Action
-  const handleDeleteConfirm = async () => {
-    if (!itemToDelete) return;
-
-    try {
-      let url = "";
-      if (itemToDelete.type === "rule") url = `/api/v1/grammar/admin/rules/${itemToDelete.id}`;
-      if (itemToDelete.type === "category") url = `/api/v1/grammar/admin/categories/${itemToDelete.id}`;
-      if (itemToDelete.type === "section") url = `/api/v1/grammar/admin/sections/${itemToDelete.id}`;
-
-      const res = await fetch(url, { method: "DELETE" });
-      const data = await res.json();
-
-      if (data.success) {
-        toast.success(`${itemToDelete.type} deleted successfully!`);
-        setDeleteConfirmOpen(false);
-        setItemToDelete(null);
-        if (itemToDelete.type === "rule") loadRules();
-        else loadMetadata();
-      } else {
-        toast.error(data.message || "Failed to delete item");
-      }
-    } catch (err) {
-      toast.error("Error deleting item");
-    }
+  // Open Preview Sheet
+  const openPreview = (lessonId: number) => {
+    const l = lessons.find((x) => x.id === lessonId);
+    if (!l) return;
+    setPreviewLesson(l);
   };
 
-  // Bulk actions
-  const handleBulkUpdate = async (status?: GrammarStatus, isPublished?: boolean) => {
-    if (selectedRuleIds.length === 0) return;
-
-    try {
-      const res = await fetch("/api/v1/grammar/admin/rules/bulk", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ids: selectedRuleIds,
-          ...(status ? { status } : {}),
-          ...(isPublished !== undefined ? { isPublished } : {}),
-        }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        toast.success("Bulk update successful!");
-        setSelectedRuleIds([]);
-        loadRules();
-      } else {
-        toast.error(data.message || "Bulk update failed");
-      }
-    } catch (err) {
-      toast.error("Error during bulk update");
-    }
-  };
+  const LETTERS = ["A", "B", "C", "D"];
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 py-4 sm:px-6 sm:py-6 md:px-8 md:py-6 space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <BackButton className="hidden md:inline-flex" />
-            <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-              <span>Grammar Curriculum Manager</span>
-            </h1>
-          </div>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            Manage educational modules, subcategory guides, and interactive lessons.
-          </p>
-        </div>
+    <div className="min-h-dvh bg-[#F2F2F7] text-[#1C1C1E] transition-colors dark:bg-[#000000] dark:text-[#F2F2F7] antialiased">
+      <main className="max-w-[840px] mx-auto px-5 py-7 pb-20">
+        {/* In-page Navigation Segmented Pill (matching prototype) */}
+        {currentView !== "editor" && (
+          <nav className="flex bg-[rgba(120,120,128,0.14)] dark:bg-[rgba(120,120,128,0.24)] rounded-[12px] p-[3px] gap-[2px] mb-7 overflow-x-auto scrollbar-none">
+            {[
+              { id: "overview", label: "Overview" },
+              { id: "categories", label: "Categories" },
+              { id: "lessons", label: "Lessons" },
+              { id: "quizzes", label: "Quizzes" },
+              { id: "settings", label: "Settings" },
+            ].map((navItem) => (
+              <button
+                key={navItem.id}
+                onClick={() => setCurrentView(navItem.id as any)}
+                className={cn(
+                  "flex-1 px-2.5 py-2 rounded-[9px] text-[14px] font-medium whitespace-nowrap min-h-[38px] transition-all",
+                  currentView === navItem.id
+                    ? "bg-white text-[#1C1C1E] font-semibold shadow-[0_1px_4px_rgba(0,0,0,0.10)] dark:bg-[#1C1C1E] dark:text-[#F2F2F7]"
+                    : "text-[#6E6E73] hover:text-[#1C1C1E] dark:text-[#98989F] dark:hover:text-[#F2F2F7]"
+                )}
+              >
+                {navItem.label}
+              </button>
+            ))}
+          </nav>
+        )}
 
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-
-          {activeTab === "rules" && (
-            <Link href="/admin/grammar/rule/new">
-              <Button size="sm" className="gap-1.5 text-xs shadow-2xs">
-                <Plus className="h-3.5 w-3.5" />
-                <span>New Rule Workspace</span>
-              </Button>
-            </Link>
-          )}
-
-          {activeTab === "categories" && (
-            <Link href="/admin/grammar/category/new">
-              <Button size="sm" className="gap-1.5 text-xs shadow-2xs">
-                <Plus className="h-3.5 w-3.5" />
-                <span>New Category Workspace</span>
-              </Button>
-            </Link>
-          )}
-
-          {activeTab === "sections" && (
-            <Link href="/admin/grammar/section/new">
-              <Button size="sm" className="gap-1.5 text-xs shadow-2xs">
-                <Plus className="h-3.5 w-3.5" />
-                <span>New Section Workspace</span>
-              </Button>
-            </Link>
-          )}
-        </div>
-      </div>
-
-      {/* Main Tabs */}
-      <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as any)} className="w-full space-y-6">
-        <TabsList className="bg-muted/70 p-1 rounded-xl">
-          <TabsTrigger value="rules" className="text-xs font-semibold gap-1.5 rounded-lg">
-            <BookOpen className="h-3.5 w-3.5" />
-            <span>Rules & Lessons ({totalRules})</span>
-          </TabsTrigger>
-          <TabsTrigger value="categories" className="text-xs font-semibold gap-1.5 rounded-lg">
-            <Layers className="h-3.5 w-3.5" />
-            <span>Categories & Guides ({categories.length})</span>
-          </TabsTrigger>
-          <TabsTrigger value="sections" className="text-xs font-semibold gap-1.5 rounded-lg">
-            <FileText className="h-3.5 w-3.5" />
-            <span>Sections ({sections.length})</span>
-          </TabsTrigger>
-        </TabsList>
-
-        {/* TAB 1: RULES & LESSONS */}
-        <TabsContent value="rules" className="space-y-4 m-0">
-          {/* Filter Bar */}
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 rounded-xl border border-black/[0.06] bg-card p-3 dark:border-white/[0.08] shadow-2xs">
-            <form onSubmit={handleSearchSubmit} className="flex-1 flex items-center gap-2">
-              <div className="relative flex-1">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
-                  placeholder="Search rules by title, slug, or Bangla..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-8 text-xs h-8"
-                />
+        {/* ============================================================== */}
+        {/* VIEW 1: OVERVIEW */}
+        {/* ============================================================== */}
+        {currentView === "overview" && (
+          <section className="space-y-6 animate-in fade-in duration-200">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 className="text-[30px] font-bold tracking-[-0.03em] leading-[1.15]">Grammar</h2>
+                <p className="mt-1.5 text-[15px] text-[#6E6E73] dark:text-[#98989F] max-w-[56ch]">
+                  “Learn what matters” — 5 categories, 18 short practical lessons. Everything here matches the learner app exactly.
+                </p>
               </div>
-              <Button type="submit" size="sm" variant="secondary" className="text-xs h-8">
-                Search
-              </Button>
-            </form>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Category Filter */}
-              <Select value={categoryFilter} onValueChange={(v) => { setCategoryFilter(v); setPage(1); }}>
-                <SelectTrigger className="w-[140px] text-xs h-8">
-                  <SelectValue placeholder="Category" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">All Categories</SelectItem>
-                  {categories.map((c) => (
-                    <SelectItem key={c.id} value={c.id.toString()}>
-                      {c.titleEn}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              {/* Difficulty Filter */}
-              <Select value={difficultyFilter} onValueChange={(v) => { setDifficultyFilter(v); setPage(1); }}>
-                <SelectTrigger className="w-[130px] text-xs h-8">
-                  <SelectValue placeholder="Difficulty" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">All Levels</SelectItem>
-                  <SelectItem value="BEGINNER">Beginner</SelectItem>
-                  <SelectItem value="INTERMEDIATE">Intermediate</SelectItem>
-                  <SelectItem value="ADVANCED">Advanced</SelectItem>
-                </SelectContent>
-              </Select>
-
-              {/* Status Filter */}
-              <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
-                <SelectTrigger className="w-[120px] text-xs h-8">
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">All Status</SelectItem>
-                  <SelectItem value="APPROVED">Approved</SelectItem>
-                  <SelectItem value="PENDING">Pending</SelectItem>
-                  <SelectItem value="REJECTED">Rejected</SelectItem>
-                </SelectContent>
-              </Select>
+              <button
+                onClick={() => openEditor("new")}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-[18px] py-[9px] rounded-full text-[15px] font-semibold bg-[#F26419] text-white active:bg-[#D14E0E] dark:bg-[#FF7A33] dark:active:bg-[#FF9A5C] transition-all"
+              >
+                + New Lesson
+              </button>
             </div>
-          </div>
 
-          {/* Bulk Action Bar */}
-          {selectedRuleIds.length > 0 && (
-            <div className="flex items-center justify-between rounded-lg bg-primary/10 border border-primary/20 px-3 py-2 text-xs">
-              <span className="font-semibold text-primary">
-                {selectedRuleIds.length} rule(s) selected
-              </span>
-              <div className="flex items-center gap-2">
-                <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => handleBulkUpdate("APPROVED")}>
-                  Approve
-                </Button>
-                <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => handleBulkUpdate(undefined, true)}>
-                  Publish
-                </Button>
-                <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => handleBulkUpdate(undefined, false)}>
-                  Unpublish
-                </Button>
-                <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setSelectedRuleIds([])}>
-                  Clear
-                </Button>
+            {/* 4 Stats Cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="bg-white dark:bg-[#1C1C1E] rounded-[14px] p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+                <div className="text-[13px] text-[#6E6E73] dark:text-[#98989F] font-medium">Categories</div>
+                <div className="text-[30px] font-bold tracking-[-0.03em] leading-none my-1.5 tabular-nums">
+                  {categories.length || 5}
+                </div>
+                <div className="text-[13px] text-[#6E6E73] dark:text-[#98989F]">All published</div>
+              </div>
+              <div className="bg-white dark:bg-[#1C1C1E] rounded-[14px] p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+                <div className="text-[13px] text-[#6E6E73] dark:text-[#98989F] font-medium">Lessons</div>
+                <div className="text-[30px] font-bold tracking-[-0.03em] leading-none my-1.5 tabular-nums">
+                  {lessons.length || 18}
+                </div>
+                <div className="text-[13px] text-[#6E6E73] dark:text-[#98989F]">A1 – B1 · No C2</div>
+              </div>
+              <div className="bg-white dark:bg-[#1C1C1E] rounded-[14px] p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+                <div className="text-[13px] text-[#6E6E73] dark:text-[#98989F] font-medium">Quiz questions</div>
+                <div className="text-[30px] font-bold tracking-[-0.03em] leading-none my-1.5 tabular-nums">
+                  {(lessons.length || 18) * 3}
+                </div>
+                <div className="text-[13px] text-[#6E6E73] dark:text-[#98989F]">3 per lesson · 20s each</div>
+              </div>
+              <div className="bg-white dark:bg-[#1C1C1E] rounded-[14px] p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+                <div className="text-[13px] text-[#6E6E73] dark:text-[#98989F] font-medium">Sections</div>
+                <div className="text-[30px] font-bold tracking-[-0.03em] leading-none my-1.5 tabular-nums">5</div>
+                <div className="text-[13px] text-[#6E6E73] dark:text-[#98989F]">Per lesson, every time</div>
               </div>
             </div>
-          )}
 
-          {/* Rules Table */}
-          <div className="rounded-xl border border-black/[0.06] bg-card overflow-hidden dark:border-white/[0.08] shadow-2xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-black/[0.06] bg-muted/50 text-muted-foreground font-medium dark:border-white/[0.08]">
-                  <tr>
-                    <th className="p-3 w-8">
-                      <input
-                        type="checkbox"
-                        checked={selectedRuleIds.length > 0 && selectedRuleIds.length === rules.length}
-                        onChange={(e) => {
-                          if (e.target.checked) setSelectedRuleIds(rules.map((r) => r.id));
-                          else setSelectedRuleIds([]);
-                        }}
-                        className="rounded border-gray-300"
-                      />
-                    </th>
-                    <th className="p-3">Rule / Title</th>
-                    <th className="p-3">Category</th>
-                    <th className="p-3">Difficulty</th>
-                    <th className="p-3">Time</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3">Published</th>
-                    <th className="p-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/[0.04] dark:divide-white/[0.04]">
-                  {loading ? (
-                    Array.from({ length: 5 }).map((_, i) => (
-                      <tr key={i}>
-                        <td colSpan={8} className="p-3">
-                          <Skeleton className="h-5 w-full" />
-                        </td>
-                      </tr>
-                    ))
-                  ) : rules.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="p-8 text-center text-muted-foreground">
-                        No grammar rules found matching your filters.
-                      </td>
-                    </tr>
-                  ) : (
-                    rules.map((rule) => {
-                      const isSelected = selectedRuleIds.includes(rule.id);
-                      return (
-                        <tr key={rule.id} className={cn("hover:bg-muted/40 transition-colors", isSelected && "bg-primary/[0.04]")}>
-                          <td className="p-3">
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  setSelectedRuleIds((prev) => [...prev, rule.id]);
-                                } else {
-                                  setSelectedRuleIds((prev) => prev.filter((id) => id !== rule.id));
-                                }
-                              }}
-                              className="rounded border-gray-300"
-                            />
-                          </td>
-                          <td className="p-3 font-medium">
-                            <div className="space-y-0.5">
-                              <span className="font-semibold text-foreground block">{rule.titleEn}</span>
-                              <span className="text-[11px] text-muted-foreground font-bengali block">{rule.titleBn}</span>
-                              <code className="text-[10px] text-muted-foreground font-mono">{rule.slug}</code>
-                            </div>
-                          </td>
-                          <td className="p-3">
-                            <Badge variant="outline" className="text-[10px]">
-                              {rule.category?.titleEn || "Unknown"}
-                            </Badge>
-                          </td>
-                          <td className="p-3">
-                            <Badge
-                              variant="outline"
-                              className={cn(
-                                "text-[10px]",
-                                rule.difficulty === "BEGINNER" && "border-emerald-500/25 text-emerald-600 bg-emerald-500/10",
-                                rule.difficulty === "INTERMEDIATE" && "border-amber-500/25 text-amber-600 bg-amber-500/10",
-                                rule.difficulty === "ADVANCED" && "border-rose-500/25 text-rose-600 bg-rose-500/10"
-                              )}
-                            >
-                              {rule.difficulty}
-                            </Badge>
-                          </td>
-                          <td className="p-3 text-muted-foreground">
-                            {rule.estimatedMinutes}m
-                          </td>
-                          <td className="p-3">
-                            <Badge
-                              variant="outline"
-                              className={cn(
-                                "text-[10px]",
-                                rule.status === "APPROVED" && "text-emerald-600 border-emerald-500/30",
-                                rule.status === "PENDING" && "text-amber-600 border-amber-500/30",
-                                rule.status === "REJECTED" && "text-rose-600 border-rose-500/30"
-                              )}
-                            >
-                              {rule.status}
-                            </Badge>
-                          </td>
-                          <td className="p-3">
-                            {rule.isPublished ? (
-                              <span className="inline-flex items-center text-emerald-600 text-[11px] font-medium">
-                                <Check className="h-3 w-3 mr-1" /> Yes
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center text-muted-foreground text-[11px]">
-                                <X className="h-3 w-3 mr-1" /> Draft
-                              </span>
-                            )}
-                          </td>
-                          <td className="p-3 text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              <Link
-                                href={`/grammar/${(rule.category as any)?.section?.slug || "parts-of-speech"}/${rule.category?.slug}/${rule.slug}`}
-                                target="_blank"
-                                className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted"
-                                title="View public page"
-                              >
-                                <ExternalLink className="h-3.5 w-3.5" />
-                              </Link>
-                              <Link
-                                href={`/admin/grammar/rule/${rule.id}`}
-                                className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted"
-                                title="Edit in Workspace"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Link>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 w-7 p-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-                                onClick={() => {
-                                  setItemToDelete({ type: "rule", id: rule.id, title: rule.titleEn });
-                                  setDeleteConfirmOpen(true);
-                                }}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
+            {/* Categories List in Overview */}
+            <div>
+              <div className="flex items-baseline justify-between text-[13px] uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989F] mb-2 px-1">
+                <span>Categories</span>
+                <button
+                  onClick={() => setCurrentView("categories")}
+                  className="text-[14px] text-[#F26419] dark:text-[#FF7A33] font-medium normal-case tracking-normal hover:underline"
+                >
+                  See all
+                </button>
+              </div>
+
+              <div className="bg-white dark:bg-[#1C1C1E] rounded-[14px] overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+                {categories.map((c, i) => {
+                  const ls = lessonsInCat(c.id);
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => {
+                        setFilterCat(c.slug);
+                        setCurrentView("lessons");
+                      }}
+                      className={cn(
+                        "relative flex items-center gap-3 px-4 py-3 min-h-[60px] w-full text-left transition-colors hover:bg-[rgba(120,120,128,0.06)] active:bg-[rgba(120,120,128,0.12)]",
+                        i > 0 && "before:absolute before:top-0 before:left-16 before:right-0 before:h-[0.5px] before:bg-[rgba(60,60,67,0.12)] dark:before:bg-[rgba(235,235,245,0.14)]"
+                      )}
+                    >
+                      <span
+                        className="size-9 rounded-[9px] flex items-center justify-center text-white shrink-0 shadow-xs"
+                        style={{ backgroundColor: c.color }}
+                      >
+                        <CatIcon id={c.slug} />
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <b className="block text-[15.5px] font-semibold leading-[1.3] truncate">{c.name}</b>
+                        <span className="block font-['Hind_Siliguri'] text-[13.5px] text-[#6E6E73] dark:text-[#98989F] truncate">
+                          {c.nameBn} · {ls.map((l) => l.title).join(" · ")}
+                        </span>
+                      </span>
+                      <span className="text-[14px] text-[#6E6E73] dark:text-[#98989F] whitespace-nowrap tabular-nums font-normal mr-1">
+                        {ls.length} lessons
+                      </span>
+                      <span className="shrink-0">{CHEV_ICON}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Lessons in Order */}
+            <div>
+              <div className="flex items-baseline justify-between text-[13px] uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989F] mb-2 px-1">
+                <span>Lessons in order</span>
+                <button
+                  onClick={() => setCurrentView("lessons")}
+                  className="text-[14px] text-[#F26419] dark:text-[#FF7A33] font-medium normal-case tracking-normal hover:underline"
+                >
+                  Manage lessons
+                </button>
+              </div>
+
+              <div className="bg-white dark:bg-[#1C1C1E] rounded-[14px] overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+                {lessons.slice(0, 6).map((l, idx) => (
+                  <button
+                    key={l.id}
+                    onClick={() => openEditor(l.id)}
+                    className={cn(
+                      "relative flex items-center gap-3 px-4 py-3 min-h-[60px] w-full text-left transition-colors hover:bg-[rgba(120,120,128,0.06)] active:bg-[rgba(120,120,128,0.12)]",
+                      idx > 0 && "before:absolute before:top-0 before:left-16 before:right-0 before:h-[0.5px] before:bg-[rgba(60,60,67,0.12)] dark:before:bg-[rgba(235,235,245,0.14)]"
+                    )}
+                  >
+                    <span className="size-[30px] rounded-full bg-[rgba(120,120,128,0.12)] dark:bg-[rgba(120,120,128,0.24)] flex items-center justify-center text-[13px] font-semibold text-[#6E6E73] dark:text-[#98989F] shrink-0 tabular-nums">
+                      {idx + 1}
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <b className="block text-[15.5px] font-semibold leading-[1.3] truncate">{l.title}</b>
+                      <span className="block font-['Hind_Siliguri'] text-[13.5px] text-[#6E6E73] dark:text-[#98989F] truncate">
+                        {l.titleBn} · {l.mins} min
+                      </span>
+                    </span>
+                    <span className="inline-flex items-center px-[9px] py-[2px] rounded-full text-[12.5px] font-semibold bg-[rgba(120,120,128,0.12)] text-[#6E6E73] dark:bg-[rgba(120,120,128,0.24)] dark:text-[#98989F] mr-1">
+                      {l.level}
+                    </span>
+                    <span className="shrink-0">{CHEV_ICON}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <p className="text-[13.5px] text-[#6E6E73] dark:text-[#98989F] leading-[1.55] text-center pt-2">
+              All changes made in this admin panel save directly to your live database.
+            </p>
+          </section>
+        )}
+
+        {/* ============================================================== */}
+        {/* VIEW 2: CATEGORIES */}
+        {/* ============================================================== */}
+        {currentView === "categories" && (
+          <section className="space-y-6 animate-in fade-in duration-200">
+            <div className="pagehead">
+              <h2 className="text-[30px] font-bold tracking-[-0.03em] leading-[1.15]">Categories</h2>
+              <p className="mt-1 text-[15px] font-['Hind_Siliguri'] text-[#6E6E73] dark:text-[#98989F]">
+                ৫টি মূল ক্যাটাগরি — প্রতিটিতে তার লেসনগুলো।
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {categories.map((c) => {
+                const ls = lessonsInCat(c.id);
+                const totalMins = ls.reduce((acc, curr) => acc + (curr.mins || 0), 0);
+
+                return (
+                  <button
+                    key={c.id}
+                    onClick={() => {
+                      setFilterCat(c.slug);
+                      setCurrentView("lessons");
+                    }}
+                    className="bg-white dark:bg-[#1C1C1E] rounded-[14px] p-4.5 text-left w-full shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-md transition-all active:scale-[0.99] border border-transparent hover:border-[#F26419]/30"
+                  >
+                    <div className="flex items-start gap-3">
+                      <span
+                        className="size-[42px] rounded-[11px] flex items-center justify-center text-white shrink-0 shadow-xs"
+                        style={{ backgroundColor: c.color }}
+                      >
+                        <CatIcon id={c.slug} />
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-[17px] font-bold tracking-[-0.01em] leading-[1.25] text-foreground truncate">
+                          {c.name}
+                        </h3>
+                        <span className="font-['Hind_Siliguri'] text-[13.5px] text-[#6E6E73] dark:text-[#98989F] block truncate">
+                          {c.nameBn}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="mt-2 text-[14px] text-[#6E6E73] dark:text-[#98989F] leading-[1.55] line-clamp-2">
+                      {c.desc}
+                    </p>
+
+                    <div className="flex items-center gap-2 flex-wrap mt-3.5 pt-1">
+                      <span className="inline-flex items-center px-[9px] py-[2px] rounded-full text-[12.5px] font-semibold bg-[rgba(242,100,25,0.10)] text-[#F26419] dark:bg-[rgba(255,122,51,0.16)] dark:text-[#FF7A33]">
+                        {ls.length} lessons
+                      </span>
+                      <span className="inline-flex items-center px-[9px] py-[2px] rounded-full text-[12.5px] font-semibold bg-[#E6F4EA] text-[#248A3D] dark:bg-[#10381F] dark:text-[#248A3D]">
+                        Published
+                      </span>
+                      <span className="text-[13px] text-[#6E6E73] dark:text-[#98989F] ml-auto tabular-nums">
+                        {totalMins} min total
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* ============================================================== */}
+        {/* VIEW 3: LESSONS */}
+        {/* ============================================================== */}
+        {currentView === "lessons" && (
+          <section className="space-y-4 animate-in fade-in duration-200">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 className="text-[30px] font-bold tracking-[-0.03em] leading-[1.15]">Lessons</h2>
+                <p className="mt-1 text-[15px] text-[#6E6E73] dark:text-[#98989F]">
+                  18 lessons in learning order. Filter by category, then Edit or Preview any lesson.
+                </p>
+              </div>
+              <button
+                onClick={() => openEditor("new")}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-[18px] py-[9px] rounded-full text-[15px] font-semibold bg-[#F26419] text-white active:bg-[#D14E0E] dark:bg-[#FF7A33] dark:active:bg-[#FF9A5C] transition-all"
+              >
+                + New Lesson
+              </button>
+            </div>
+
+            {/* Search Bar */}
+            <div className="flex items-center gap-2 bg-white dark:bg-[#1C1C1E] rounded-[12px] px-3.5 h-[44px] shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+              {SEARCH_ICON}
+              <input
+                type="search"
+                value={searchQ}
+                onChange={(e) => setSearchQ(e.target.value)}
+                placeholder="Search lessons…"
+                className="w-full bg-transparent border-0 outline-none text-[15px] placeholder:text-[#AEAEB2] dark:placeholder:text-[#636366]"
+              />
+              {searchQ && (
+                <button onClick={() => setSearchQ("")} className="text-xs text-[#AEAEB2] hover:text-foreground">
+                  ✕
+                </button>
+              )}
+            </div>
+
+            {/* Category Segmented Filter Pills */}
+            <div className="flex bg-[rgba(120,120,128,0.14)] dark:bg-[rgba(120,120,128,0.24)] rounded-[11px] p-[3px] gap-[2px] overflow-x-auto scrollbar-none">
+              <button
+                onClick={() => setFilterCat("all")}
+                className={cn(
+                  "px-3 py-1.5 rounded-[8px] text-[13.5px] font-medium whitespace-nowrap min-h-[34px] transition-all",
+                  filterCat === "all"
+                    ? "bg-white text-[#1C1C1E] font-semibold shadow-[0_1px_4px_rgba(0,0,0,0.08)] dark:bg-[#1C1C1E] dark:text-[#F2F2F7]"
+                    : "text-[#6E6E73] dark:text-[#98989F]"
+                )}
+              >
+                All · {lessons.length}
+              </button>
+              {categories.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setFilterCat(c.slug)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-[8px] text-[13.5px] font-medium whitespace-nowrap min-h-[34px] transition-all",
+                    filterCat === c.slug
+                      ? "bg-white text-[#1C1C1E] font-semibold shadow-[0_1px_4px_rgba(0,0,0,0.08)] dark:bg-[#1C1C1E] dark:text-[#F2F2F7]"
+                      : "text-[#6E6E73] dark:text-[#98989F]"
                   )}
-                </tbody>
-              </table>
+                >
+                  {c.name} · {lessonsInCat(c.id).length}
+                </button>
+              ))}
             </div>
 
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="border-t border-black/[0.06] p-3 dark:border-white/[0.08]">
-                <PaginationNav
-                  page={page}
-                  totalPages={totalPages}
-                  onPageChange={(p) => setPage(p)}
-                />
+            {/* Lessons Group List */}
+            {filteredLessons.length > 0 ? (
+              <div className="bg-white dark:bg-[#1C1C1E] rounded-[14px] overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+                {filteredLessons.map((l, idx) => (
+                  <div
+                    key={l.id}
+                    className={cn(
+                      "relative flex items-center gap-3 px-4 py-3 min-h-[60px] w-full text-left transition-colors hover:bg-[rgba(120,120,128,0.04)]",
+                      idx > 0 && "before:absolute before:top-0 before:left-16 before:right-0 before:h-[0.5px] before:bg-[rgba(60,60,67,0.12)] dark:before:bg-[rgba(235,235,245,0.14)]"
+                    )}
+                  >
+                    <span className="size-[30px] rounded-full bg-[rgba(120,120,128,0.12)] dark:bg-[rgba(120,120,128,0.24)] flex items-center justify-center text-[13px] font-semibold text-[#6E6E73] dark:text-[#98989F] shrink-0 tabular-nums">
+                      {idx + 1}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <b className="block text-[15.5px] font-semibold leading-[1.3] truncate">{l.title}</b>
+                      <span className="block font-['Hind_Siliguri'] text-[13.5px] text-[#6E6E73] dark:text-[#98989F] truncate">
+                        {l.titleBn} · {catById(l.categoryId).name} · {l.level} · {l.mins} min · {l.isPublished ? "Published" : "Draft"}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        onClick={() => openPreview(l.id)}
+                        className="min-h-[36px] px-2.5 py-1.5 rounded-[8px] text-[13.5px] font-medium text-[#6E6E73] hover:text-foreground hover:bg-[rgba(120,120,128,0.12)] transition-colors"
+                      >
+                        Preview
+                      </button>
+                      <button
+                        onClick={() => openEditor(l.id)}
+                        className="min-h-[36px] px-2.5 py-1.5 rounded-[8px] text-[13.5px] font-medium text-[#F26419] dark:text-[#FF7A33] hover:bg-[rgba(242,100,25,0.10)] transition-colors"
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-9 text-center text-[#6E6E73] dark:text-[#98989F] text-[14.5px] bg-white dark:bg-[#1C1C1E] rounded-[14px]">
+                No lessons match your search.
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ============================================================== */}
+        {/* VIEW 4: QUIZZES */}
+        {/* ============================================================== */}
+        {currentView === "quizzes" && (
+          <section className="space-y-4 animate-in fade-in duration-200">
+            <div className="pagehead">
+              <h2 className="text-[30px] font-bold tracking-[-0.03em] leading-[1.15]">Quizzes</h2>
+              <p className="mt-1 text-[15px] text-[#6E6E73] dark:text-[#98989F]">
+                Every lesson has one 3-question quiz. Passing is 2 of 3. Tap a lesson to edit its questions.
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-[#1C1C1E] rounded-[14px] overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+              {lessons.map((l, idx) => (
+                <button
+                  key={l.id}
+                  onClick={() => openEditor(l.id, "quiz")}
+                  className={cn(
+                    "relative flex items-center gap-3 px-4 py-3 min-h-[60px] w-full text-left transition-colors hover:bg-[rgba(120,120,128,0.06)] active:bg-[rgba(120,120,128,0.12)]",
+                    idx > 0 && "before:absolute before:top-0 before:left-16 before:right-0 before:h-[0.5px] before:bg-[rgba(60,60,67,0.12)] dark:before:bg-[rgba(235,235,245,0.14)]"
+                  )}
+                >
+                  <span className="size-[30px] rounded-full bg-[rgba(120,120,128,0.12)] dark:bg-[rgba(120,120,128,0.24)] flex items-center justify-center text-[13px] font-semibold text-[#6E6E73] dark:text-[#98989F] shrink-0 tabular-nums">
+                    {idx + 1}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <b className="block text-[15.5px] font-semibold leading-[1.3] truncate">{l.title} — Quiz</b>
+                    <span className="block text-[13.5px] text-[#6E6E73] dark:text-[#98989F] truncate">
+                      3 questions · 20s each · Pass 2 of 3
+                    </span>
+                  </div>
+                  <span className="inline-flex items-center px-[9px] py-[2px] rounded-full text-[12.5px] font-semibold bg-[rgba(120,120,128,0.12)] text-[#6E6E73] dark:bg-[rgba(120,120,128,0.24)] dark:text-[#98989F] mr-1">
+                    {l.level}
+                  </span>
+                  <span className="shrink-0">{CHEV_ICON}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ============================================================== */}
+        {/* VIEW 5: SETTINGS */}
+        {/* ============================================================== */}
+        {currentView === "settings" && (
+          <section className="space-y-4 animate-in fade-in duration-200">
+            <div className="pagehead">
+              <h2 className="text-[30px] font-bold tracking-[-0.03em] leading-[1.15]">Settings</h2>
+              <p className="mt-1 text-[15px] text-[#6E6E73] dark:text-[#98989F]">
+                Grammar section rules, taken from the brief.
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-[#1C1C1E] rounded-[14px] p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] space-y-4 divide-y divide-[rgba(60,60,67,0.12)] dark:divide-[rgba(235,235,245,0.14)]">
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <div>
+                  <b className="text-[15px] font-semibold block">Levels A1 – C1 only</b>
+                  <span className="text-[13.5px] text-[#6E6E73] dark:text-[#98989F]">No C2 content in Zero English</span>
+                </div>
+                <span className="inline-flex items-center px-[9px] py-[2px] rounded-full text-[12.5px] font-semibold bg-[#E6F4EA] text-[#248A3D] dark:bg-[#10381F] dark:text-[#248A3D]">
+                  On
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-4">
+                <div>
+                  <b className="text-[15px] font-semibold block">Quiz timer</b>
+                  <span className="text-[13.5px] text-[#6E6E73] dark:text-[#98989F]">20 seconds per question</span>
+                </div>
+                <span className="text-[14px] text-[#6E6E73] dark:text-[#98989F] tabular-nums font-semibold">20s</span>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-4">
+                <div>
+                  <b className="text-[15px] font-semibold block">Pass mark</b>
+                  <span className="text-[13.5px] text-[#6E6E73] dark:text-[#98989F]">Lesson quiz — 2 of 3 to complete a lesson</span>
+                </div>
+                <span className="text-[14px] text-[#6E6E73] dark:text-[#98989F] tabular-nums font-semibold">2 / 3</span>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-4">
+                <div>
+                  <b className="text-[15px] font-semibold block">Lesson structure</b>
+                  <span className="text-[13.5px] text-[#6E6E73] dark:text-[#98989F]">When to Use · Patterns · Speaking · Mistakes · Practice</span>
+                </div>
+                <span className="text-[14px] text-[#6E6E73] dark:text-[#98989F] tabular-nums font-semibold">5 sections</span>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-4">
+                <div>
+                  <b className="text-[15px] font-semibold block">Language</b>
+                  <span className="text-[13.5px] text-[#6E6E73] dark:text-[#98989F]">Bangla-first explanations, English examples</span>
+                </div>
+                <span className="text-[14px] text-[#6E6E73] dark:text-[#98989F] tabular-nums font-semibold">BN + EN</span>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ============================================================== */}
+        {/* VIEW 6: EDITOR (MATCHING PROTOTYPE EXACT FORM STRUCTURE) */}
+        {/* ============================================================== */}
+        {currentView === "editor" && (
+          <section className="space-y-4 animate-in fade-in duration-200">
+            <button
+              onClick={() => setCurrentView("lessons")}
+              className="inline-flex items-center gap-1 text-[15px] font-medium text-[#F26419] dark:text-[#FF7A33] hover:underline"
+            >
+              ‹ Lessons
+            </button>
+
+            <div className="pagehead">
+              <h2 className="text-[30px] font-bold tracking-[-0.03em] leading-[1.15]">
+                {editingId === "new" ? "New Lesson" : `Edit — ${fTitle}`}
+              </h2>
+              <p className="mt-1 text-[15px] text-[#6E6E73] dark:text-[#98989F]">
+                Changes save directly to your live database.
+              </p>
+            </div>
+
+            {/* Lesson details formcard */}
+            <div className="bg-white dark:bg-[#1C1C1E] rounded-[14px] p-[22px] shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+              <h3 className="text-[17px] font-semibold mb-1">Lesson details</h3>
+              <p className="text-[14px] text-[#6E6E73] dark:text-[#98989F] mb-4.5">Title, level and where it sits in the course.</p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#6E6E73] dark:text-[#98989F] mb-1.5">
+                    Title (English)
+                  </label>
+                  <input
+                    type="text"
+                    value={fTitle}
+                    onChange={(e) => setFTitle(e.target.value)}
+                    placeholder="e.g. Present Simple"
+                    className="w-full border-0 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[10px] px-3 py-2.5 outline-none text-[15px] min-h-[44px] focus:ring-2 focus:ring-[#F26419]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#6E6E73] dark:text-[#98989F] mb-1.5">
+                    Subtitle (Bangla)
+                  </label>
+                  <input
+                    type="text"
+                    value={fBn}
+                    onChange={(e) => setFBn(e.target.value)}
+                    placeholder="e.g. বর্তমান সাধারণ কাল"
+                    className="w-full border-0 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[10px] px-3 py-2.5 outline-none text-[15px] min-h-[44px] font-['Hind_Siliguri'] focus:ring-2 focus:ring-[#F26419]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#6E6E73] dark:text-[#98989F] mb-1.5">
+                    Category
+                  </label>
+                  <select
+                    value={fCatId}
+                    onChange={(e) => setFCatId(Number(e.target.value))}
+                    className="w-full border-0 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[10px] px-3 py-2.5 outline-none text-[15px] min-h-[44px] focus:ring-2 focus:ring-[#F26419]"
+                  >
+                    {categories.map((c) => (
+                      <SelectItemOrOption key={c.id} value={c.id}>
+                        {c.name} ({c.nameBn})
+                      </SelectItemOrOption>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#6E6E73] dark:text-[#98989F] mb-1.5">
+                    Level
+                  </label>
+                  <select
+                    value={fLevel}
+                    onChange={(e) => setFLevel(e.target.value)}
+                    className="w-full border-0 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[10px] px-3 py-2.5 outline-none text-[15px] min-h-[44px] focus:ring-2 focus:ring-[#F26419]"
+                  >
+                    <option>A1</option>
+                    <option>A2</option>
+                    <option>B1</option>
+                    <option>B2</option>
+                    <option>C1</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#6E6E73] dark:text-[#98989F] mb-1.5">
+                    Duration (minutes)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="30"
+                    value={fMins}
+                    onChange={(e) => setFMins(Number(e.target.value) || 4)}
+                    className="w-full border-0 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[10px] px-3 py-2.5 outline-none text-[15px] min-h-[44px] focus:ring-2 focus:ring-[#F26419]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#6E6E73] dark:text-[#98989F] mb-1.5">
+                    Status
+                  </label>
+                  <select
+                    value={fStatus}
+                    onChange={(e) => setFStatus(e.target.value)}
+                    className="w-full border-0 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[10px] px-3 py-2.5 outline-none text-[15px] min-h-[44px] focus:ring-2 focus:ring-[#F26419]"
+                  >
+                    <option>Published</option>
+                    <option>Draft</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Lesson content formcard with sub-tabs */}
+            <div className="bg-white dark:bg-[#1C1C1E] rounded-[14px] p-[22px] shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+              <h3 className="text-[17px] font-semibold mb-1">Lesson content</h3>
+              <p className="text-[14px] text-[#6E6E73] dark:text-[#98989F] mb-4">
+                The same 5 sections learners see. One item per line.
+              </p>
+
+              {/* Sub-tabs */}
+              <div className="flex gap-[2px] bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[11px] p-[3px] mb-4.5 overflow-x-auto scrollbar-none">
+                {[
+                  { id: "when", label: "When to Use" },
+                  { id: "patterns", label: "Patterns" },
+                  { id: "speaking", label: "Speaking" },
+                  { id: "mistakes", label: "Mistakes" },
+                  { id: "quiz", label: `Quiz (${fQuiz.length} Qs)` },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setEditorTab(t.id as any)}
+                    className={cn(
+                      "flex-1 px-2.5 py-[7px] rounded-[8px] text-[13.5px] font-medium whitespace-nowrap min-h-[36px] transition-all",
+                      editorTab === t.id
+                        ? "bg-white text-[#1C1C1E] font-semibold shadow-[0_1px_4px_rgba(0,0,0,0.08)] dark:bg-[#1C1C1E] dark:text-[#F2F2F7]"
+                        : "text-[#6E6E73] dark:text-[#98989F]"
+                    )}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Pane: When to Use */}
+              {editorTab === "when" && (
+                <div className="space-y-1.5">
+                  <label className="block text-[13px] font-semibold text-[#6E6E73] dark:text-[#98989F]">
+                    When to Use — situations (format: Topic — Bengali meaning — Example)
+                  </label>
+                  <textarea
+                    rows={6}
+                    value={fWhen}
+                    onChange={(e) => setFWhen(e.target.value)}
+                    placeholder="Habits & routines — প্রতিদিনের অভ্যাস ও রুটিন — I wake up at 6 every day."
+                    className="w-full border-0 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[10px] p-3 outline-none text-[15px] min-h-[120px] leading-[1.65] font-sans focus:ring-2 focus:ring-[#F26419]"
+                  />
+                </div>
+              )}
+
+              {/* Pane: Patterns */}
+              {editorTab === "patterns" && (
+                <div className="space-y-1.5">
+                  <label className="block text-[13px] font-semibold text-[#6E6E73] dark:text-[#98989F]">
+                    Sentence Patterns — Positive / Negative / Question (format: Label: Formula — Example — Bengali)
+                  </label>
+                  <textarea
+                    rows={6}
+                    value={fPatterns}
+                    onChange={(e) => setFPatterns(e.target.value)}
+                    placeholder="Positive: Subject + verb (+ s/es for he, she, it) — She works in Dhaka. — সে ঢাকায় কাজ করে।"
+                    className="w-full border-0 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[10px] p-3 outline-none text-[15px] min-h-[120px] leading-[1.65] font-sans focus:ring-2 focus:ring-[#F26419]"
+                  />
+                </div>
+              )}
+
+              {/* Pane: Speaking */}
+              {editorTab === "speaking" && (
+                <div className="space-y-1.5">
+                  <label className="block text-[13px] font-semibold text-[#6E6E73] dark:text-[#98989F]">
+                    Speaking Patterns — sentence frames (format: Frame with ___ — Example — Meaning)
+                  </label>
+                  <textarea
+                    rows={6}
+                    value={fSpeaking}
+                    onChange={(e) => setFSpeaking(e.target.value)}
+                    placeholder="I usually ___ . — I usually drink tea in the morning. — আমি সাধারণত … করি।"
+                    className="w-full border-0 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[10px] p-3 outline-none text-[15px] min-h-[120px] leading-[1.65] font-sans focus:ring-2 focus:ring-[#F26419]"
+                  />
+                </div>
+              )}
+
+              {/* Pane: Mistakes */}
+              {editorTab === "mistakes" && (
+                <div className="space-y-1.5">
+                  <label className="block text-[13px] font-semibold text-[#6E6E73] dark:text-[#98989F]">
+                    Common Mistakes — wrong → right (format: Wrong → Right (Bangla note))
+                  </label>
+                  <textarea
+                    rows={6}
+                    value={fMistakes}
+                    onChange={(e) => setFMistakes(e.target.value)}
+                    placeholder="She go to school. → She goes to school. (He/She/It-এর পর verb-এর সাথে s/es বসে)"
+                    className="w-full border-0 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[10px] p-3 outline-none text-[15px] min-h-[120px] leading-[1.65] font-sans focus:ring-2 focus:ring-[#F26419]"
+                  />
+                </div>
+              )}
+
+              {/* Pane: Quiz (3 Qs) */}
+              {editorTab === "quiz" && (
+                <div className="space-y-3.5">
+                  {fQuiz.map((q, qi) => (
+                    <div
+                      key={qi}
+                      className="border border-[rgba(60,60,67,0.12)] dark:border-[rgba(235,235,245,0.14)] rounded-[12px] p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <b className="text-[14px] font-semibold">Question {qi + 1} of {fQuiz.length}</b>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-semibold bg-[rgba(120,120,128,0.12)] text-[#6E6E73] dark:bg-[rgba(120,120,128,0.24)] dark:text-[#98989F]">
+                          Correct: {LETTERS[q.a]}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input
+                          type="text"
+                          value={q.s}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setFQuiz((prev) => prev.map((item, i) => (i === qi ? { ...item, s: val } : item)));
+                          }}
+                          placeholder="Situation (e.g. At the office)"
+                          className="border-0 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[8px] px-3 py-2 text-[14px] outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={q.q}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setFQuiz((prev) => prev.map((item, i) => (i === qi ? { ...item, q: val } : item)));
+                          }}
+                          placeholder="Question text with ___"
+                          className="sm:col-span-2 border-0 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[8px] px-3 py-2 text-[14px] outline-none"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        {[0, 1, 2, 3].map((oi) => (
+                          <div key={oi} className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFQuiz((prev) => prev.map((item, i) => (i === qi ? { ...item, a: oi } : item)));
+                              }}
+                              className={cn(
+                                "size-7 rounded-[7px] flex items-center justify-center font-bold text-xs shrink-0 transition-colors",
+                                q.a === oi
+                                  ? "bg-[#248A3D] text-white"
+                                  : "bg-[rgba(120,120,128,0.14)] text-[#6E6E73] hover:bg-[rgba(120,120,128,0.24)]"
+                              )}
+                              title="Click to mark as correct answer"
+                            >
+                              {LETTERS[oi]}
+                            </button>
+                            <input
+                              type="text"
+                              value={q.opts[oi] || ""}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setFQuiz((prev) =>
+                                  prev.map((item, i) => {
+                                    if (i !== qi) return item;
+                                    const nextOpts = [...item.opts];
+                                    nextOpts[oi] = val;
+                                    return { ...item, opts: nextOpts };
+                                  })
+                                );
+                              }}
+                              placeholder={`Option ${LETTERS[oi]}`}
+                              className="w-full border-0 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[8px] px-3 py-1.5 text-[14px] outline-none"
+                            />
+                          </div>
+                        ))}
+                      </div>
+
+                      <div>
+                        <input
+                          type="text"
+                          value={q.why}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setFQuiz((prev) => prev.map((item, i) => (i === qi ? { ...item, why: val } : item)));
+                          }}
+                          placeholder="Explanation / why this answer is correct..."
+                          className="w-full border-0 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[8px] px-3 py-1.5 text-[13px] text-[#6E6E73] dark:text-[#98989F] outline-none"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Editor Bottom Actions */}
+            <div className="flex items-center gap-2.5 pt-2 flex-wrap">
+              <button
+                onClick={handleSaveLesson}
+                disabled={saving}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-[18px] py-[9px] rounded-full text-[15px] font-semibold bg-[#F26419] text-white active:bg-[#D14E0E] dark:bg-[#FF7A33] dark:active:bg-[#FF9A5C] transition-all disabled:opacity-50"
+              >
+                {saving ? "Saving..." : "Save changes"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof editingId === "number") {
+                    openPreview(editingId);
+                  } else {
+                    toast.info("Save the new lesson first to preview it as a learner.");
+                  }
+                }}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-[18px] py-[9px] rounded-full text-[15px] font-semibold bg-white dark:bg-[#1C1C1E] text-foreground shadow-[inset_0_0_0_1px_rgba(60,60,67,0.12)] dark:shadow-[inset_0_0_0_1px_rgba(235,235,245,0.14)] active:scale-[0.98] transition-all"
+              >
+                Preview as learner
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentView("lessons")}
+                className="inline-flex items-center justify-center min-h-[42px] px-2.5 py-[9px] text-[15px] font-medium text-[#F26419] dark:text-[#FF7A33] hover:underline"
+              >
+                Cancel
+              </button>
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* ============================================================== */}
+      {/* SLIDE-UP LEARNER PREVIEW SHEET */}
+      {/* ============================================================== */}
+      {previewLesson && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setPreviewLesson(null)}
+          className="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-end justify-center z-50 animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#F2F2F7] dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-[#F2F2F7] w-full max-w-[540px] max-h-[88dvh] overflow-y-auto rounded-t-[20px] p-5 pb-8 shadow-2xl animate-in slide-in-from-bottom duration-200 space-y-4"
+          >
+            <div className="flex items-center justify-between pb-1 border-b border-[rgba(60,60,67,0.12)] dark:border-[rgba(235,235,245,0.14)]">
+              <span className="text-[13px] text-[#6E6E73] dark:text-[#98989F] font-medium">
+                {previewLesson.level} · {catById(previewLesson.categoryId).name} · {previewLesson.mins} min · Learner preview
+              </span>
+              <button
+                onClick={() => setPreviewLesson(null)}
+                className="size-8 rounded-full bg-[rgba(120,120,128,0.14)] flex items-center justify-center text-[15px] font-bold text-[#6E6E73] hover:text-foreground"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div>
+              <h2 className="text-[24px] font-bold tracking-[-0.02em] leading-tight">
+                {previewLesson.title}
+              </h2>
+              <p className="font-['Hind_Siliguri'] text-[15.5px] text-[#6E6E73] dark:text-[#98989F] mt-0.5">
+                {previewLesson.titleBn}
+              </p>
+            </div>
+
+            {/* When to use */}
+            {Array.isArray(previewLesson.whenUse) && previewLesson.whenUse.length > 0 && (
+              <div>
+                <div className="text-[12.5px] uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989F] mb-1.5 font-semibold">
+                  When to Use
+                </div>
+                <div className="bg-white dark:bg-[#2C2C2E] rounded-[14px] p-3.5 space-y-2.5 divide-y divide-[rgba(60,60,67,0.08)] dark:divide-[rgba(235,235,245,0.10)]">
+                  {previewLesson.whenUse.map((u: any, i: number) => (
+                    <div key={i} className={cn("text-[14.5px]", i > 0 && "pt-2")}>
+                      <b className="block font-semibold">{u.t}</b>
+                      <span className="block font-['Hind_Siliguri'] text-[13px] text-[#6E6E73] dark:text-[#98989F]">{u.b}</span>
+                      <span className="block text-[13.5px] text-[#F26419] dark:text-[#FF7A33]">“{u.e}”</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Sentence Patterns */}
+            {Array.isArray(previewLesson.patterns) && previewLesson.patterns.length > 0 && (
+              <div>
+                <div className="text-[12.5px] uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989F] mb-1.5 font-semibold">
+                  Sentence Patterns
+                </div>
+                <div className="bg-white dark:bg-[#2C2C2E] rounded-[14px] p-3.5 space-y-2.5 divide-y divide-[rgba(60,60,67,0.08)] dark:divide-[rgba(235,235,245,0.10)]">
+                  {previewLesson.patterns.map((p: any, i: number) => (
+                    <div key={i} className={cn("text-[14.5px]", i > 0 && "pt-2")}>
+                      <span className="block text-[11px] uppercase tracking-wider font-bold text-[#6E6E73] dark:text-[#98989F]">{p.label}</span>
+                      <b className="block font-semibold">{p.f}</b>
+                      <span className="block text-[13.5px]">“{p.e}”</span>
+                      <span className="block font-['Hind_Siliguri'] text-[13px] text-[#6E6E73] dark:text-[#98989F]">{p.b}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Speaking Patterns */}
+            {Array.isArray(previewLesson.speaking) && previewLesson.speaking.length > 0 && (
+              <div>
+                <div className="text-[12.5px] uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989F] mb-1.5 font-semibold">
+                  Speaking Patterns
+                </div>
+                <div className="bg-white dark:bg-[#2C2C2E] rounded-[14px] p-3.5 space-y-2.5 divide-y divide-[rgba(60,60,67,0.08)] dark:divide-[rgba(235,235,245,0.10)]">
+                  {previewLesson.speaking.map((s: any, i: number) => (
+                    <div key={i} className={cn("text-[14.5px]", i > 0 && "pt-2")}>
+                      <b className="block font-semibold text-[#F26419] dark:text-[#FF7A33]">{s.f}</b>
+                      <span className="block text-[13.5px]">“{s.e}”</span>
+                      <span className="block font-['Hind_Siliguri'] text-[13px] text-[#6E6E73] dark:text-[#98989F]">{s.m}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Common Mistakes */}
+            {Array.isArray(previewLesson.mistakes) && previewLesson.mistakes.length > 0 && (
+              <div>
+                <div className="text-[12.5px] uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989F] mb-1.5 font-semibold">
+                  Common Mistakes
+                </div>
+                <div className="bg-white dark:bg-[#2C2C2E] rounded-[14px] p-3.5 space-y-2.5 divide-y divide-[rgba(60,60,67,0.08)] dark:divide-[rgba(235,235,245,0.10)]">
+                  {previewLesson.mistakes.map((m: any, i: number) => (
+                    <div key={i} className={cn("text-[14px] space-y-0.5", i > 0 && "pt-2")}>
+                      <div className="text-[#AEAEB2] dark:text-[#636366]">✕ <s>{m.w}</s></div>
+                      <div className="font-semibold text-[#248A3D]">✓ {m.r}</div>
+                      {m.n && <div className="font-['Hind_Siliguri'] text-[12.5px] text-[#6E6E73] dark:text-[#98989F]">{m.n}</div>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Lesson Quiz */}
+            {Array.isArray(previewLesson.quiz) && previewLesson.quiz.length > 0 && (
+              <div>
+                <div className="text-[12.5px] uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#98989F] mb-1.5 font-semibold">
+                  Lesson Quiz · {previewLesson.quiz.length} questions
+                </div>
+                <div className="bg-white dark:bg-[#2C2C2E] rounded-[14px] p-3.5 space-y-3 divide-y divide-[rgba(60,60,67,0.08)] dark:divide-[rgba(235,235,245,0.10)]">
+                  {previewLesson.quiz.map((q: any, i: number) => (
+                    <div key={i} className={cn("text-[14px]", i > 0 && "pt-2.5")}>
+                      <b className="block">Q{i + 1}. {q.q}</b>
+                      <span className="block text-[13px] text-[#248A3D] font-medium mt-0.5">
+                        Answer: {q.o?.[q.a] || q.opts?.[q.a] || "Option A"}
+                      </span>
+                      {q.why && <span className="block text-[12px] text-[#6E6E73] dark:text-[#98989F]">{q.why}</span>}
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>
-        </TabsContent>
-
-        {/* TAB 2: CATEGORIES & GUIDES */}
-        <TabsContent value="categories" className="space-y-4 m-0">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {categories.map((cat) => (
-              <div
-                key={cat.id}
-                className="rounded-xl border border-black/[0.06] bg-card p-4 space-y-3 dark:border-white/[0.08] shadow-2xs hover:shadow-xs transition-shadow"
-              >
-                <div className="flex items-center justify-between">
-                  <Badge variant="outline" className="text-[10px]">
-                    {cat.section?.titleEn || "Parts of Speech"}
-                  </Badge>
-                  <div className="flex items-center gap-1">
-                    <Link
-                      href={`/admin/grammar/category/${cat.id}`}
-                      className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted"
-                      title="Edit in Workspace"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Link>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0 text-rose-600 hover:bg-rose-50"
-                      onClick={() => {
-                        setItemToDelete({ type: "category", id: cat.id, title: cat.titleEn });
-                        setDeleteConfirmOpen(true);
-                      }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-foreground text-sm flex items-center justify-between">
-                    <span>{cat.titleEn}</span>
-                    <span className="text-xs text-muted-foreground font-normal">
-                      {cat._count?.rules ?? 0} rules
-                    </span>
-                  </h3>
-                  <p className="text-xs text-muted-foreground font-bengali">{cat.titleBn}</p>
-                </div>
-
-                <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                  {cat.descriptionEn}
-                </p>
-
-                {cat.headlineEn && (
-                  <div className="rounded-lg bg-muted/60 p-2 text-[11px] space-y-1">
-                    <span className="font-semibold text-primary block">Educational Guide Hook:</span>
-                    <p className="text-muted-foreground line-clamp-1 italic">&quot;{cat.headlineEn}&quot;</p>
-                  </div>
-                )}
-
-                <div className="pt-1 flex items-center justify-between text-[11px] text-muted-foreground border-t border-black/[0.04] dark:border-white/[0.04]">
-                  <span>Slug: <code className="font-mono">{cat.slug}</code></span>
-                  <Link
-                    href={`/grammar/${cat.section?.slug || "parts-of-speech"}/${cat.slug}`}
-                    target="_blank"
-                    className="inline-flex items-center gap-1 text-primary hover:underline"
-                  >
-                    <span>View Page</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        </TabsContent>
-
-        {/* TAB 3: SECTIONS */}
-        <TabsContent value="sections" className="space-y-4 m-0">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {sections.map((sec) => (
-              <div
-                key={sec.id}
-                className="rounded-xl border border-black/[0.06] bg-card p-5 space-y-3 dark:border-white/[0.08] shadow-2xs"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-[10px]">
-                      Order #{sec.order}
-                    </Badge>
-                    <Badge
-                      variant="outline"
-                      className={cn(
-                        "text-[10px]",
-                        sec.status === "available"
-                          ? "border-emerald-500/20 text-emerald-600 bg-emerald-500/10"
-                          : "border-amber-500/20 text-amber-600 bg-amber-500/10"
-                      )}
-                    >
-                      {sec.status}
-                    </Badge>
-                    {sec.hasLearningGuide && (
-                      <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/20">
-                        Learning Guide Active
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Link
-                      href={`/admin/grammar/section/${sec.id}`}
-                      className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted"
-                      title="Edit in Workspace"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Link>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0 text-rose-600 hover:bg-rose-50"
-                      onClick={() => {
-                        setItemToDelete({ type: "section", id: sec.id, title: sec.titleEn });
-                        setDeleteConfirmOpen(true);
-                      }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-foreground text-base">{sec.titleEn}</h3>
-                  <p className="text-xs text-muted-foreground font-bengali">{sec.titleBn}</p>
-                </div>
-
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  {sec.descriptionEn}
-                </p>
-
-                <div className="flex items-center justify-between text-xs pt-2 border-t border-black/[0.04] dark:border-white/[0.04]">
-                  <span className="text-muted-foreground">
-                    Categories: {sec.categories?.length || 0}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] text-muted-foreground">/{sec.slug}</span>
-                    <Link
-                      href={`/grammar/${sec.slug}`}
-                      target="_blank"
-                      className="inline-flex items-center gap-1 text-primary hover:underline"
-                    >
-                      <span>View</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </TabsContent>
-      </Tabs>
-
-      {/* RULE MODAL */}
-      <Dialog open={ruleModalOpen} onOpenChange={setRuleModalOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {editingRule?.id ? "Edit Grammar Rule" : "Create Grammar Rule"}
-            </DialogTitle>
-            <DialogDescription>
-              Provide bilingual content, formula, key rules, and examples.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleSaveRule} className="space-y-4 pt-2">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel>Slug (lowercase & hyphens)</FieldLabel>
-                <Input
-                  required
-                  placeholder="e.g. collective-nouns"
-                  value={editingRule?.slug || ""}
-                  onChange={(e) => setEditingRule({ ...editingRule, slug: e.target.value })}
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel>Category</FieldLabel>
-                <Select
-                  value={editingRule?.categoryId?.toString() || ""}
-                  onValueChange={(val) => setEditingRule({ ...editingRule, categoryId: parseInt(val, 10) })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select Category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id.toString()}>
-                        {c.titleEn} ({c.titleBn})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel>Title (English)</FieldLabel>
-                <Input
-                  required
-                  placeholder="e.g. Collective Nouns"
-                  value={editingRule?.titleEn || ""}
-                  onChange={(e) => setEditingRule({ ...editingRule, titleEn: e.target.value })}
-                />
-              </Field>
-              <Field>
-                <FieldLabel>Title (Bangla)</FieldLabel>
-                <Input
-                  required
-                  placeholder="e.g. সমষ্টিবাচক বিশেষ্য"
-                  value={editingRule?.titleBn || ""}
-                  onChange={(e) => setEditingRule({ ...editingRule, titleBn: e.target.value })}
-                />
-              </Field>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Field>
-                <FieldLabel>Difficulty</FieldLabel>
-                <Select
-                  value={editingRule?.difficulty || "BEGINNER"}
-                  onValueChange={(val: any) => setEditingRule({ ...editingRule, difficulty: val })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="BEGINNER">Beginner</SelectItem>
-                    <SelectItem value="INTERMEDIATE">Intermediate</SelectItem>
-                    <SelectItem value="ADVANCED">Advanced</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-
-              <Field>
-                <FieldLabel>Est. Minutes</FieldLabel>
-                <Input
-                  type="number"
-                  min="1"
-                  value={editingRule?.estimatedMinutes || 5}
-                  onChange={(e) => setEditingRule({ ...editingRule, estimatedMinutes: parseInt(e.target.value, 10) || 5 })}
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel>Status</FieldLabel>
-                <Select
-                  value={editingRule?.status || "APPROVED"}
-                  onValueChange={(val: any) => setEditingRule({ ...editingRule, status: val })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="APPROVED">Approved</SelectItem>
-                    <SelectItem value="PENDING">Pending</SelectItem>
-                    <SelectItem value="REJECTED">Rejected</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
-
-            <Field>
-              <FieldLabel>Formula / Pattern (Optional)</FieldLabel>
-              <Input
-                placeholder="e.g. A + Collective Noun + of + Plural Noun + Singular Verb"
-                value={editingRule?.formulaOrPattern || ""}
-                onChange={(e) => setEditingRule({ ...editingRule, formulaOrPattern: e.target.value })}
-              />
-            </Field>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel>Short Description (EN)</FieldLabel>
-                <Textarea
-                  rows={2}
-                  value={editingRule?.shortDescriptionEn || ""}
-                  onChange={(e) => setEditingRule({ ...editingRule, shortDescriptionEn: e.target.value })}
-                />
-              </Field>
-              <Field>
-                <FieldLabel>Short Description (BN)</FieldLabel>
-                <Textarea
-                  rows={2}
-                  value={editingRule?.shortDescriptionBn || ""}
-                  onChange={(e) => setEditingRule({ ...editingRule, shortDescriptionBn: e.target.value })}
-                />
-              </Field>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel>Introduction (EN)</FieldLabel>
-                <Textarea
-                  rows={3}
-                  value={editingRule?.introductionEn || ""}
-                  onChange={(e) => setEditingRule({ ...editingRule, introductionEn: e.target.value })}
-                />
-              </Field>
-              <Field>
-                <FieldLabel>Introduction (BN)</FieldLabel>
-                <Textarea
-                  rows={3}
-                  value={editingRule?.introductionBn || ""}
-                  onChange={(e) => setEditingRule({ ...editingRule, introductionBn: e.target.value })}
-                />
-              </Field>
-            </div>
-
-            <div className="flex items-center gap-2 pt-2">
-              <input
-                type="checkbox"
-                id="isPublished"
-                checked={editingRule?.isPublished ?? true}
-                onChange={(e) => setEditingRule({ ...editingRule, isPublished: e.target.checked })}
-                className="rounded border-gray-300"
-              />
-              <label htmlFor="isPublished" className="text-xs font-medium cursor-pointer">
-                Publish rule to public frontend immediately
-              </label>
-            </div>
-
-            <DialogFooter className="pt-4">
-              <Button type="button" variant="outline" onClick={() => setRuleModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit">
-                {editingRule?.id ? "Update Rule" : "Create Rule"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* CATEGORY & GUIDE MODAL */}
-      <Dialog open={categoryModalOpen} onOpenChange={setCategoryModalOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {editingCategory?.id ? "Edit Category & Guide" : "Create Category"}
-            </DialogTitle>
-            <DialogDescription>
-              Configure the category meta and its rich educational guide overview.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleSaveCategory} className="space-y-4 pt-2">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel>Slug</FieldLabel>
-                <Input
-                  required
-                  placeholder="e.g. noun"
-                  value={editingCategory?.slug || ""}
-                  onChange={(e) => setEditingCategory({ ...editingCategory, slug: e.target.value })}
-                />
-              </Field>
-              <Field>
-                <FieldLabel>Parent Section</FieldLabel>
-                <Select
-                  value={editingCategory?.sectionId?.toString() || ""}
-                  onValueChange={(val) => setEditingCategory({ ...editingCategory, sectionId: parseInt(val, 10) })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select Section" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {sections.map((s) => (
-                      <SelectItem key={s.id} value={s.id.toString()}>
-                        {s.titleEn}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel>Title (English)</FieldLabel>
-                <Input
-                  required
-                  value={editingCategory?.titleEn || ""}
-                  onChange={(e) => setEditingCategory({ ...editingCategory, titleEn: e.target.value })}
-                />
-              </Field>
-              <Field>
-                <FieldLabel>Title (Bangla)</FieldLabel>
-                <Input
-                  required
-                  value={editingCategory?.titleBn || ""}
-                  onChange={(e) => setEditingCategory({ ...editingCategory, titleBn: e.target.value })}
-                />
-              </Field>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel>Headline Hook (EN)</FieldLabel>
-                <Input
-                  value={editingCategory?.headlineEn || ""}
-                  onChange={(e) => setEditingCategory({ ...editingCategory, headlineEn: e.target.value })}
-                />
-              </Field>
-              <Field>
-                <FieldLabel>Headline Hook (BN)</FieldLabel>
-                <Input
-                  value={editingCategory?.headlineBn || ""}
-                  onChange={(e) => setEditingCategory({ ...editingCategory, headlineBn: e.target.value })}
-                />
-              </Field>
-            </div>
-
-            <Field>
-              <FieldLabel>Educational Overview (EN)</FieldLabel>
-              <Textarea
-                rows={3}
-                value={editingCategory?.overviewEn || ""}
-                onChange={(e) => setEditingCategory({ ...editingCategory, overviewEn: e.target.value })}
-              />
-            </Field>
-
-            <Field>
-              <FieldLabel>Educational Overview (BN)</FieldLabel>
-              <Textarea
-                rows={3}
-                value={editingCategory?.overviewBn || ""}
-                onChange={(e) => setEditingCategory({ ...editingCategory, overviewBn: e.target.value })}
-              />
-            </Field>
-
-            <DialogFooter className="pt-4">
-              <Button type="button" variant="outline" onClick={() => setCategoryModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit">
-                {editingCategory?.id ? "Update Category" : "Create Category"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* SECTION MODAL */}
-      <Dialog open={sectionModalOpen} onOpenChange={setSectionModalOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {editingSection?.id ? "Edit Curriculum Section & Learning Guide" : "Create Curriculum Section"}
-            </DialogTitle>
-            <DialogDescription>
-              Configure section metadata and optional interactive pedagogical learning guide.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleSaveSection} className="space-y-4 pt-2">
-            <Tabs defaultValue="general" className="w-full space-y-4">
-              <TabsList className="grid grid-cols-2 w-full">
-                <TabsTrigger value="general" className="gap-1.5 text-xs">
-                  <Layers className="h-3.5 w-3.5" />
-                  <span>General Settings</span>
-                </TabsTrigger>
-                <TabsTrigger value="guide" className="gap-1.5 text-xs">
-                  <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  <span>Pedagogical Learning Guide</span>
-                </TabsTrigger>
-              </TabsList>
-
-              {/* TAB 1: GENERAL CONFIGURATION */}
-              <TabsContent value="general" className="space-y-4 m-0">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Field>
-                    <FieldLabel>Slug</FieldLabel>
-                    <Input
-                      required
-                      placeholder="e.g. tenses"
-                      value={editingSection?.slug || ""}
-                      onChange={(e) => setEditingSection({ ...editingSection, slug: e.target.value })}
-                    />
-                  </Field>
-                  <Field>
-                    <FieldLabel>Display Order</FieldLabel>
-                    <Input
-                      type="number"
-                      value={editingSection?.order ?? 0}
-                      onChange={(e) => setEditingSection({ ...editingSection, order: parseInt(e.target.value, 10) || 0 })}
-                    />
-                  </Field>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Field>
-                    <FieldLabel>Title (English)</FieldLabel>
-                    <Input
-                      required
-                      value={editingSection?.titleEn || ""}
-                      onChange={(e) => setEditingSection({ ...editingSection, titleEn: e.target.value })}
-                    />
-                  </Field>
-                  <Field>
-                    <FieldLabel>Title (Bangla)</FieldLabel>
-                    <Input
-                      required
-                      value={editingSection?.titleBn || ""}
-                      onChange={(e) => setEditingSection({ ...editingSection, titleBn: e.target.value })}
-                    />
-                  </Field>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Field>
-                    <FieldLabel>Description (English)</FieldLabel>
-                    <Textarea
-                      rows={2}
-                      value={editingSection?.descriptionEn || ""}
-                      onChange={(e) => setEditingSection({ ...editingSection, descriptionEn: e.target.value })}
-                    />
-                  </Field>
-                  <Field>
-                    <FieldLabel>Description (Bangla)</FieldLabel>
-                    <Textarea
-                      rows={2}
-                      value={editingSection?.descriptionBn || ""}
-                      onChange={(e) => setEditingSection({ ...editingSection, descriptionBn: e.target.value })}
-                    />
-                  </Field>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <Field>
-                    <FieldLabel>Badge Text (Optional)</FieldLabel>
-                    <Input
-                      placeholder="e.g. Core Foundation"
-                      value={editingSection?.badgeText || ""}
-                      onChange={(e) => setEditingSection({ ...editingSection, badgeText: e.target.value })}
-                    />
-                  </Field>
-
-                  <Field>
-                    <FieldLabel>Icon Name</FieldLabel>
-                    <Input
-                      placeholder="Layers, Clock, Split, etc."
-                      value={editingSection?.icon || "Layers"}
-                      onChange={(e) => setEditingSection({ ...editingSection, icon: e.target.value })}
-                    />
-                  </Field>
-
-                  <Field>
-                    <FieldLabel>Status</FieldLabel>
-                    <Select
-                      value={editingSection?.status || "available"}
-                      onValueChange={(val) => setEditingSection({ ...editingSection, status: val })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="available">Available</SelectItem>
-                        <SelectItem value="coming-soon">Coming Soon</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                </div>
-
-                <div className="flex items-center gap-2 pt-1">
-                  <input
-                    type="checkbox"
-                    id="sectionPublished"
-                    checked={editingSection?.isPublished ?? true}
-                    onChange={(e) => setEditingSection({ ...editingSection, isPublished: e.target.checked })}
-                    className="rounded border-gray-300"
-                  />
-                  <label htmlFor="sectionPublished" className="text-xs font-medium cursor-pointer">
-                    Publish section to public curriculum
-                  </label>
-                </div>
-              </TabsContent>
-
-              {/* TAB 2: PEDAGOGICAL LEARNING GUIDE */}
-              <TabsContent value="guide" className="space-y-4 m-0">
-                <div className="rounded-xl border border-primary/20 bg-primary/[0.03] p-3.5 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        id="hasLearningGuide"
-                        checked={Boolean(editingSection?.hasLearningGuide)}
-                        onChange={(e) => setEditingSection({ ...editingSection, hasLearningGuide: e.target.checked })}
-                        className="h-4 w-4 rounded border-gray-300 text-primary"
-                      />
-                      <label htmlFor="hasLearningGuide" className="text-xs sm:text-sm font-semibold text-foreground cursor-pointer">
-                        Enable Pedagogical Learning Guide for this Section
-                      </label>
-                    </div>
-                    {editingSection?.hasLearningGuide && (
-                      <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/20">
-                        Active on Frontend
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    When enabled, renders an interactive, multi-tab pedagogical study guide (Golden Rule, Core Framework Pillars, Sentence Anatomy) directly above this section's categories.
-                  </p>
-                </div>
-
-                {editingSection?.hasLearningGuide && (
-                  <div className="space-y-4">
-                    <Tabs defaultValue="visual" className="w-full space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-foreground">Guide Configuration Mode</span>
-                        <TabsList className="h-8">
-                          <TabsTrigger value="visual" className="text-xs h-7">Interactive Form</TabsTrigger>
-                          <TabsTrigger value="raw-json" className="text-xs h-7 font-mono gap-1">
-                            <Code className="h-3 w-3" />
-                            <span>JSON Config</span>
-                          </TabsTrigger>
-                        </TabsList>
-                      </div>
-
-                      {/* Visual Subtabs */}
-                      <TabsContent value="visual" className="space-y-4 m-0">
-                        <Tabs defaultValue="golden-rule" className="w-full space-y-3">
-                          <TabsList className="bg-muted/70 p-1 rounded-xl !h-auto flex flex-wrap gap-1">
-                            <TabsTrigger value="golden-rule" className="text-xs gap-1.5">
-                              <Lightbulb className="h-3 w-3 text-amber-500" />
-                              <span>1. The Golden Rule</span>
-                            </TabsTrigger>
-                            <TabsTrigger value="core-roles" className="text-xs gap-1.5">
-                              <LayoutGrid className="h-3 w-3 text-sky-500" />
-                              <span>2. Core Roles (Pillars)</span>
-                            </TabsTrigger>
-                            <TabsTrigger value="sentence-anatomy" className="text-xs gap-1.5">
-                              <Split className="h-3 w-3 text-emerald-500" />
-                              <span>3. Sentence Anatomy</span>
-                            </TabsTrigger>
-                          </TabsList>
-
-                          {/* 1. Golden Rule */}
-                          <TabsContent value="golden-rule" className="space-y-3 p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-card/60">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              <Field>
-                                <FieldLabel>Golden Rule Title (EN)</FieldLabel>
-                                <Input
-                                  value={editingSection?.learningGuide?.goldenRule?.titleEn || ""}
-                                  placeholder="e.g. Function Determines Classification"
-                                  onChange={(e) => {
-                                    const guide = { ...editingSection?.learningGuide };
-                                    guide.goldenRule = { ...guide.goldenRule, titleEn: e.target.value };
-                                    setEditingSection({ ...editingSection, learningGuide: guide });
-                                    setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                  }}
-                                />
-                              </Field>
-                              <Field>
-                                <FieldLabel>Golden Rule Title (BN)</FieldLabel>
-                                <Input
-                                  value={editingSection?.learningGuide?.goldenRule?.titleBn || ""}
-                                  placeholder="e.g. সোনালী নিয়ম: বাক্যে কাজের ভূমিকাই মুখ্য"
-                                  onChange={(e) => {
-                                    const guide = { ...editingSection?.learningGuide };
-                                    guide.goldenRule = { ...guide.goldenRule, titleBn: e.target.value };
-                                    setEditingSection({ ...editingSection, learningGuide: guide });
-                                    setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                  }}
-                                />
-                              </Field>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              <Field>
-                                <FieldLabel>Golden Rule Description (EN)</FieldLabel>
-                                <Textarea
-                                  rows={2}
-                                  value={editingSection?.learningGuide?.goldenRule?.descriptionEn || ""}
-                                  onChange={(e) => {
-                                    const guide = { ...editingSection?.learningGuide };
-                                    guide.goldenRule = { ...guide.goldenRule, descriptionEn: e.target.value };
-                                    setEditingSection({ ...editingSection, learningGuide: guide });
-                                    setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                  }}
-                                />
-                              </Field>
-                              <Field>
-                                <FieldLabel>Golden Rule Description (BN)</FieldLabel>
-                                <Textarea
-                                  rows={2}
-                                  value={editingSection?.learningGuide?.goldenRule?.descriptionBn || ""}
-                                  onChange={(e) => {
-                                    const guide = { ...editingSection?.learningGuide };
-                                    guide.goldenRule = { ...guide.goldenRule, descriptionBn: e.target.value };
-                                    setEditingSection({ ...editingSection, learningGuide: guide });
-                                    setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                  }}
-                                />
-                              </Field>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              <Field>
-                                <FieldLabel>Pro Tip (EN)</FieldLabel>
-                                <Input
-                                  value={editingSection?.learningGuide?.goldenRule?.proTipEn || ""}
-                                  placeholder="Pro tip for learners..."
-                                  onChange={(e) => {
-                                    const guide = { ...editingSection?.learningGuide };
-                                    guide.goldenRule = { ...guide.goldenRule, proTipEn: e.target.value };
-                                    setEditingSection({ ...editingSection, learningGuide: guide });
-                                    setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                  }}
-                                />
-                              </Field>
-                              <Field>
-                                <FieldLabel>Pro Tip (BN)</FieldLabel>
-                                <Input
-                                  value={editingSection?.learningGuide?.goldenRule?.proTipBn || ""}
-                                  placeholder="শিক্ষার্থীদের জন্য প্রো-টিপ..."
-                                  onChange={(e) => {
-                                    const guide = { ...editingSection?.learningGuide };
-                                    guide.goldenRule = { ...guide.goldenRule, proTipBn: e.target.value };
-                                    setEditingSection({ ...editingSection, learningGuide: guide });
-                                    setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                  }}
-                                />
-                              </Field>
-                            </div>
-                          </TabsContent>
-
-                          {/* 2. Core Roles */}
-                          <TabsContent value="core-roles" className="space-y-3 p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-card/60">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-semibold text-foreground">
-                                Framework Roles / Pillars ({editingSection?.learningGuide?.coreRoles?.length || 0})
-                              </span>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                className="h-7 text-xs"
-                                onClick={() => {
-                                  const guide = { ...editingSection?.learningGuide };
-                                  const roles = [...(guide.coreRoles || [])];
-                                  roles.push({
-                                    number: roles.length + 1,
-                                    titleEn: "New Framework Role",
-                                    titleBn: "নতুন মূল ভূমিকা",
-                                    badges: ["Category"],
-                                    descriptionEn: "Core role description in English.",
-                                    descriptionBn: "মূল ভূমিকার বর্ণনা বাংলায়।",
-                                    examples: "যেমন: example words",
-                                  });
-                                  guide.coreRoles = roles;
-                                  setEditingSection({ ...editingSection, learningGuide: guide });
-                                  setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                }}
-                              >
-                                <Plus className="h-3 w-3 mr-1" /> Add Role
-                              </Button>
-                            </div>
-
-                            <div className="space-y-2.5 max-h-60 overflow-y-auto">
-                              {(editingSection?.learningGuide?.coreRoles || []).map((role: any, rIdx: number) => (
-                                <div key={rIdx} className="p-2.5 rounded-lg border border-black/[0.04] dark:border-white/[0.04] bg-background space-y-2">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-bold text-primary">Pillar #{role.number || rIdx + 1}</span>
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant="ghost"
-                                      className="h-6 w-6 p-0 text-rose-600"
-                                      onClick={() => {
-                                        const guide = { ...editingSection?.learningGuide };
-                                        const roles = (guide.coreRoles || []).filter((_: any, i: number) => i !== rIdx);
-                                        guide.coreRoles = roles;
-                                        setEditingSection({ ...editingSection, learningGuide: guide });
-                                        setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                      }}
-                                    >
-                                      <Trash2 className="h-3 w-3" />
-                                    </Button>
-                                  </div>
-                                  <div className="grid grid-cols-2 gap-2">
-                                    <Input
-                                      placeholder="Title (EN)"
-                                      value={role.titleEn || ""}
-                                      className="h-7 text-xs"
-                                      onChange={(e) => {
-                                        const guide = { ...editingSection?.learningGuide };
-                                        guide.coreRoles[rIdx].titleEn = e.target.value;
-                                        setEditingSection({ ...editingSection, learningGuide: guide });
-                                        setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                      }}
-                                    />
-                                    <Input
-                                      placeholder="Title (BN)"
-                                      value={role.titleBn || ""}
-                                      className="h-7 text-xs"
-                                      onChange={(e) => {
-                                        const guide = { ...editingSection?.learningGuide };
-                                        guide.coreRoles[rIdx].titleBn = e.target.value;
-                                        setEditingSection({ ...editingSection, learningGuide: guide });
-                                        setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                      }}
-                                    />
-                                  </div>
-                                  <Input
-                                    placeholder="Badges (comma-separated, e.g. Noun, Pronoun)"
-                                    value={Array.isArray(role.badges) ? role.badges.join(", ") : role.badges || ""}
-                                    className="h-7 text-xs"
-                                    onChange={(e) => {
-                                      const guide = { ...editingSection?.learningGuide };
-                                      guide.coreRoles[rIdx].badges = e.target.value.split(",").map((s: string) => s.trim()).filter(Boolean);
-                                      setEditingSection({ ...editingSection, learningGuide: guide });
-                                      setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                    }}
-                                  />
-                                </div>
-                              ))}
-                            </div>
-                          </TabsContent>
-
-                          {/* 3. Sentence Anatomy */}
-                          <TabsContent value="sentence-anatomy" className="space-y-3 p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-card/60">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              <Field>
-                                <FieldLabel>Anatomy Title (EN)</FieldLabel>
-                                <Input
-                                  value={editingSection?.learningGuide?.sentenceAnatomy?.titleEn || ""}
-                                  placeholder="e.g. Sentence Anatomy Breakdown"
-                                  onChange={(e) => {
-                                    const guide = { ...editingSection?.learningGuide };
-                                    guide.sentenceAnatomy = { ...guide.sentenceAnatomy, titleEn: e.target.value };
-                                    setEditingSection({ ...editingSection, learningGuide: guide });
-                                    setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                  }}
-                                />
-                              </Field>
-                              <Field>
-                                <FieldLabel>Anatomy Title (BN)</FieldLabel>
-                                <Input
-                                  value={editingSection?.learningGuide?.sentenceAnatomy?.titleBn || ""}
-                                  placeholder="e.g. একটি পূর্ণাঙ্গ বাক্যের ব্যবচ্ছেদ"
-                                  onChange={(e) => {
-                                    const guide = { ...editingSection?.learningGuide };
-                                    guide.sentenceAnatomy = { ...guide.sentenceAnatomy, titleBn: e.target.value };
-                                    setEditingSection({ ...editingSection, learningGuide: guide });
-                                    setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                  }}
-                                />
-                              </Field>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              <Field>
-                                <FieldLabel>Translation (EN)</FieldLabel>
-                                <Input
-                                  value={editingSection?.learningGuide?.sentenceAnatomy?.translationEn || ""}
-                                  onChange={(e) => {
-                                    const guide = { ...editingSection?.learningGuide };
-                                    guide.sentenceAnatomy = { ...guide.sentenceAnatomy, translationEn: e.target.value };
-                                    setEditingSection({ ...editingSection, learningGuide: guide });
-                                    setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                  }}
-                                />
-                              </Field>
-                              <Field>
-                                <FieldLabel>Translation (BN)</FieldLabel>
-                                <Input
-                                  value={editingSection?.learningGuide?.sentenceAnatomy?.translationBn || ""}
-                                  onChange={(e) => {
-                                    const guide = { ...editingSection?.learningGuide };
-                                    guide.sentenceAnatomy = { ...guide.sentenceAnatomy, translationBn: e.target.value };
-                                    setEditingSection({ ...editingSection, learningGuide: guide });
-                                    setSectionGuideJson(JSON.stringify(guide, null, 2));
-                                  }}
-                                />
-                              </Field>
-                            </div>
-                          </TabsContent>
-                        </Tabs>
-                      </TabsContent>
-
-                      {/* Raw JSON Subtab */}
-                      <TabsContent value="raw-json" className="space-y-2 m-0">
-                        <Field>
-                          <FieldLabel className="flex items-center justify-between">
-                            <span>Raw learningGuide JSON</span>
-                            <span className="text-[10px] text-muted-foreground font-normal">
-                              Direct JSON edits auto-sync with the visual form
-                            </span>
-                          </FieldLabel>
-                          <Textarea
-                            rows={12}
-                            className="font-mono text-xs leading-relaxed"
-                            value={sectionGuideJson}
-                            onChange={(e) => {
-                              setSectionGuideJson(e.target.value);
-                              try {
-                                const parsed = JSON.parse(e.target.value);
-                                setEditingSection({ ...editingSection, learningGuide: parsed });
-                              } catch {
-                                // Ignore intermediate syntax errors while typing
-                              }
-                            }}
-                          />
-                        </Field>
-                      </TabsContent>
-                    </Tabs>
-                  </div>
-                )}
-              </TabsContent>
-            </Tabs>
-
-            <DialogFooter className="pt-4 border-t border-black/[0.04] dark:border-white/[0.04]">
-              <Button type="button" variant="outline" onClick={() => setSectionModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit">
-                {editingSection?.id ? "Update Section" : "Create Section"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* DELETE CONFIRMATION DIALOG */}
-      <ConfirmDialog
-        open={deleteConfirmOpen}
-        onOpenChange={setDeleteConfirmOpen}
-        title={`Delete ${itemToDelete?.type}`}
-        description={`Are you sure you want to delete "${itemToDelete?.title}"? This action cannot be undone.`}
-        confirmText="Delete"
-        variant="danger"
-        onConfirm={handleDeleteConfirm}
-      />
+        </div>
+      )}
     </div>
   );
+}
+
+function SelectItemOrOption({ value, children }: { value: any; children: React.ReactNode }) {
+  return <option value={value}>{children}</option>;
 }

@@ -55,136 +55,84 @@ model GrammarRules {
   commonMistakes    String[]
 }
 
-model GrammarSection {
-  id            Int      @id @default(autoincrement())
-  slug          String   @unique
-  titleEn       String
-  titleBn       String
-  descriptionEn String
-  descriptionBn String
-  icon          String   @default("Layers")
-  badgeText     String?
-  order         Int      @default(0)
-  status        String   @default("available")
-  isPublished   Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  // Section Educational Learning Guide
-  hasLearningGuide Boolean @default(false)
-  learningGuide    Json?   @default("{}")
-
-  categories GrammarCategory[]
-
-  @@index([order])
-  @@index([isPublished])
-}
-
 model GrammarCategory {
-  id            Int            @id @default(autoincrement())
-  slug          String         @unique
-  sectionId     Int
-  section       GrammarSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
-  titleEn       String
-  titleBn       String
-  descriptionEn String
-  descriptionBn String
-  icon          String         @default("FileText")
-  order         Int            @default(0)
-  accentColor   String         @default("from-sky-500 to-blue-600")
-  isPublished   Boolean        @default(true)
+  id          Int             @id @default(autoincrement())
+  slug        String          @unique
+  name        String          @default("")
+  nameBn      String          @default("")
+  color       String          @default("#F26419")
+  desc        String          @default("")
+  topics      String          @default("")
+  icon        String          @default("")
+  order       Int             @default(0)
+  isPublished Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
 
-  // Educational Guide Fields
-  headlineEn          String? @default("")
-  headlineBn          String? @default("")
-  overviewEn          String? @default("")
-  overviewBn          String? @default("")
-  sentenceRoles       Json?   @default("[]")
-  keyTypes            Json?   @default("[]")
-  identificationHacks Json?   @default("{}")
-  commonTrap          Json?   @default("{}")
+  lessons     GrammarLesson[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  rules GrammarRule[]
-
-  @@index([sectionId])
   @@index([order])
   @@index([isPublished])
 }
 
-model GrammarRule {
-  id                 Int               @id @default(autoincrement())
-  slug               String            @unique
-  categoryId         Int
-  category           GrammarCategory   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  titleEn            String
-  titleBn            String
-  shortDescriptionEn String
-  shortDescriptionBn String
-  difficulty         GrammarDifficulty @default(BEGINNER)
-  order              Int               @default(0)
-  estimatedMinutes   Int               @default(5)
-  status             grammarRuleStatus @default(APPROVED)
-  isPublished        Boolean           @default(true)
+model GrammarLesson {
+  id          Int             @id @default(autoincrement())
+  slug        String          @unique
+  categoryId  Int
+  category    GrammarCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  title       String
+  titleBn     String
+  level       String          @default("A1")
+  mins        Int             @default(4)
+  order       Int             @default(0)
+  isPublished Boolean         @default(true)
 
-  // Lesson Content
-  introductionEn   String  @default("")
-  introductionBn   String  @default("")
-  summaryEn        String  @default("")
-  summaryBn        String  @default("")
-  formulaOrPattern String? @default("")
-  keyRules         Json    @default("[]")
-  examples         Json    @default("[]")
-  comparisons      Json    @default("[]")
-  commonMistakes   Json    @default("[]")
-
-  // Prerequisites and Related Rules
-  prerequisites    GrammarRule[] @relation("GrammarRulePrerequisites")
-  prerequisitesFor GrammarRule[] @relation("GrammarRulePrerequisites")
-  relatedRules     GrammarRule[] @relation("GrammarRuleRelated")
-  relatedRulesFor  GrammarRule[] @relation("GrammarRuleRelated")
+  // Structured Lesson Content
+  whenUse     Json            @default("[]")
+  patterns    Json            @default("[]")
+  speaking    Json            @default("[]")
+  mistakes    Json            @default("[]")
+  quiz        Json            @default("[]")
 
   addedByUserId Int?
-  addedByUser   User? @relation(fields: [addedByUserId], references: [id], onDelete: SetNull)
+  addedByUser   User?         @relation(fields: [addedByUserId], references: [id], onDelete: SetNull)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
 
   userProgress  UserGrammarProgress[]
   userBookmarks UserGrammarBookmark[]
 
   @@index([categoryId])
-  @@index([difficulty])
+  @@index([level])
   @@index([order])
-  @@index([status, isPublished])
+  @@index([isPublished])
 }
 
 model UserGrammarProgress {
   userId      Int
-  ruleId      Int
+  lessonId    Int
   isCompleted Boolean   @default(false)
   isVisited   Boolean   @default(true)
   completedAt DateTime?
   updatedAt   DateTime  @updatedAt
 
-  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  rule GrammarRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson GrammarLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
-  @@id([userId, ruleId])
+  @@id([userId, lessonId])
   @@index([userId, isCompleted])
 }
 
 model UserGrammarBookmark {
   userId       Int
-  ruleId       Int
+  lessonId     Int
   bookmarkedAt DateTime @default(now())
 
-  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  rule GrammarRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson GrammarLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
-  @@id([userId, ruleId])
+  @@id([userId, lessonId])
   @@index([userId, bookmarkedAt])
 }
 
@@ -420,7 +368,7 @@ model User {
   addedWords                 Word[]
   isPending                  Boolean               @default(true)
   addedQuestions             QuizQuestion[]
-  addedGrammarRules          GrammarRule[]
+  addedGrammarLessons        GrammarLesson[]
   addedWrittenContent        Written[]
   contributedGrammarRules    GrammarRules[]        @relation("ContributedGrammarRules")
   grammarProgress            UserGrammarProgress[]
