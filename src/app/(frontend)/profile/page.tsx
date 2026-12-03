@@ -4,8 +4,6 @@ import { ProfileTabs } from "@/components/profile-words";
 import { ProfileGuard } from "@/components/profile-guard";
 import { ProfileSyncTrigger } from "@/components/profile-sync-trigger";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "My Profile",
   description:

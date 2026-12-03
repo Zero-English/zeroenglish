@@ -5,7 +5,7 @@ import { getPublishedBlogsByPage } from "@/services/blog.service";
 import { getLeaderboard } from "@/services/user.service";
 import { SITE_URL, SITE_OG_IMAGE } from "@/lib/site-config";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 const HOME_TITLE = "Learn English Vocabulary in Bangla | Zero English";
 

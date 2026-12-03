@@ -10,7 +10,8 @@ export const metadata: Metadata = {
     alternates: { canonical: "/leaderboard" },
 };
 
-export const dynamic = "force-dynamic";
+// Cached for 5 minutes via ISR
+export const revalidate = 300;
 
 export default async function LeaderboardPage() {
     const result = await getLeaderboard();
