@@ -8,6 +8,8 @@ import { isLevelLive, VALID_LEVELS } from "@/lib/level-copy";
 const BASE_URL = SITE_URL;
 const ITEMS_PER_PAGE = 10;
 
+export const dynamic = "force-dynamic";
+
 /**
  * These pages are either hand-written or pulled from a stable set, so there is
  * no real "last updated" date to publish. Omitting `lastmod` is honest; a
