@@ -411,16 +411,20 @@ export type LevelAggregate = {
 
 const getLevelCategoryStats = cache(
   async (level: string): Promise<LevelCategoryStat[]> => {
-    const grouped = await withPrismaRetry(() =>
-      prisma.word.groupBy({
-        by: ["category"],
-        where: { ...PUBLIC_WORD_WHERE, level: level.toUpperCase() as Levels },
-        _count: { _all: true },
-      })
-    );
-    return grouped
-      .map((row) => ({ category: row.category, count: row._count._all }))
-      .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category));
+    try {
+      const grouped = await withPrismaRetry(() =>
+        prisma.word.groupBy({
+          by: ["category"],
+          where: { ...PUBLIC_WORD_WHERE, level: level.toUpperCase() as Levels },
+          _count: { _all: true },
+        })
+      );
+      return grouped
+        .map((row) => ({ category: row.category, count: row._count._all }))
+        .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category));
+    } catch {
+      return [];
+    }
   }
 );
 
@@ -452,13 +456,17 @@ export const getLevelAggregate = cache(
  */
 export const getLevelLastModified = cache(
   async (level: string): Promise<Date | null> => {
-    const res = await withPrismaRetry(() =>
-      prisma.word.aggregate({
-        _max: { updatedAt: true },
-        where: { ...PUBLIC_WORD_WHERE, level: level.toUpperCase() as Levels },
-      })
-    );
-    return res._max.updatedAt ?? null;
+    try {
+      const res = await withPrismaRetry(() =>
+        prisma.word.aggregate({
+          _max: { updatedAt: true },
+          where: { ...PUBLIC_WORD_WHERE, level: level.toUpperCase() as Levels },
+        })
+      );
+      return res._max.updatedAt ?? null;
+    } catch {
+      return null;
+    }
   }
 );
 
@@ -467,24 +475,21 @@ export const getLevelLastModified = cache(
  * learned/bookmarked set to this level without downloading the word bank.
  */
 export const getLevelWordIds = cache(async (level: string): Promise<number[]> => {
-  const rows = await withPrismaRetry(() =>
-    prisma.word.findMany({
-      where: { ...PUBLIC_WORD_WHERE, level: level.toUpperCase() as Levels },
-      select: { id: true },
-      orderBy: { id: "asc" },
-    })
-  );
-  return rows.map((row) => row.id);
+  try {
+    const rows = await withPrismaRetry(() =>
+      prisma.word.findMany({
+        where: { ...PUBLIC_WORD_WHERE, level: level.toUpperCase() as Levels },
+        select: { id: true },
+        orderBy: { id: "asc" },
+      })
+    );
+    return rows.map((row) => row.id);
+  } catch {
+    return [];
+  }
 });
 
 export const getLevelWordIdMap = cache(async (): Promise<Record<string, number[]>> => {
-  const rows = await withPrismaRetry(() =>
-    prisma.word.findMany({
-      where: PUBLIC_WORD_WHERE,
-      select: { id: true, level: true },
-      orderBy: { id: "asc" },
-    })
-  );
   const map: Record<string, number[]> = {
     A1: [],
     A2: [],
@@ -493,12 +498,23 @@ export const getLevelWordIdMap = cache(async (): Promise<Record<string, number[]
     C1: [],
     C2: [],
   };
-  for (const row of rows) {
-    if (map[row.level]) {
-      map[row.level].push(row.id);
+  try {
+    const rows = await withPrismaRetry(() =>
+      prisma.word.findMany({
+        where: PUBLIC_WORD_WHERE,
+        select: { id: true, level: true },
+        orderBy: { id: "asc" },
+      })
+    );
+    for (const row of rows) {
+      if (map[row.level]) {
+        map[row.level].push(row.id);
+      }
     }
+    return map;
+  } catch {
+    return map;
   }
-  return map;
 });
 
 export interface LevelStatItem {
@@ -507,15 +523,19 @@ export interface LevelStatItem {
 }
 
 export const getLevelStats = cache(async (): Promise<LevelStatItem[]> => {
-  const grouped = await withPrismaRetry(() =>
-    prisma.word.groupBy({
-      by: ["level"],
-      where: PUBLIC_WORD_WHERE,
-      _count: { _all: true },
-    })
-  );
-  const counts = new Map(grouped.map((row) => [row.level, row._count._all]));
-  return VALID_LEVELS.map((level) => ({ level, count: counts.get(level) ?? 0 }));
+  try {
+    const grouped = await withPrismaRetry(() =>
+      prisma.word.groupBy({
+        by: ["level"],
+        where: PUBLIC_WORD_WHERE,
+        _count: { _all: true },
+      })
+    );
+    const counts = new Map(grouped.map((row) => [row.level, row._count._all]));
+    return VALID_LEVELS.map((level) => ({ level, count: counts.get(level) ?? 0 }));
+  } catch {
+    return VALID_LEVELS.map((level) => ({ level, count: 0 }));
+  }
 });
 
 /**
@@ -527,44 +547,58 @@ export const getLevelStats = cache(async (): Promise<LevelStatItem[]> => {
  * submissions are never counted as published content.
  */
 export const getAboutFacts = cache(async () => {
-  const [levelStats, categories, wordTotal, approvedQuestions, users, blogs] =
-    await withPrismaRetry(() =>
-      Promise.all([
-        getLevelStats(),
-        prisma.word.groupBy({
-          by: ["category"],
-          where: PUBLIC_WORD_WHERE,
-          _count: { _all: true },
-        }),
-        prisma.word.count({ where: PUBLIC_WORD_WHERE }),
-        prisma.quizQuestion.count({ where: { isPending: false } }),
-        prisma.user.count(),
-        prisma.blog.count({ where: { published: true } }),
-      ])
+  try {
+    const [levelStats, categories, wordTotal, approvedQuestions, users, blogs] =
+      await withPrismaRetry(() =>
+        Promise.all([
+          getLevelStats(),
+          prisma.word.groupBy({
+            by: ["category"],
+            where: PUBLIC_WORD_WHERE,
+            _count: { _all: true },
+          }),
+          prisma.word.count({ where: PUBLIC_WORD_WHERE }),
+          prisma.quizQuestion.count({ where: { isPending: false } }),
+          prisma.user.count(),
+          prisma.blog.count({ where: { published: true } }),
+        ])
+      );
+
+    const categoryCounts = new Map(
+      categories.map((row) => [row.category, row._count._all])
     );
+    const oxford3000 = categoryCounts.get("Oxford3000") ?? 0;
+    const oxford5000 = categoryCounts.get("Oxford5000") ?? 0;
 
-  const categoryCounts = new Map(
-    categories.map((row) => [row.category, row._count._all])
-  );
-  const oxford3000 = categoryCounts.get("Oxford3000") ?? 0;
-  const oxford5000 = categoryCounts.get("Oxford5000") ?? 0;
-
-  return {
-    wordTotal,
-    approvedQuestions,
-    users,
-    publishedBlogs: blogs,
-    levelCounts: levelStats,
-    oxford3000,
-    oxford5000,
-    // Words whose category is neither Oxford list, e.g. the single `Random`
-    // entry. Stated explicitly on /about rather than left as an unexplained
-    // gap in the arithmetic.
-    unsourced: Math.max(0, wordTotal - oxford3000 - oxford5000),
-    // Same threshold the level pages and sitemap use, so "live levels" means
-    // one thing across the site.
-    liveLevels: levelStats.filter((s) => isLevelLive(s.count)).length,
-  };
+    return {
+      wordTotal,
+      approvedQuestions,
+      users,
+      publishedBlogs: blogs,
+      levelCounts: levelStats,
+      oxford3000,
+      oxford5000,
+      // Words whose category is neither Oxford list, e.g. the single `Random`
+      // entry. Stated explicitly on /about rather than left as an unexplained
+      // gap in the arithmetic.
+      unsourced: Math.max(0, wordTotal - oxford3000 - oxford5000),
+      // Same threshold the level pages and sitemap use, so "live levels" means
+      // one thing across the site.
+      liveLevels: levelStats.filter((s) => isLevelLive(s.count)).length,
+    };
+  } catch {
+    return {
+      wordTotal: 0,
+      approvedQuestions: 0,
+      users: 0,
+      publishedBlogs: 0,
+      levelCounts: VALID_LEVELS.map((level) => ({ level, count: 0 })),
+      oxford3000: 0,
+      oxford5000: 0,
+      unsourced: 0,
+      liveLevels: 0,
+    };
+  }
 });
 
 export type VocabularyFacetLevel = {
@@ -596,56 +630,66 @@ const LEVEL_ORDER = new Map<string, number>(
  * present in the server HTML without shipping the whole word bank.
  */
 export const getVocabularyFacets = cache(async (): Promise<VocabularyFacets> => {
-  const grouped = await withPrismaRetry(() =>
-    prisma.word.groupBy({
-      by: ["level", "category"],
-      where: PUBLIC_WORD_WHERE,
-      _count: { _all: true },
-    })
-  );
+  try {
+    const grouped = await withPrismaRetry(() =>
+      prisma.word.groupBy({
+        by: ["level", "category"],
+        where: PUBLIC_WORD_WHERE,
+        _count: { _all: true },
+      })
+    );
 
-  const byCategory = new Map<
-    string,
-    { label: string; total: number; levels: VocabularyFacetLevel[] }
-  >();
-  let totalWords = 0;
-  const levelTotals = new Set<string>();
+    const byCategory = new Map<
+      string,
+      { label: string; total: number; levels: VocabularyFacetLevel[] }
+    >();
+    let totalWords = 0;
+    const levelTotals = new Set<string>();
 
-  for (const row of grouped) {
-    const category = row.category || "Oxford5000";
-    const entry = byCategory.get(category) ?? {
-      label: formatCategoryLabel(category),
-      total: 0,
-      levels: [],
+    for (const row of grouped) {
+      const category = row.category || "Oxford5000";
+      const entry = byCategory.get(category) ?? {
+        label: formatCategoryLabel(category),
+        total: 0,
+        levels: [],
+      };
+      entry.total += row._count._all;
+      entry.levels.push({ level: row.level, total: row._count._all });
+      byCategory.set(category, entry);
+      totalWords += row._count._all;
+      levelTotals.add(row.level);
+    }
+
+    const sortedGroups = Array.from(byCategory.entries())
+      .sort((a, b) => b[1].total - a[1].total)
+      .map(([category, entry]) => ({
+        category,
+        label: entry.label,
+        total: entry.total,
+        levels: entry.levels
+          .filter((l) => l.total > 0)
+          .sort(
+            (a, b) =>
+              (LEVEL_ORDER.get(a.level) ?? 99) - (LEVEL_ORDER.get(b.level) ?? 99)
+          ),
+      }));
+
+    return {
+      totalWords,
+      categoryCount: byCategory.size,
+      levelCount: levelTotals.size,
+      categoryLabel: mainCategoryLabel(
+        Array.from(byCategory.keys()).map((category) => ({ category }))
+      ),
+      groups: sortedGroups,
     };
-    entry.total += row._count._all;
-    entry.levels.push({ level: row.level, total: row._count._all });
-    byCategory.set(category, entry);
-    totalWords += row._count._all;
-    levelTotals.add(row.level);
+  } catch {
+    return {
+      totalWords: 0,
+      categoryCount: 0,
+      levelCount: 0,
+      categoryLabel: "Oxford 5000",
+      groups: [],
+    };
   }
-
-  const sortedGroups = Array.from(byCategory.entries())
-    .sort((a, b) => b[1].total - a[1].total)
-    .map(([category, entry]) => ({
-      category,
-      label: entry.label,
-      total: entry.total,
-      levels: entry.levels
-        .filter((l) => l.total > 0)
-        .sort(
-          (a, b) =>
-            (LEVEL_ORDER.get(a.level) ?? 99) - (LEVEL_ORDER.get(b.level) ?? 99)
-        ),
-    }));
-
-  return {
-    totalWords,
-    categoryCount: byCategory.size,
-    levelCount: levelTotals.size,
-    categoryLabel: mainCategoryLabel(
-      Array.from(byCategory.keys()).map((category) => ({ category }))
-    ),
-    groups: sortedGroups,
-  };
 });

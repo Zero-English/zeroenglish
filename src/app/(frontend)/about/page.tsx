@@ -12,8 +12,6 @@ import {
 import { getAboutFacts } from "@/lib/data";
 
 const ABOUT_TITLE = "About Zero English | How the Word Lists Are Built";
-
-export const dynamic = "force-dynamic";
 const ABOUT_DESCRIPTION =
   "How Zero English builds its CEFR word lists: the six steps behind every entry, the Oxford 3000 and 5000 source lists, what is still missing, and how to report a mistake.";
 

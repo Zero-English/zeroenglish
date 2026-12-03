@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { VocabularyClient } from "@/components/vocabulary-client";
 import { getVocabularyFacets } from "@/lib/data";
 
-// Rendered dynamically at request time so Docker/offline builds do not require a live DB.
-export const dynamic = "force-dynamic";
+// Cached at the edge via ISR for 24 hours. Client auth hydration seamlessly takes over in browser.
+export const revalidate = 86400;
 
 export const metadata: Metadata = {
   title: "English Vocabulary List by CEFR Level | Zero English",
