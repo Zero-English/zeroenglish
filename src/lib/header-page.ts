@@ -36,6 +36,8 @@ const SEGMENT_LABELS: Record<string, { en: string; bn: string }> = {
   words: { en: "Vocabulary", bn: "শব্দভাণ্ডার" },
   word: { en: "Word", bn: "শব্দ" },
   grammar: { en: "Grammar", bn: "গ্রামার" },
+  conversations: { en: "Conversations", bn: "কনভারসেশন" },
+  common: { en: "Common Phrases", bn: "সাধারণ বাক্য" },
   quiz: { en: "Quiz", bn: "কুইজ" },
   written: { en: "Written", bn: "লিখিত" },
   news: { en: "News", bn: "নিউজ" },
@@ -214,6 +216,18 @@ export function getHeaderPage(pathname: string): HeaderPage | null {
       parentHref: `/vocabulary/${segments[1]}`,
       parentTitleEn: levelDisplay,
       parentTitleBn: levelDisplay,
+    };
+  }
+
+  // 2b. Conversations phrase detail /conversations/categories/[slug] -> parent is /conversations
+  if (segments[0] === "conversations" && segments[1] === "categories" && segments.length === 3) {
+    const phraseLabel = labelFromSegment(segments[2]);
+    return {
+      titleEn: phraseLabel,
+      titleBn: phraseLabel,
+      parentHref: "/conversations",
+      parentTitleEn: "Conversations",
+      parentTitleBn: "কনভারসেশন",
     };
   }
 

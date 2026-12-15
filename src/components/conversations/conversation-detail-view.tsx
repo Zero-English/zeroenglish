@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
-import { categoryToSlug, type ConversationItem } from "@/types/conversation";
+import type { ConversationItem } from "@/types/conversation";
 import { useSpeak } from "@/lib/use-speak";
 import styles from "./conversations.module.css";
 
@@ -143,34 +143,9 @@ export function ConversationDetailView({
     }
   };
 
-  const categoryHref = `/conversations/${categoryToSlug(item.category)}`;
-
   return (
     <div className={styles["conv-root"]}>
       <div className={styles["conv-container"]}>
-        <div className={styles["conv-subbar"]}>
-          <div className={styles["conv-subbar-side"]}>
-            <Link
-              href={categoryHref}
-              className={styles["conv-backbtn"]}
-              aria-label={`Back to ${item.category}`}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M15 5l-7 7 7 7" />
-              </svg>
-            </Link>
-          </div>
-          <h1 className={styles["conv-subbar-title"]}>{item.category}</h1>
-          <div className={styles["conv-subbar-side"]} />
-        </div>
-
         <section>
           <div className={styles["conv-detail-root"]}>
             <div className={styles["conv-group"]}>
