@@ -12,29 +12,6 @@ export function ConversationCategoryView({
   return (
     <div className={styles["conv-root"]}>
       <div className={styles["conv-container"]}>
-        <div className={styles["conv-subbar"]}>
-          <div className={styles["conv-subbar-side"]}>
-            <Link
-              href="/conversations"
-              className={styles["conv-backbtn"]}
-              aria-label="Back to Conversations"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M15 5l-7 7 7 7" />
-              </svg>
-            </Link>
-          </div>
-          <h1 className={styles["conv-subbar-title"]}>{categoryName}</h1>
-          <div className={styles["conv-subbar-side"]} />
-        </div>
-
         <section>
           <div className={styles["conv-section-h"]}>
             Phrases{" "}

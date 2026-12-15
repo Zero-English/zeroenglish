@@ -115,12 +115,6 @@ export function ConversationsClient({ initialData }: { initialData: Conversation
   return (
     <div className={styles["conv-root"]}>
       <div className={styles["conv-container"]}>
-        <div className={styles["conv-subbar"]}>
-          <div className={styles["conv-subbar-side"]} />
-          <h1 className={styles["conv-subbar-title"]}>Conversations</h1>
-          <div className={styles["conv-subbar-side"]} />
-        </div>
-
         <section>
           <div className={`${styles["conv-searchwrap"]} ${styles["conv-home-searchwrap"]}`}>
             <span className={styles["conv-search-ic"]} aria-hidden="true">
