@@ -337,7 +337,7 @@ function sortExams(exams: QuizExamPublicItem[]): QuizExamPublicItem[] {
 }
 
 const CARD =
-  "rounded-[26px] sm:rounded-[30px] border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1c1c1e] shadow-xs";
+  "rounded-[20px] border border-border/60 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)]";
 
 function ExamCardItem({
   exam,
@@ -445,7 +445,7 @@ function ExamCardItem({
           className={cn(
             "w-full h-11 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer shadow-sm",
             isOpen
-              ? "bg-[#242423] text-white hover:bg-black active:scale-[0.98] dark:bg-white dark:text-[#242423]"
+              ? "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98]"
               : "bg-black/[0.04] text-zinc-400 dark:bg-white/[0.04] dark:text-zinc-500",
           )}
         >
@@ -586,43 +586,23 @@ function ExamListView() {
   };
 
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-[#f8f8f6] text-[#242423] transition-colors duration-200 dark:bg-[#0c0c0e] dark:text-[#f3f3f2]">
-      <div className="relative px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl w-full space-y-5">
-          {/* Inset Sunken Header */}
-          <div className="rounded-[18px] sm:rounded-[22px] bg-[#f1f1ef] dark:bg-[#252528] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-black/[0.04] dark:border-white/[0.06]">
-            <div className="flex items-center gap-3">
-              <div className="size-11 rounded-[14px] bg-white text-[#242423] shadow-2xs dark:bg-white/10 dark:text-[#f3f3f2] flex items-center justify-center shrink-0">
-                <ClipboardList className="size-5" />
-              </div>
-              <div>
-                <h1 className="text-base sm:text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-                  {t("কুইজ পরীক্ষা", "Quiz Exams")}
-                </h1>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {t(
-                    "সাপ্তাহিক ও নির্ধারিত সময়সূচীর লাইভ পরীক্ষায় অংশ নিন এবং আপনার দক্ষতা যাচাই করুন।",
-                    "Join live scheduled tests, timed drills, and test your vocabulary mastery.",
-                  )}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 self-start sm:self-center">
-              {exams && exams.length > 0 && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1c1c1e] px-3 py-1 text-xs font-semibold text-zinc-700 dark:text-zinc-300 tabular-nums shadow-2xs">
-                  <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                  {t(`${exams.length}টি পরীক্ষা`, `${exams.length} exams`)}
-                </span>
-              )}
-              <Link
-                href="/quiz"
-                className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#1c1c1e] hover:bg-black/[0.03] dark:hover:bg-white/[0.05] px-3.5 py-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-200 transition-colors shadow-2xs"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                {t("সব কুইজ", "All Quizzes")}
-              </Link>
-            </div>
+    <div className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 pt-2 pb-4">
+      <div className="space-y-4">
+        {exams && exams.length > 0 && (
+          <div className="flex items-center justify-between px-0.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground tabular-nums">
+              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+              {t(`${exams.length}টি পরীক্ষা`, `${exams.length} exams`)}
+            </span>
+            <Link
+              href="/quiz"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {t("সব কুইজ", "All Quizzes")}
+            </Link>
           </div>
+        )}
 
           {exams === null ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -725,7 +705,6 @@ function ExamListView() {
           </DrawerContent>
         </Drawer>
       </div>
-    </div>
   );
 }
 
@@ -835,8 +814,8 @@ function ExamQuizView({
   }, []);
 
   return (
-    <div className="relative min-h-dvh flex flex-col bg-[#f8f8f6] text-[#242423] transition-colors duration-200 dark:bg-[#0c0c0e] dark:text-[#f3f3f2] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="w-full max-w-3xl mx-auto">
+    <div className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 pt-2 pb-4">
+      <div className="w-full">
         <div className={cn(CARD, "p-5 sm:p-7 relative overflow-hidden")}>
           {/* Top HUD */}
           <div className="flex items-center justify-between gap-3 mb-4">
@@ -876,7 +855,7 @@ function ExamQuizView({
           {/* Progress bar */}
           <div className="relative h-1.5 bg-black/[0.04] dark:bg-white/[0.06] rounded-full mb-6 overflow-hidden">
             <div
-              className="h-full rounded-full transition-all duration-300 ease-out bg-[#242423] dark:bg-white relative overflow-hidden"
+              className="h-full rounded-full transition-all duration-300 ease-out bg-primary relative overflow-hidden"
               style={{ width: `${progress}%` }}
             >
               <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/30 to-transparent" />
@@ -943,7 +922,7 @@ function ExamQuizView({
               <Button
                 onClick={handleNext}
                 size="lg"
-                className="px-8 rounded-full bg-[#242423] text-white hover:bg-black active:scale-[0.98] dark:bg-white dark:text-[#242423] font-semibold text-xs sm:text-sm shadow-sm cursor-pointer"
+                className="px-8 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] font-semibold text-xs sm:text-sm shadow-xs cursor-pointer"
               >
                 {currentIndex >= totalQuestions - 1
                   ? t("ফলাফল দেখুন", "See Results")
@@ -1112,8 +1091,8 @@ function ExamResultsView({
   }
 
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-[#f8f8f6] text-[#242423] transition-colors duration-200 dark:bg-[#0c0c0e] dark:text-[#f3f3f2] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="max-w-2xl mx-auto space-y-6">
+    <div className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 pt-2 pb-4">
+      <div className="space-y-5">
         <div className={cn(CARD, "p-6 sm:p-8 space-y-6")}>
           <div className="text-center">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
@@ -1231,7 +1210,7 @@ function ExamResultsView({
                 <Button
                   onClick={() => resetQuizExamState()}
                   size="lg"
-                  className="w-full sm:w-auto px-8 h-11 rounded-full bg-[#242423] text-white hover:bg-black active:scale-[0.98] dark:bg-white dark:text-[#242423] font-semibold text-xs sm:text-sm shadow-sm cursor-pointer"
+                  className="w-full sm:w-auto px-8 h-11 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] font-semibold text-xs sm:text-sm shadow-xs cursor-pointer"
                 >
                   {t("পরীক্ষার তালিকায় ফিরুন", "Back to Exam List")}
                 </Button>

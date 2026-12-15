@@ -1,52 +1,51 @@
 "use client";
 
-import { Plus, Trash2, Pencil, ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { Plus, X } from "lucide-react";
 import { useT } from "@/components/language-provider";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Field, FieldLabel } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
-import {
-  type DraftWord,
-  type WordLevelValue,
-  LEVEL_OPTIONS,
-  CATEGORY_OPTIONS,
-  POS_OPTIONS,
-  levelI18n,
-  posI18n,
-} from "./types";
+import { type DraftWord, type WordLevelValue } from "./types";
 
-function nextDraftId(): string {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
+const CARD =
+  "rounded-[20px] border border-border/60 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden";
+const SECTION_H =
+  "text-[12.5px] font-semibold uppercase tracking-[0.05em] text-muted-foreground mx-4 mt-5 mb-2";
+const FIELD = "px-4 py-3 border-t border-border/50 first:border-t-0";
+const LABEL = "block text-[12.5px] font-medium text-muted-foreground mb-1";
+const INPUT =
+  "w-full bg-transparent text-[15.5px] text-foreground placeholder:text-muted-foreground/50 outline-none";
 
-export function emptyWordDraft(overrides: Partial<DraftWord> = {}): DraftWord {
+const WORD_LEVELS: WordLevelValue[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
+const WORD_TYPES = [
+  "Noun",
+  "Verb",
+  "Adjective",
+  "Adverb",
+  "Pronoun",
+  "Preposition",
+  "Conjunction",
+  "Interjection",
+  "Phrasal Verb",
+  "Idiom",
+];
+
+export function emptyWordDraft(preset?: Partial<DraftWord>): DraftWord {
   return {
-    id: nextDraftId(),
-    word: "",
-    meaningBn: [""],
-    definitionEn: "",
-    definitionBn: "",
-    examplesEn: [],
-    examplesBn: [],
-    synonyms: [],
-    antonyms: [],
-    level: "A1",
-    category: "Oxford5000",
-    wordType: [],
-    ...overrides,
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    word: preset?.word ?? "",
+    meaningBn: preset?.meaningBn ?? [""],
+    definitionEn: preset?.definitionEn ?? "",
+    definitionBn: preset?.definitionBn ?? "",
+    examplesEn: preset?.examplesEn ?? [],
+    examplesBn: preset?.examplesBn ?? [],
+    synonyms: preset?.synonyms ?? [],
+    antonyms: preset?.antonyms ?? [],
+    level: preset?.level ?? "A1",
+    category: preset?.category ?? "Oxford5000",
+    wordType: preset?.wordType ?? [],
   };
 }
 
-function StringListEditor({
+export function StringListEditor({
   label,
   values,
   onChange,
@@ -55,334 +54,246 @@ function StringListEditor({
   label: string;
   values: string[];
   onChange: (next: string[]) => void;
-  placeholder?: string;
+  placeholder: string;
 }) {
   const t = useT();
+  const rows = values.length ? values : [""];
 
-  function update(index: number, value: string) {
-    const next = [...values];
-    next[index] = value;
+  function update(idx: number, val: string) {
+    const next = [...rows];
+    next[idx] = val;
     onChange(next);
   }
 
-  return (
-    <Field>
-      <FieldLabel className="w-full">
-        <span className="flex items-center justify-between mb-2">
-          {label}
-          <button
-            type="button"
-            onClick={() => onChange([...values, ""])}
-            className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 text-[0.6875rem] font-medium text-zinc-600 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            <Plus className="h-3 w-3" />
-            {t("যোগ করুন", "Add")}
-          </button>
-        </span>
-      </FieldLabel>
-      <div className="space-y-2">
-        {values.length === 0 ? (
-          <p className="text-xs text-zinc-400">
-            {t("এখনো কোনো আইটেম নেই।", "No items yet.")}
-          </p>
-        ) : null}
-        {values.map((v, i) => (
-          <div key={i} className="flex items-center gap-2">
-            <Input
-              value={v}
-              onChange={(e) => update(i, e.target.value)}
-              placeholder={placeholder}
-            />
-            {values.length > 1 ? (
-              <button
-                type="button"
-                onClick={() => onChange(values.filter((_, idx) => idx !== i))}
-                title={t("মুছুন", "Remove")}
-                aria-label={t("আইটেম মুছুন", "Remove item")}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-zinc-200 text-zinc-500 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            ) : null}
-          </div>
-        ))}
-      </div>
-    </Field>
-  );
-}
-
-function CategoryField({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (next: string) => void;
-}) {
-  const [mode, setMode] = useState<"select" | "custom">("select");
-  const t = useT();
-
-  return (
-    <Field>
-      <FieldLabel>{t("বিভাগ", "Category")}</FieldLabel>
-      {mode === "select" ? (
-        <div className="flex gap-1.5">
-          <Select value={value} onValueChange={onChange}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder={t("বিভাগ", "Category")} />
-            </SelectTrigger>
-            <SelectContent>
-              {CATEGORY_OPTIONS.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
-              {value && !CATEGORY_OPTIONS.includes(value) ? (
-                <SelectItem value={value}>{value}</SelectItem>
-              ) : null}
-            </SelectContent>
-          </Select>
-          <button
-            type="button"
-            onClick={() => setMode("custom")}
-            title={t("নতুন বিভাগ তৈরি করুন", "Create a custom category")}
-            aria-label={t("নতুন বিভাগ তৈরি করুন", "Create a custom category")}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-zinc-200 text-zinc-500 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            <Pencil className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      ) : (
-        <div className="flex gap-1.5">
-          <Input
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder={t("নতুন বিভাগ", "New category")}
-          />
-          <button
-            type="button"
-            onClick={() => setMode("select")}
-            title={t("তালিকা থেকে বেছে নিন", "Pick from the list")}
-            aria-label={t("তালিকা থেকে বেছে নিন", "Pick from the list")}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-zinc-200 text-zinc-500 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            <Pencil className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
-    </Field>
-  );
-}
-
-function PartsOfSpeechField({
-  value,
-  onChange,
-}: {
-  value: string[];
-  onChange: (next: string[]) => void;
-}) {
-  const t = useT();
-
-  function toggle(pos: string) {
-    onChange(
-      value.includes(pos) ? value.filter((p) => p !== pos) : [...value, pos]
-    );
+  function remove(idx: number) {
+    if (rows.length <= 1) {
+      onChange([""]);
+      return;
+    }
+    onChange(rows.filter((_, i) => i !== idx));
   }
 
   return (
-    <Field>
-      <FieldLabel>{t("পদের ধরন", "Part of speech")}</FieldLabel>
-      <div className="flex flex-wrap gap-1.5">
-        {POS_OPTIONS.map((pos) => {
-          const active = value.includes(pos);
-          return (
+    <div className={FIELD}>
+      <label className={LABEL}>{label}</label>
+      <div className="space-y-1.5">
+        {rows.map((val, idx) => (
+          <div key={idx} className="flex items-center gap-2 py-0.5">
+            <input
+              type="text"
+              value={val}
+              onChange={(e) => update(idx, e.target.value)}
+              placeholder={placeholder}
+              className="flex-1 min-w-0 bg-transparent border-b border-border/50 py-1.5 text-[15px] text-foreground placeholder:text-muted-foreground/50 outline-none"
+            />
             <button
-              key={pos}
               type="button"
-              onClick={() => toggle(pos)}
-              aria-pressed={active}
-              className={cn(
-                "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                active
-                  ? "border-violet-500 bg-violet-500/10 text-violet-600 dark:text-violet-300"
-                  : "border-zinc-200 text-zinc-500 hover:border-zinc-300 dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-600"
-              )}
+              onClick={() => remove(idx)}
+              aria-label={t("আইটেম মুছুন", "Remove")}
+              className="size-8 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
             >
-              {t(...posI18n(pos))}
+              <X className="size-3.5" />
             </button>
-          );
-        })}
+          </div>
+        ))}
       </div>
-    </Field>
+      <button
+        type="button"
+        onClick={() => onChange([...rows, ""])}
+        className="inline-flex items-center gap-1 text-[14px] font-semibold text-primary pt-2 cursor-pointer"
+      >
+        <Plus className="size-4" />
+        {t("যোগ করুন", "Add")}
+      </button>
+    </div>
   );
 }
 
-export function WordEditor({
-  value,
-  onChange,
-  defaultOptionalOpen = false,
-}: {
+interface WordEditorProps {
   value: DraftWord;
   onChange: (next: DraftWord) => void;
   defaultOptionalOpen?: boolean;
-}) {
-  const [optionalOpen, setOptionalOpen] = useState(defaultOptionalOpen);
+}
+
+export function WordEditor({ value, onChange }: WordEditorProps) {
   const t = useT();
 
-  const optionalFilled =
-    (value.examplesEn.some((s) => s.trim()) ? 1 : 0) +
-    (value.examplesBn.some((s) => s.trim()) ? 1 : 0) +
-    (value.synonyms.some((s) => s.trim()) ? 1 : 0) +
-    (value.antonyms.some((s) => s.trim()) ? 1 : 0);
+  function toggleWordType(wt: string) {
+    const exists = value.wordType.includes(wt);
+    onChange({
+      ...value,
+      wordType: exists
+        ? value.wordType.filter((x) => x !== wt)
+        : [...value.wordType, wt],
+    });
+  }
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-4">
-        <Field>
-          <FieldLabel>{t("শব্দ", "Word")}</FieldLabel>
-          <Input
+    <div>
+      <div className={cn(SECTION_H, "mt-1")}>{t("শব্দ", "Word")}</div>
+      <div className={CARD}>
+        <div className={FIELD}>
+          <label className={LABEL}>
+            {t("ইংরেজি শব্দ *", "English word *")}
+          </label>
+          <input
+            type="text"
             value={value.word}
-            placeholder={t("যেমন: serendipity", "e.g. serendipity")}
             onChange={(e) => onChange({ ...value, word: e.target.value })}
+            placeholder="e.g. brilliant"
+            className={INPUT}
           />
-        </Field>
-
-        <StringListEditor
-          label={t("অর্থ (বাংলা)", "Meaning (Bangla)")}
-          values={value.meaningBn}
-          onChange={(meaningBn) => onChange({ ...value, meaningBn })}
-          placeholder={t("শব্দের বাংলা অর্থ", "Word's Bangla meaning")}
-        />
-      </div>
-
-      <div className="border-t border-black/[0.06] pt-4 dark:border-white/[0.08]">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel>{t("সংজ্ঞা (ইংরেজি)", "Definition (English)")}</FieldLabel>
-            <Textarea
-              rows={3}
-              value={value.definitionEn}
-              placeholder={t(
-                "সংক্ষিপ্ত ইংরেজি সংজ্ঞা…",
-                "A short English definition…"
-              )}
-              onChange={(e) =>
-                onChange({ ...value, definitionEn: e.target.value })
-              }
-            />
-          </Field>
-          <Field>
-            <FieldLabel>{t("সংজ্ঞা (বাংলা)", "Definition (Bangla)")}</FieldLabel>
-            <Textarea
-              rows={3}
-              value={value.definitionBn}
-              placeholder={t(
-                "সংক্ষিপ্ত বাংলা সংজ্ঞা…",
-                "A short Bangla definition…"
-              )}
-              onChange={(e) =>
-                onChange({ ...value, definitionBn: e.target.value })
-              }
-            />
-          </Field>
         </div>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel>{t("লেভেল", "Level")}</FieldLabel>
-            <Select
-              value={value.level}
-              onValueChange={(level) =>
-                onChange({ ...value, level: level as WordLevelValue })
-              }
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LEVEL_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {t(...levelI18n(option.value))}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
+        <div className={FIELD}>
+          <label className={LABEL}>{t("লেভেল", "Level")}</label>
+          <div className="grid grid-cols-6 gap-0.5 rounded-[11px] bg-muted p-0.5">
+            {WORD_LEVELS.map((lv) => {
+              const active = value.level === lv;
+              return (
+                <button
+                  key={lv}
+                  type="button"
+                  onClick={() => onChange({ ...value, level: lv })}
+                  className={cn(
+                    "min-h-[34px] rounded-[9px] text-[13px] font-medium transition-all cursor-pointer",
+                    active
+                      ? "bg-card text-foreground font-semibold shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {lv}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-          <CategoryField
+        <div className={FIELD}>
+          <label className={LABEL}>{t("ক্যাটাগরি", "Category")}</label>
+          <input
+            type="text"
             value={value.category}
-            onChange={(category) => onChange({ ...value, category })}
+            onChange={(e) => onChange({ ...value, category: e.target.value })}
+            placeholder="Oxford5000"
+            className={INPUT}
           />
         </div>
 
-        <div className="mt-4">
-          <PartsOfSpeechField
-            value={value.wordType}
-            onChange={(wordType) => onChange({ ...value, wordType })}
-          />
+        <div className={FIELD}>
+          <label className={LABEL}>
+            {t("শব্দের ধরন (Parts of Speech)", "Word type (Parts of Speech)")}
+          </label>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {WORD_TYPES.map((wt) => {
+              const active = value.wordType.includes(wt);
+              return (
+                <button
+                  key={wt}
+                  type="button"
+                  onClick={() => toggleWordType(wt)}
+                  className={cn(
+                    "px-3.5 py-1.5 rounded-full text-[13.5px] font-medium transition-colors cursor-pointer",
+                    active
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-foreground hover:bg-muted/80"
+                  )}
+                >
+                  {wt}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <div className="rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
-        <button
-          type="button"
-          onClick={() => setOptionalOpen((open) => !open)}
-          className="flex w-full items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.04]"
-        >
-          <span className="flex items-center gap-2">
-            <ChevronDown
-              className={cn(
-                "size-4 text-zinc-400 transition-transform dark:text-zinc-500",
-                optionalOpen && "rotate-180"
-              )}
-            />
-            <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-              {t("উদাহরণ, সমার্থক ও বিপরীত শব্দ", "Examples, synonyms & antonyms")}
-            </span>
-          </span>
-          <span className="text-[11px] font-semibold text-zinc-400 dark:text-zinc-500">
-            {optionalFilled > 0
-              ? t(`${optionalFilled}টি পূরণ হয়েছে`, `${optionalFilled} filled`)
-              : t("ঐচ্ছিক", "Optional")}
-          </span>
-        </button>
-        {optionalOpen ? (
-          <div className="space-y-4 border-t border-black/[0.06] p-4 dark:border-white/[0.08]">
+      <div className="grid lg:grid-cols-2 lg:gap-5">
+        <div>
+          <div className={SECTION_H}>{t("বাংলা অর্থ", "Bangla Meanings")}</div>
+          <div className={CARD}>
             <StringListEditor
-              label={t("উদাহরণ বাক্য (ইংরেজি)", "Example sentences (English)")}
-              values={value.examplesEn}
-              onChange={(examplesEn) => onChange({ ...value, examplesEn })}
-              placeholder={t(
-                "যেমন: Finding the lost ring was a serendipity.",
-                "e.g. Finding the lost ring was a serendipity."
-              )}
+              label={t("অর্থসমূহ (বাংলা) *", "Meanings (বাংলা) *")}
+              values={value.meaningBn}
+              onChange={(meaningBn) => onChange({ ...value, meaningBn })}
+              placeholder={t("বাংলা অর্থ", "Bangla meaning")}
             />
+          </div>
 
-            <StringListEditor
-              label={t("উদাহরণ বাক্য (বাংলা)", "Example sentences (Bangla)")}
-              values={value.examplesBn}
-              onChange={(examplesBn) => onChange({ ...value, examplesBn })}
-              placeholder={t(
-                "বাংলায় একটি উদাহরণ বাক্য",
-                "An example sentence in Bangla"
-              )}
-            />
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <StringListEditor
-                label={t("সমার্থক শব্দ", "Synonyms")}
-                values={value.synonyms}
-                onChange={(synonyms) => onChange({ ...value, synonyms })}
-                placeholder={t("যেমন: luck, chance", "e.g. luck, chance")}
+          <div className={SECTION_H}>{t("সংজ্ঞা", "Definitions")}</div>
+          <div className={CARD}>
+            <div className={FIELD}>
+              <label className={LABEL}>
+                {t("সংজ্ঞা (ইংরেজি)", "Definition (English)")}
+              </label>
+              <textarea
+                rows={2}
+                value={value.definitionEn}
+                onChange={(e) =>
+                  onChange({ ...value, definitionEn: e.target.value })
+                }
+                placeholder={t(
+                  "শব্দটির ইংরেজি সংজ্ঞা",
+                  "What the word means"
+                )}
+                className={cn(INPUT, "resize-y leading-relaxed")}
               />
-              <StringListEditor
-                label={t("বিপরীত শব্দ", "Antonyms")}
-                values={value.antonyms}
-                onChange={(antonyms) => onChange({ ...value, antonyms })}
-                placeholder={t("যেমন: misfortune", "e.g. misfortune")}
+            </div>
+
+            <div className={FIELD}>
+              <label className={LABEL}>
+                {t("সংজ্ঞা (বাংলা)", "Definition (বাংলা)")}
+              </label>
+              <textarea
+                rows={2}
+                value={value.definitionBn}
+                onChange={(e) =>
+                  onChange({ ...value, definitionBn: e.target.value })
+                }
+                placeholder={t("বাংলায় সংজ্ঞা", "Definition in Bangla")}
+                className={cn(INPUT, "resize-y leading-relaxed")}
               />
             </div>
           </div>
-        ) : null}
+        </div>
+
+        <div>
+          <div className={SECTION_H}>{t("উদাহরণ", "Examples")}</div>
+          <div className={CARD}>
+            <StringListEditor
+              label={t(
+                "উদাহরণ বাক্য (ইংরেজি)",
+                "Example sentences (English)"
+              )}
+              values={value.examplesEn}
+              onChange={(examplesEn) => onChange({ ...value, examplesEn })}
+              placeholder="Example sentence"
+            />
+            <StringListEditor
+              label={t("উদাহরণ বাক্য (বাংলা)", "Example sentences (বাংলা)")}
+              values={value.examplesBn}
+              onChange={(examplesBn) => onChange({ ...value, examplesBn })}
+              placeholder="উদাহরণ বাক্য"
+            />
+          </div>
+
+          <div className={SECTION_H}>
+            {t("সম্পর্কিত শব্দ", "Related Words")}
+          </div>
+          <div className={CARD}>
+            <StringListEditor
+              label={t("সমার্থক শব্দ (Synonyms)", "Synonyms")}
+              values={value.synonyms}
+              onChange={(synonyms) => onChange({ ...value, synonyms })}
+              placeholder="Synonym"
+            />
+            <StringListEditor
+              label={t("বিপরীত শব্দ (Antonyms)", "Antonyms")}
+              values={value.antonyms}
+              onChange={(antonyms) => onChange({ ...value, antonyms })}
+              placeholder="Antonym"
+            />
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -395,8 +306,7 @@ export type WordDraftValidationError =
 
 export function validateWordDraft(d: DraftWord): WordDraftValidationError | null {
   if (!d.word.trim()) return "word-required";
-  if (d.meaningBn.every((m) => !m.trim()))
-    return "meaning-required";
+  if (d.meaningBn.every((m) => !m.trim())) return "meaning-required";
   return null;
 }
 

@@ -72,7 +72,7 @@ const TIME_OPTIONS = [15, 20, 30];
 const DIFFICULTY_OPTIONS: DifficultyLevel[] = ["EASY", "MEDIUM", "HARD"];
 
 const CARD =
-  "rounded-[26px] sm:rounded-[30px] border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1c1c1e] shadow-xs";
+  "rounded-[20px] border border-border/60 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)]";
 
 function shuffleArray<T>(arr: T[]): T[] {
   const shuffled = [...arr];
@@ -478,43 +478,17 @@ export function QuizMistakesClient() {
   const letters = ["A", "B", "C", "D", "E", "F"];
 
   const activeStyle =
-    "rounded-full bg-[#242423] text-white shadow-2xs dark:bg-white dark:text-[#242423] font-semibold";
+    "rounded-full bg-primary text-primary-foreground shadow-2xs font-semibold";
   const idleStyle =
-    "rounded-full bg-[#f1f1ef] dark:bg-[#252528] border border-black/[0.04] dark:border-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] font-medium";
+    "rounded-full bg-muted border border-border/50 text-foreground hover:bg-muted/80 font-medium";
 
   return (
-    <div className="relative min-h-[85dvh] bg-[#f8f8f6] text-[#242423] transition-colors duration-200 dark:bg-[#0c0c0e] dark:text-[#f3f3f2] px-4 py-6 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 pt-2 pb-4">
       {/* ========================================================================= */}
       {/* 1. CONFIGURATION VIEW */}
       {/* ========================================================================= */}
       {phase === "config" && (
-        <div className="mx-auto max-w-2xl space-y-5">
-          {/* Inset Sunken Header */}
-          <div className="rounded-[18px] sm:rounded-[22px] bg-[#f1f1ef] dark:bg-[#252528] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-black/[0.04] dark:border-white/[0.06]">
-            <div className="flex items-center gap-3">
-              <div className="size-11 rounded-[14px] bg-white text-[#242423] shadow-2xs dark:bg-white/10 dark:text-[#f3f3f2] flex items-center justify-center shrink-0">
-                <RefreshCw className="size-5 text-rose-500" />
-              </div>
-              <div>
-                <h1 className="text-base sm:text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-                  {t("ভুল উত্তর পুনর্বিবেচনা পরীক্ষা", "Mistake Bank Exam")}
-                </h1>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {t(
-                    "পূর্বে ভুল হওয়া প্রশ্নগুলো পুনরায় অনুশীলন করে ১০০% মাস্টারি অর্জন করুন।",
-                    "Retest questions you missed to achieve full mastery.",
-                  )}
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/quiz"
-              className="inline-flex self-start sm:self-center items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#1c1c1e] hover:bg-black/[0.03] dark:hover:bg-white/[0.05] px-3.5 py-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-200 transition-colors shadow-2xs"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {t("সব কুইজ", "All Quizzes")}
-            </Link>
-          </div>
+        <div className="space-y-4">
 
           {!isGoogle ? (
             <div className={cn(CARD, "p-6 sm:p-8 text-center space-y-4")}>
@@ -832,7 +806,7 @@ export function QuizMistakesClient() {
                   size="lg"
                   onClick={handleStart}
                   disabled={starting || availableCount === 0}
-                  className="w-full h-12 rounded-full bg-[#242423] text-white hover:bg-black active:scale-[0.98] dark:bg-white dark:text-[#242423] font-semibold text-sm shadow-sm transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] font-semibold text-[15px] shadow-xs transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {starting
                     ? t("তৈরি হচ্ছে…", "Preparing…")
@@ -860,7 +834,7 @@ export function QuizMistakesClient() {
       {/* ========================================================================= */}
       {phase === "quiz" && currentQ && (
         <div className="relative min-h-dvh flex flex-col px-4 py-8 sm:px-6 lg:px-8">
-          <div className="w-full max-w-3xl mx-auto">
+          <div className="w-full">
             <div className={cn(CARD, "p-5 sm:p-7 relative overflow-hidden")}>
               {/* Top bar HUD */}
               <div className="flex items-center justify-between gap-3 mb-4">
@@ -908,7 +882,7 @@ export function QuizMistakesClient() {
               {/* Progress track */}
               <div className="relative h-1.5 w-full bg-black/[0.04] dark:bg-white/[0.06] rounded-full mb-6 overflow-hidden">
                 <div
-                  className="h-full rounded-full transition-all duration-300 ease-out bg-[#242423] dark:bg-white relative overflow-hidden"
+                  className="h-full rounded-full transition-all duration-300 ease-out bg-primary relative overflow-hidden"
                   style={{ width: `${progress}%` }}
                 >
                   <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/30 to-transparent" />
@@ -1025,7 +999,7 @@ export function QuizMistakesClient() {
                   <Button
                     onClick={handleNext}
                     size="lg"
-                    className="px-8 rounded-full bg-[#242423] text-white hover:bg-black active:scale-[0.98] dark:bg-white dark:text-[#242423] font-semibold text-xs sm:text-sm shadow-sm cursor-pointer"
+                    className="px-8 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] font-semibold text-xs sm:text-sm shadow-xs cursor-pointer"
                   >
                     {currentIndex >= totalQuestions - 1
                       ? t("ফলাফল দেখুন", "See Results")
@@ -1042,7 +1016,7 @@ export function QuizMistakesClient() {
       {/* 3. RESULTS VIEW */}
       {/* ========================================================================= */}
       {phase === "results" && (
-        <div className="mx-auto max-w-2xl space-y-6">
+        <div className="space-y-5">
           <div className={cn(CARD, "p-6 sm:p-8 text-center space-y-5")}>
             <div className="mx-auto flex size-14 items-center justify-center rounded-[18px] bg-white text-[#242423] shadow-2xs dark:bg-white/10 dark:text-[#f3f3f2]">
               <Trophy className="size-7 text-amber-500" />
@@ -1108,7 +1082,7 @@ export function QuizMistakesClient() {
             <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
               <Button
                 onClick={handleRestart}
-                className="flex-1 h-11 rounded-full bg-[#242423] text-white hover:bg-black active:scale-[0.98] dark:bg-white dark:text-[#242423] font-semibold gap-1.5 text-xs sm:text-sm cursor-pointer shadow-sm"
+                className="flex-1 h-11 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] font-semibold gap-1.5 text-xs sm:text-sm cursor-pointer shadow-xs"
               >
                 <RotateCcw className="size-4" />
                 <span>{t("আবার পরীক্ষা দিন", "Retake Exam")}</span>

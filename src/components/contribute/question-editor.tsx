@@ -1,44 +1,44 @@
 "use client";
 
-import { Plus, Trash2, Circle, CheckCircle2, ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { ChevronDown, Plus, X } from "lucide-react";
 import { useT } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Field, FieldLabel } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import {
   type DraftQuestion,
   type DifficultyLevelValue,
   QUIZ_TYPE_FALLBACKS,
-  DIFFICULTY_OPTIONS,
   CLASS_OPTIONS,
   quizTypeI18n,
-  difficultyI18n,
 } from "./types";
 
-type QuizTypeOption = { value: string; label: string };
+const CARD =
+  "rounded-[20px] border border-border/60 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden";
+const FIELD = "px-4 py-3 border-t border-border/50 first:border-t-0";
+const LABEL = "block text-[12.5px] font-medium text-muted-foreground mb-1";
+const INPUT =
+  "w-full bg-transparent text-[15.5px] text-foreground placeholder:text-muted-foreground/50 outline-none";
 
-export function emptyDraft(overrides: Partial<DraftQuestion> = {}): DraftQuestion {
+const DIFFICULTIES: DifficultyLevelValue[] = ["EASY", "MEDIUM", "HARD"];
+
+export function emptyDraft(preset?: Partial<DraftQuestion>): DraftQuestion {
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    quizType: "",
-    questionText: "",
-    options: ["", ""],
-    difficultyLevel: "EASY",
-    answer: "",
-    explanation: "",
-    class: [],
-    ...overrides,
+    quizType: preset?.quizType ?? "Grammar",
+    questionText: preset?.questionText ?? "",
+    options: preset?.options ?? ["", "", "", ""],
+    difficultyLevel: preset?.difficultyLevel ?? "EASY",
+    answer: preset?.answer ?? "",
+    explanation: preset?.explanation ?? "",
+    class: preset?.class ?? [],
   };
+}
+
+interface QuestionEditorProps {
+  value: DraftQuestion;
+  onChange: (next: DraftQuestion) => void;
+  typeOptions: { value: string; label: string }[];
+  defaultOptionalOpen?: boolean;
 }
 
 export function QuestionEditor({
@@ -46,24 +46,29 @@ export function QuestionEditor({
   onChange,
   typeOptions,
   defaultOptionalOpen = false,
-}: {
-  value: DraftQuestion;
-  onChange: (next: DraftQuestion) => void;
-  typeOptions: QuizTypeOption[];
-  defaultOptionalOpen?: boolean;
-}) {
-  const [optionalOpen, setOptionalOpen] = useState(defaultOptionalOpen);
+}: QuestionEditorProps) {
   const t = useT();
+  const [optionalOpen, setOptionalOpen] = useState(
+    defaultOptionalOpen || Boolean(value.explanation || value.class.length)
+  );
 
-  const optionalFilled =
-    (value.explanation.trim() ? 1 : 0) + (value.class.length > 0 ? 1 : 0);
+  const filledOptions = value.options.map((o) => o.trim()).filter(Boolean);
+  const effectiveTypes = typeOptions.length ? typeOptions : QUIZ_TYPE_FALLBACKS;
 
-  function handleOptionsChange(options: string[]) {
-    const nonEmpty = options.map((o) => o.trim()).filter(Boolean);
-    const nextAnswer = nonEmpty.includes(value.answer.trim())
-      ? value.answer.trim()
-      : (nonEmpty[0] ?? "");
-    onChange({ ...value, options, answer: nextAnswer });
+  function updateOption(idx: number, nextVal: string) {
+    const prevVal = value.options[idx];
+    const nextOptions = value.options.map((o, i) => (i === idx ? nextVal : o));
+    const nextAnswer =
+      value.answer === prevVal ? nextVal.trim() : value.answer;
+    onChange({ ...value, options: nextOptions, answer: nextAnswer });
+  }
+
+  function removeOption(idx: number) {
+    if (value.options.length <= 2) return;
+    const removed = value.options[idx];
+    const nextOptions = value.options.filter((_, i) => i !== idx);
+    const nextAnswer = value.answer === removed ? "" : value.answer;
+    onChange({ ...value, options: nextOptions, answer: nextAnswer });
   }
 
   function toggleClass(cls: string) {
@@ -76,217 +81,208 @@ export function QuestionEditor({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field>
-          <FieldLabel>{t("কুইজের ধরন", "Quiz type")}</FieldLabel>
-          <Select
-            value={value.quizType}
-            onValueChange={(quizType) => onChange({ ...value, quizType })}
-          >
-            <SelectTrigger>
-              <SelectValue
-                placeholder={t("কুইজের ধরন বেছে নিন", "Select a quiz type")}
-              />
-            </SelectTrigger>
-            <SelectContent>
-              {(typeOptions.length ? typeOptions : QUIZ_TYPE_FALLBACKS).map(
-                (option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {t(...quizTypeI18n(option.value))}
-                  </SelectItem>
-                )
-              )}
-            </SelectContent>
-          </Select>
-        </Field>
-
-        <Field>
-          <FieldLabel>{t("কঠিনতা", "Difficulty")}</FieldLabel>
-          <Select
-            value={value.difficultyLevel}
-            onValueChange={(difficultyLevel) =>
-              onChange({
-                ...value,
-                difficultyLevel: difficultyLevel as DifficultyLevelValue,
-              })
-            }
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {DIFFICULTY_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {t(...difficultyI18n(option.value))}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
+    <div className="space-y-1">
+      <div className="text-[12.5px] font-semibold uppercase tracking-[0.05em] text-muted-foreground mx-4 mt-1 mb-2">
+        {t("প্রশ্ন", "Question")}
       </div>
 
-      <Field>
-        <FieldLabel>{t("প্রশ্নের লেখা", "Question text")}</FieldLabel>
-        <Textarea
-          rows={3}
-          value={value.questionText}
-          placeholder={t("প্রশ্নটি লিখুন…", "Type the question…")}
-          onChange={(e) => onChange({ ...value, questionText: e.target.value })}
-        />
-      </Field>
-
-      <Field>
-        <div className="flex items-center justify-between">
-          <FieldLabel>{t("অপশনসমূহ", "Options")}</FieldLabel>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => handleOptionsChange([...value.options, ""])}
+      <div className={CARD}>
+        <div className={FIELD}>
+          <label className={LABEL}>{t("কুইজের ধরন", "Quiz type")}</label>
+          <select
+            value={value.quizType}
+            onChange={(e) => onChange({ ...value, quizType: e.target.value })}
+            className={cn(INPUT, "cursor-pointer")}
           >
-            <Plus className="h-4 w-4" />
-            {t("অপশন যোগ করুন", "Add option")}
-          </Button>
+            {effectiveTypes.map((opt) => (
+              <option
+                key={opt.value}
+                value={opt.value}
+                className="bg-card text-foreground"
+              >
+                {t(...quizTypeI18n(opt.value))}
+              </option>
+            ))}
+          </select>
         </div>
-        <div className="space-y-2">
-          {value.options.map((option, i) => {
-            const isAnswer = option.trim() === value.answer.trim();
-            return (
-              <div key={i} className="flex items-center gap-2">
+
+        <div className={FIELD}>
+          <label className={LABEL}>
+            {t("প্রশ্নের লেখা *", "Question text *")}
+          </label>
+          <textarea
+            rows={2}
+            value={value.questionText}
+            onChange={(e) =>
+              onChange({ ...value, questionText: e.target.value })
+            }
+            placeholder={t("প্রশ্নটি লিখুন…", "Write the question")}
+            className={cn(INPUT, "resize-y leading-relaxed")}
+          />
+        </div>
+
+        <div className={FIELD}>
+          <label className={LABEL}>
+            {t("অপশনসমূহ * (কমপক্ষে ২টি)", "Options * (minimum 2)")}
+          </label>
+          <div className="space-y-1.5">
+            {value.options.map((opt, idx) => (
+              <div key={idx} className="flex items-center gap-2 py-0.5">
+                <span className="w-5 text-sm font-semibold text-muted-foreground shrink-0">
+                  {String.fromCharCode(65 + idx)}
+                </span>
+                <input
+                  type="text"
+                  value={opt}
+                  onChange={(e) => updateOption(idx, e.target.value)}
+                  placeholder={`Option ${idx + 1}`}
+                  className="flex-1 min-w-0 bg-transparent border-b border-border/50 py-1.5 text-[15px] text-foreground placeholder:text-muted-foreground/50 outline-none"
+                />
                 <button
                   type="button"
-                  aria-label={
-                    isAnswer
-                      ? t("সঠিক উত্তর", "Correct answer")
-                      : t("সঠিক উত্তর চিহ্নিত করুন", "Mark as correct answer")
+                  onClick={() => removeOption(idx)}
+                  disabled={value.options.length <= 2}
+                  aria-label={t("অপশন মুছুন", "Remove option")}
+                  className="size-8 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-35 cursor-pointer shrink-0"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              onChange({ ...value, options: [...value.options, ""] })
+            }
+            className="inline-flex items-center gap-1 text-[14px] font-semibold text-primary pt-2.5 cursor-pointer"
+          >
+            <Plus className="size-4" />
+            {t("অপশন যোগ করুন", "Add option")}
+          </button>
+        </div>
+
+        <div className={FIELD}>
+          <label className={LABEL}>
+            {t("সঠিক উত্তর *", "Correct answer *")}
+          </label>
+          <select
+            value={value.answer}
+            onChange={(e) => onChange({ ...value, answer: e.target.value })}
+            className={cn(INPUT, "cursor-pointer")}
+          >
+            {filledOptions.length === 0 ? (
+              <option value="" className="bg-card text-muted-foreground">
+                {t("আগে অপশন লিখুন", "Add options first")}
+              </option>
+            ) : (
+              <>
+                <option value="" className="bg-card text-muted-foreground">
+                  {t("সঠিক উত্তর নির্বাচন করুন", "Select correct answer")}
+                </option>
+                {filledOptions.map((opt, idx) => (
+                  <option
+                    key={`${opt}-${idx}`}
+                    value={opt}
+                    className="bg-card text-foreground"
+                  >
+                    {opt}
+                  </option>
+                ))}
+              </>
+            )}
+          </select>
+        </div>
+
+        <div className={FIELD}>
+          <label className={LABEL}>{t("কঠিনতা", "Difficulty")}</label>
+          <div className="grid grid-cols-3 gap-0.5 rounded-[11px] bg-muted p-0.5">
+            {DIFFICULTIES.map((diff) => {
+              const active = value.difficultyLevel === diff;
+              return (
+                <button
+                  key={diff}
+                  type="button"
+                  onClick={() =>
+                    onChange({ ...value, difficultyLevel: diff })
                   }
-                  title={
-                    isAnswer
-                      ? t("সঠিক উত্তর", "Correct answer")
-                      : t("সঠিক উত্তর চিহ্নিত করুন", "Mark as correct answer")
-                  }
-                  onClick={() => onChange({ ...value, answer: option.trim() })}
                   className={cn(
-                    "flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full transition-colors",
-                    isAnswer
-                      ? "bg-emerald-500 text-white"
-                      : "text-zinc-300 hover:text-zinc-500 dark:text-zinc-600 dark:hover:text-zinc-400"
+                    "min-h-[34px] rounded-[9px] text-[13px] font-medium transition-all cursor-pointer",
+                    active
+                      ? "bg-card text-foreground font-semibold shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  {isAnswer ? (
-                    <CheckCircle2 className="h-5 w-5" />
-                  ) : (
-                    <Circle className="h-5 w-5" />
-                  )}
+                  {diff}
                 </button>
-                <Input
-                  value={option}
-                  placeholder={t(`অপশন ${i + 1}`, `Option ${i + 1}`)}
-                  onChange={(e) => {
-                    const next = [...value.options];
-                    next[i] = e.target.value;
-                    handleOptionsChange(next);
-                  }}
-                />
-                {value.options.length > 2 ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("অপশন মুছুন", "Remove option")}
-                    onClick={() =>
-                      handleOptionsChange(
-                        value.options.filter((_, idx) => idx !== i)
-                      )
-                    }
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                ) : null}
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-      </Field>
 
-      <div className="rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
-        <button
-          type="button"
-          onClick={() => setOptionalOpen((open) => !open)}
-          className="flex w-full items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.04]"
-        >
-          <span className="flex items-center gap-2">
+        <div className="border-t border-border/50">
+          <button
+            type="button"
+            onClick={() => setOptionalOpen((o) => !o)}
+            className="flex w-full items-center justify-between px-4 py-3.5 text-[15px] font-semibold text-foreground hover:bg-muted/40 transition-colors cursor-pointer"
+          >
+            <span>{t("ঐচ্ছিক বিবরণ", "Optional details")}</span>
             <ChevronDown
               className={cn(
-                "size-4 text-zinc-400 transition-transform dark:text-zinc-500",
+                "size-4 text-muted-foreground transition-transform",
                 optionalOpen && "rotate-180"
               )}
             />
-            <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-              {t("ঐচ্ছিক বিবরণ", "Optional details")}
-            </span>
-          </span>
-          <span
-            className={cn(
-              "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-              optionalFilled > 0
-                ? "bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
-                : "bg-black/[0.04] text-zinc-500 dark:bg-white/[0.06] dark:text-zinc-400"
-            )}
-          >
-            {optionalFilled > 0
-              ? t(`${optionalFilled}টি পূরণ হয়েছে`, `${optionalFilled} filled`)
-              : t("ব্যাখ্যা ও শ্রেণি", "Explanation & classes")}
-          </span>
-        </button>
-        {optionalOpen ? (
-          <div
-            className={cn(
-              "space-y-4 border-t p-4",
-              "border-black/[0.06] dark:border-white/[0.08]"
-            )}
-          >
-            <Field>
-              <FieldLabel>{t("ব্যাখ্যা (ঐচ্ছিক)", "Explanation (optional)")}</FieldLabel>
-              <Textarea
-                rows={2}
-                value={value.explanation}
-                placeholder={t(
-                  "শিক্ষার্থীদের উত্তর বুঝতে সাহায্য করুন…",
-                  "Help learners understand the answer…"
-                )}
-                onChange={(e) =>
-                  onChange({ ...value, explanation: e.target.value })
-                }
-              />
-            </Field>
+          </button>
 
-            <Field>
-              <FieldLabel>{t("শ্রেণি (ঐচ্ছিক)", "Classes (optional)")}</FieldLabel>
-              <div className="flex flex-wrap gap-1.5">
-                {CLASS_OPTIONS.map((cls) => {
-                  const active = value.class.includes(cls);
-                  return (
-                    <button
-                      key={cls}
-                      type="button"
-                      onClick={() => toggleClass(cls)}
-                      className={cn(
-                        "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                        active
-                          ? "border-primary bg-primary/10 text-primary"
-                          : "border-zinc-200 text-zinc-500 hover:border-zinc-300 dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-600"
-                      )}
-                    >
-                      {cls}
-                    </button>
-                  );
-                })}
+          {optionalOpen ? (
+            <div className="divide-y divide-border/50 border-t border-border/50">
+              <div className={FIELD}>
+                <label className={LABEL}>
+                  {t("ব্যাখ্যা (ঐচ্ছিক)", "Explanation")}
+                </label>
+                <textarea
+                  rows={2}
+                  value={value.explanation}
+                  onChange={(e) =>
+                    onChange({ ...value, explanation: e.target.value })
+                  }
+                  placeholder={t(
+                    "কেন এই উত্তরটি সঠিক…",
+                    "Why this answer is correct"
+                  )}
+                  className={cn(INPUT, "resize-y leading-relaxed")}
+                />
               </div>
-            </Field>
-          </div>
-        ) : null}
+
+              <div className={FIELD}>
+                <label className={LABEL}>
+                  {t("শ্রেণি / লেভেল ট্যাগ", "Class / level tags")}
+                </label>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {CLASS_OPTIONS.map((cls) => {
+                    const active = value.class.includes(cls);
+                    return (
+                      <button
+                        key={cls}
+                        type="button"
+                        onClick={() => toggleClass(cls)}
+                        className={cn(
+                          "px-3.5 py-1.5 rounded-full text-[13.5px] font-medium transition-colors cursor-pointer",
+                          active
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-foreground hover:bg-muted/80"
+                        )}
+                      >
+                        {cls}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );

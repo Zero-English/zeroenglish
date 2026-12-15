@@ -375,6 +375,7 @@ model User {
   grammarBookmarks           UserGrammarBookmark[]
   conversationProgress       UserConversationProgress[]
   conversationBookmarks      UserConversationBookmark[]
+  addedConversations         Conversation[]
   relatedCombinedExamResults CombinedExamResult[]
   createdTemplates           VisualTemplate[]      @relation("CreatedTemplates")
   dailyRoutine               UserDailyRoutine?
@@ -658,6 +659,9 @@ model Conversation {
   usageNote     String
   avoidNote     String
   isCommon      Boolean           @default(true)
+  isPending     Boolean           @default(false)
+  addedByUserId Int?
+  addedBy       User?             @relation(fields: [addedByUserId], references: [id], onDelete: SetNull)
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
 

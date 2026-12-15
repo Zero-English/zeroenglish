@@ -44,7 +44,7 @@ const DIFFICULTY_STYLE: Record<string, { label: string; style: string }> = {
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
 const CARD =
-  "rounded-2xl border border-black/[0.06] bg-white/70 backdrop-blur-xl shadow-[0_1px_2px_rgba(16,24,40,0.04),0_10px_30px_-12px_rgba(16,24,40,0.10)] dark:border-white/[0.08] dark:bg-zinc-900/60";
+  "rounded-[20px] border border-border/60 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)]";
 
 export function QuizQuestionView({ question }: QuizQuestionViewProps) {
   const difficulty = DIFFICULTY_STYLE[question.difficultyLevel] ?? {
@@ -53,8 +53,8 @@ export function QuizQuestionView({ question }: QuizQuestionViewProps) {
   };
 
   return (
-    <div className="px-4 py-8 sm:px-6 lg:px-8 max-w-4xl mx-auto">
-      <div className="flex items-center justify-between gap-4 mb-6">
+    <div className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 pt-2 pb-4">
+      <div className="flex items-center justify-between gap-4 mb-4">
         <QuizBackLink />
         <QuizPosterModal quizId={question.id} />
       </div>

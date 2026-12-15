@@ -26,6 +26,7 @@ import {
   Shield,
   LogOut,
   ChevronRight,
+  SquarePen,
 } from "lucide-react";
 
 import { useLanguage } from "@/components/language-provider";
@@ -79,6 +80,7 @@ export function LoggedInHeader() {
 
   const user = session?.user;
   const isAdmin = user?.role === "admin";
+  const canContribute = user?.role === "admin" || user?.role === "contributor";
   const currentTheme = theme === "system" ? systemTheme : theme;
 
   const segments = pathname.split("/").filter(Boolean);
@@ -342,9 +344,14 @@ export function LoggedInHeader() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.14 }}
-              className="mx-auto grid h-[56px] md:h-[60px] max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] grid-cols-[48px_1fr_48px] md:grid-cols-[56px_1fr_56px] items-center px-2 md:px-2.5 pb-1"
+              className={cn(
+                "mx-auto grid h-[56px] md:h-[60px] max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] items-center px-2 md:px-2.5 pb-1",
+                canContribute
+                  ? "grid-cols-[96px_1fr_96px] md:grid-cols-[112px_1fr_112px]"
+                  : "grid-cols-[48px_1fr_48px] md:grid-cols-[56px_1fr_56px]"
+              )}
             >
-              <div className="flex items-center justify-center">
+              <div className="flex items-center justify-start">
                 {isRootPage ? (
                   <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
                     <SheetTrigger asChild>
@@ -558,7 +565,17 @@ export function LoggedInHeader() {
                 </h1>
               )}
 
-              <div className="flex items-center justify-center">
+              <div className="flex items-center justify-end gap-1.5 md:gap-2">
+                {canContribute && (
+                  <Link
+                    href="/contribute"
+                    aria-label="Contribute"
+                    title={lang === "en" ? "Contribute" : "কন্ট্রিবিউট"}
+                    className={`${glassCircleBtn} text-foreground`}
+                  >
+                    <SquarePen className="size-[19px]" />
+                  </Link>
+                )}
                 {hasSearch && (
                   <button
                     type="button"

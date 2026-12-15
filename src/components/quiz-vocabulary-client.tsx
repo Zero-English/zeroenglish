@@ -24,6 +24,7 @@ import {
   BookOpen,
   GraduationCap,
   Globe,
+  ChevronRight,
   type LucideIcon,
 } from "lucide-react";
 import { Word } from "@/lib/data";
@@ -677,15 +678,21 @@ export function QuizVocabularyClient() {
 }
 
 const CARD =
-  "rounded-[26px] sm:rounded-[30px] border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1c1c1e] shadow-xs";
+  "rounded-[20px] border border-border/60 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)]";
 
 const ICON_CHIP =
-  "flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-white text-[#242423] shadow-2xs dark:bg-white/10 dark:text-[#f3f3f2]";
+  "flex size-[34px] shrink-0 items-center justify-center rounded-[9px] bg-primary/10 text-primary";
+
+const VOCAB_ICON_COLORS: Record<string, string> = {
+  english_to_bangla: "bg-sky-500/15 text-sky-600 dark:text-sky-400",
+  bangla_to_english: "bg-violet-500/15 text-violet-600 dark:text-violet-400",
+  synonyms: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+  antonyms: "bg-rose-500/15 text-rose-600 dark:text-rose-400",
+  mixed: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+};
 
 function QuizTypeSelect({
   onSelect,
-  learnedCount,
-  bookmarkedCount,
 }: {
   onSelect: (type: QuizType) => void;
   learnedCount: number;
@@ -693,76 +700,63 @@ function QuizTypeSelect({
 }) {
   const t = useT();
   return (
-    <div className="px-4 py-6 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-5">
-      {/* Sunken Inset Header */}
-      <div className="rounded-[18px] sm:rounded-[22px] bg-[#f1f1ef] dark:bg-[#252528] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-black/[0.04] dark:border-white/[0.06]">
-        <div className="flex items-center gap-3">
-          <div className="size-11 rounded-[14px] bg-white text-[#242423] shadow-2xs dark:bg-white/10 dark:text-[#f3f3f2] flex items-center justify-center shrink-0">
-            <Languages className="size-5" />
-          </div>
-          <div>
-            <h1 className="text-base sm:text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-              {t("শব্দভাণ্ডার অনুশীলন", "Vocabulary Practice")}
-            </h1>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              {t(
-                "শব্দভাণ্ডার মজবুত করতে একটি মোড বেছে নিয়ে অনুশীলন শুরু করুন।",
-                "Pick a practice mode and sharpen your word recall."
-              )}
-            </p>
-          </div>
-        </div>
-        <Link
-          href="/quiz"
-          className="inline-flex self-start sm:self-center items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#1c1c1e] hover:bg-black/[0.03] dark:hover:bg-white/[0.05] px-3.5 py-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-200 transition-colors shadow-2xs"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          {t("সব কুইজ", "All Quizzes")}
-        </Link>
+    <div className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 pt-2 pb-4">
+      <div className="text-[12.5px] font-semibold uppercase tracking-[0.05em] text-muted-foreground mx-4 mt-1 mb-2">
+        {t("অনুশীলনের ধরন", "Practice Modes")}
       </div>
 
-      <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
-        {QUIZ_TYPE_ORDER.map((type, idx) => {
+      <div className="rounded-[20px] bg-card border border-border/60 shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden divide-y divide-border/50">
+        {QUIZ_TYPE_ORDER.map((type) => {
           const card = QUIZ_TYPE_CONFIG[type];
           const Icon = card.icon;
           const isFeatured = type === "english_to_bangla";
-          const pastelClass = PASTEL_STYLES[idx % PASTEL_STYLES.length];
           return (
-            <StaggerItem key={type}>
-              <button
-                onClick={() => onSelect(type)}
-                className="group flex h-full w-full flex-col text-left justify-between gap-4 p-5 sm:p-6 rounded-[22px] sm:rounded-[26px] border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-[#1c1c1e] shadow-[0_1px_2px_rgba(0,0,0,0.03),0_8px_24px_-8px_rgba(0,0,0,0.04)] transition-all cursor-pointer hover:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.08)] hover:-translate-y-0.5 active:scale-[0.99]"
+            <button
+              key={type}
+              type="button"
+              onClick={() => onSelect(type)}
+              className="flex items-center gap-3 px-4 py-3 min-h-[56px] w-full text-left transition-colors hover:bg-muted/50 active:bg-muted cursor-pointer"
+            >
+              <span
+                className={cn(
+                  "flex size-[34px] shrink-0 items-center justify-center rounded-[9px]",
+                  VOCAB_ICON_COLORS[type] ?? "bg-primary/15 text-primary"
+                )}
               >
-                <div className="flex items-start justify-between gap-3 w-full">
-                  <div
-                    className={cn(
-                      "size-12 rounded-[14px] border shadow-2xs flex items-center justify-center shrink-0 transition-transform group-hover:scale-105",
-                      pastelClass
-                    )}
-                  >
-                    <Icon className="h-6 w-6" />
-                  </div>
+                <Icon className="size-[18px]" />
+              </span>
 
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
-                    {isFeatured && <Star className="h-3 w-3 fill-amber-400 text-amber-500" />}
-                    {t(card.badgeBn, card.badge)}
-                  </span>
-                </div>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[15.5px] font-semibold leading-snug text-foreground">
+                  {t(card.labelBn, card.label)}
+                </span>
+                <span className="block text-[13px] text-muted-foreground truncate mt-0.5">
+                  {t(card.descBn, card.desc)}
+                </span>
+              </span>
 
-                <div className="min-w-0 w-full">
-                  <h3 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 flex items-center justify-between">
-                    <span>{t(card.labelBn, card.label)}</span>
-                    <ArrowRight className="h-4 w-4 opacity-0 -translate-x-2 transition-all group-hover:opacity-100 group-hover:translate-x-0 text-zinc-500" />
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-                    {t(card.descBn, card.desc)}
-                  </p>
-                </div>
-              </button>
-            </StaggerItem>
+              <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[11.5px] font-semibold text-muted-foreground shrink-0">
+                {isFeatured && (
+                  <Star className="size-3 fill-amber-400 text-amber-500" />
+                )}
+                {t(card.badgeBn, card.badge)}
+              </span>
+
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" />
+            </button>
           );
         })}
-      </StaggerContainer>
+      </div>
+
+      <div className="text-center mt-4">
+        <Link
+          href="/quiz"
+          className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors py-1"
+        >
+          <ArrowLeft className="size-3.5" />
+          <span>{t("সব কুইজে ফিরুন", "All Quizzes")}</span>
+        </Link>
+      </div>
     </div>
   );
 }
@@ -817,9 +811,9 @@ function SettingsView({
     countLoading || maxCount === null ? "…" : String(maxCount);
 
   const activeStyle =
-    "rounded-full bg-[#242423] text-white shadow-2xs dark:bg-white dark:text-[#242423] font-semibold";
+    "rounded-full bg-primary text-primary-foreground shadow-2xs font-semibold";
   const idleStyle =
-    "rounded-full bg-[#f1f1ef] dark:bg-[#252528] border border-black/[0.04] dark:border-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] font-medium";
+    "rounded-full bg-muted border border-border/50 text-foreground hover:bg-muted/80 font-medium";
 
   const suggestedQuantities = useMemo(
     () => getSuggestedQuantities(maxCount),
@@ -843,9 +837,8 @@ function SettingsView({
     (!countLoading && maxCount === 0);
 
   return (
-    <div className="px-4 py-6 sm:px-6 lg:px-8 max-w-3xl mx-auto space-y-5">
-      {/* Sunken Inset Header */}
-      <div className="rounded-[18px] sm:rounded-[22px] bg-[#f1f1ef] dark:bg-[#252528] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-black/[0.04] dark:border-white/[0.06]">
+    <div className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 pt-2 pb-4 space-y-5">
+      <div className="rounded-[20px] bg-card border border-border/60 p-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="size-11 rounded-[14px] bg-white text-[#242423] shadow-2xs dark:bg-white/10 dark:text-[#f3f3f2] flex items-center justify-center shrink-0">
             <QuizIcon className="size-5" />
@@ -1131,7 +1124,7 @@ function SettingsView({
           <Button
             onClick={onStart}
             disabled={starting || countLoading || hasNoWords}
-            className="w-full h-12 rounded-full bg-[#242423] text-white hover:bg-black active:scale-[0.98] dark:bg-white dark:text-[#242423] font-semibold text-sm shadow-sm transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] font-semibold text-[15px] shadow-xs transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {starting
               ? t("তৈরি হচ্ছে…", "Preparing…")
@@ -1204,7 +1197,7 @@ function QuizView({
   const bookmarked = isBookmarked(question.word.id);
 
   return (
-    <div className="px-4 py-6 sm:px-6 max-w-2xl mx-auto">
+    <div className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 pt-2 pb-4">
       <div className={cn(CARD, "p-5 sm:p-7 relative overflow-hidden")}>
         {/* Top bar HUD */}
         <div className="flex items-center justify-between gap-3 mb-4">
@@ -1249,7 +1242,7 @@ function QuizView({
         {/* Progress track */}
         <div className="relative h-1.5 w-full bg-black/[0.04] dark:bg-white/[0.06] rounded-full mb-6 overflow-hidden">
           <div
-            className="h-full rounded-full transition-all duration-300 ease-out bg-[#242423] dark:bg-white relative overflow-hidden"
+            className="h-full rounded-full transition-all duration-300 ease-out bg-primary relative overflow-hidden"
             style={{ width: `${progress}%` }}
           >
             <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/30 to-transparent" />
@@ -1371,7 +1364,7 @@ function QuizView({
             <Button
               onClick={onNext}
               size="lg"
-              className="px-8 rounded-full bg-[#242423] text-white hover:bg-black active:scale-[0.98] dark:bg-white dark:text-[#242423] font-semibold text-xs sm:text-sm shadow-sm cursor-pointer"
+              className="px-8 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] font-semibold text-xs sm:text-sm shadow-xs cursor-pointer"
             >
               {currentIndex >= totalQuestions - 1
                 ? t("ফলাফল দেখুন", "See Results")
@@ -1514,7 +1507,7 @@ function ResultsView({
   }
 
   return (
-    <div className="px-4 py-6 sm:px-6 max-w-xl mx-auto">
+    <div className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 pt-2 pb-4">
       <div className={cn(CARD, "p-5 sm:p-7 space-y-5")}>
         <div className="text-center">
           <h3 className="text-lg sm:text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
@@ -1604,7 +1597,7 @@ function ResultsView({
           <Button
             onClick={onRestart}
             size="lg"
-            className="w-full sm:w-auto px-6 h-11 rounded-full bg-[#242423] text-white hover:bg-black active:scale-[0.98] dark:bg-white dark:text-[#242423] font-semibold text-xs sm:text-sm shadow-sm cursor-pointer"
+            className="w-full sm:w-auto px-6 h-11 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] font-semibold text-xs sm:text-sm shadow-xs cursor-pointer"
           >
             {t("আবার চেষ্টা করুন", "Try Again")}
           </Button>
