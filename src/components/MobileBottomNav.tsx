@@ -63,7 +63,7 @@ function FacebookIcon({ className }: { className?: string }) {
 const spring = { type: 'spring', stiffness: 420, damping: 32, mass: 0.9 } as const
 
 const itemClass =
-  'relative flex flex-1 min-w-0 flex-col items-center gap-0.5 rounded-lg px-0.5 py-1.5 transition-colors cursor-pointer'
+  'relative flex flex-1 min-w-0 h-12 flex-col items-center justify-center rounded-full px-1.5 transition-colors cursor-pointer'
 
 export function MobileBottomNav() {
   const pathname = usePathname()
@@ -143,13 +143,14 @@ export function MobileBottomNav() {
 
   return (
     <>
-      {/* Mobile Bottom Navigation Bar */}
+      {/* Mobile Bottom Navigation Bar (iOS 26 Split Floating Glass Pill + Round Profile) */}
       <motion.nav
-        animate={{ y: isHidden ? '100%' : '0%' }}
+        animate={{ y: isHidden ? 'calc(100% + 32px)' : '0%' }}
         transition={spring}
-        className="fixed bottom-nav inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80 md:hidden"
+        className="fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-[540px] items-center gap-2.5 md:hidden"
       >
-        <div className="relative flex items-center justify-between p-1">
+        {/* Navigation Block */}
+        <div className="relative flex flex-1 min-w-0 items-center justify-between gap-1 rounded-full border border-black/[0.08] bg-white/80 p-1 backdrop-blur-xl backdrop-saturate-150 shadow-[0_12px_32px_rgba(30,20,5,0.12),inset_0_1px_0_rgba(255,255,255,0.6)] dark:border-white/[0.12] dark:bg-[#1c1c1e]/80 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.12)]">
           {navLinks.map(({ href, label, icon: Icon }) => {
             const active = href === '/' ? pathname === '/' : pathname.startsWith(href)
             return (
@@ -158,37 +159,39 @@ export function MobileBottomNav() {
                 href={href}
                 className={cn(
                   itemClass,
-                  active ? 'text-foreground' : 'text-muted-foreground'
+                  active
+                    ? 'text-[#F26419] dark:text-[#FF7A33]'
+                    : 'text-[#7A7368] dark:text-[#A79C8B]'
                 )}
               >
                 {active && (
                   <motion.span
                     layoutId="bottom-nav-active"
                     transition={spring}
-                    className="absolute inset-0 rounded-lg bg-primary/15"
+                    className="absolute inset-0 rounded-full bg-[#F26419]/12 dark:bg-[#FF7A33]/18"
                   />
                 )}
                 <span className="relative z-10 flex flex-col items-center gap-0.5">
                   <motion.span
-                    animate={active ? { y: -2, scale: 1.15 } : { y: 0, scale: 1 }}
+                    animate={active ? { y: -1, scale: 1.08 } : { y: 0, scale: 1 }}
                     transition={spring}
                     className="block [&>svg]:transition-colors"
                   >
                     <Icon
-                      className={cn('size-5', active && 'text-primary')}
-                      strokeWidth={active ? 2.5 : 2}
+                      className="size-[21px]"
+                      strokeWidth={active ? 2.2 : 1.8}
                     />
                   </motion.span>
                   <motion.span
                     animate={
                       active
                         ? { opacity: 1, y: 0, scale: 1 }
-                        : { opacity: 0.75, y: 0, scale: 1 }
+                        : { opacity: 0.85, y: 0, scale: 1 }
                     }
                     transition={{ duration: 0.18 }}
                     className={cn(
-                      'text-[10px] leading-none transition-colors truncate max-w-full text-center',
-                      active ? 'font-bold text-primary' : 'font-medium'
+                      'text-[10.5px] leading-none transition-colors truncate max-w-full text-center',
+                      active ? 'font-semibold' : 'font-medium'
                     )}
                   >
                     {label}
@@ -197,65 +200,67 @@ export function MobileBottomNav() {
               </Link>
             )
           })}
-
-          {/* Profile & Options Drawer Trigger Button */}
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label="Open profile options menu"
-            className={cn(
-              itemClass,
-              isProfileActive ? 'text-foreground' : 'text-muted-foreground'
-            )}
-          >
-            {isProfileActive && (
-              <motion.span
-                layoutId="bottom-nav-active"
-                transition={spring}
-                className="absolute inset-0 rounded-lg bg-primary/15"
-              />
-            )}
-            <span className="relative z-10 flex flex-col items-center gap-0.5">
-              {isLoggedIn && user ? (
-                <UserAvatar
-                  id={(user as { id?: number }).id ?? 1}
-                  name={user.name}
-                  userName={user.name}
-                  image={user.image}
-                  size="sm"
-                  className="size-6 text-[11px]"
-                />
-              ) : (
-                <>
-                  <motion.span
-                    animate={isProfileActive ? { y: -2, scale: 1.15 } : { y: 0, scale: 1 }}
-                    transition={spring}
-                    className="block [&>svg]:transition-colors"
-                  >
-                    <User
-                      className={cn('size-5', isProfileActive && 'text-primary')}
-                      strokeWidth={isProfileActive ? 2.5 : 2}
-                    />
-                  </motion.span>
-                  <motion.span
-                    animate={
-                      isProfileActive
-                        ? { opacity: 1, y: 0, scale: 1 }
-                        : { opacity: 0.75, y: 0, scale: 1 }
-                    }
-                    transition={{ duration: 0.18 }}
-                    className={cn(
-                      'text-[10px] leading-none transition-colors',
-                      isProfileActive ? 'font-bold text-primary' : 'font-medium'
-                    )}
-                  >
-                    {t('মেনু', 'Menu')}
-                  </motion.span>
-                </>
-              )}
-            </span>
-          </button>
         </div>
+
+        {/* Separate Round Profile / Avatar Block */}
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          aria-label="Open profile options menu"
+          className={cn(
+            'relative flex size-14 shrink-0 items-center justify-center rounded-full border border-black/[0.08] bg-white/80 p-1 backdrop-blur-xl backdrop-saturate-150 shadow-[0_12px_32px_rgba(30,20,5,0.12),inset_0_1px_0_rgba(255,255,255,0.6)] transition-transform active:scale-95 cursor-pointer dark:border-white/[0.12] dark:bg-[#1c1c1e]/80 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.12)]',
+            isProfileActive
+              ? 'text-[#F26419] dark:text-[#FF7A33]'
+              : 'text-[#7A7368] dark:text-[#A79C8B]'
+          )}
+        >
+          {isProfileActive && (
+            <motion.span
+              layoutId="bottom-nav-active"
+              transition={spring}
+              className="absolute inset-1 rounded-full bg-[#F26419]/12 dark:bg-[#FF7A33]/18"
+            />
+          )}
+          <span className="relative z-10 flex flex-col items-center justify-center gap-0.5">
+            {isLoggedIn && user ? (
+              <UserAvatar
+                id={(user as { id?: number }).id ?? 1}
+                name={user.name}
+                userName={user.name}
+                image={user.image}
+                size="sm"
+                className="size-9 text-xs"
+              />
+            ) : (
+              <>
+                <motion.span
+                  animate={isProfileActive ? { y: -1, scale: 1.08 } : { y: 0, scale: 1 }}
+                  transition={spring}
+                  className="block [&>svg]:transition-colors"
+                >
+                  <User
+                    className="size-[21px]"
+                    strokeWidth={isProfileActive ? 2.2 : 1.8}
+                  />
+                </motion.span>
+                <motion.span
+                  animate={
+                    isProfileActive
+                      ? { opacity: 1, y: 0, scale: 1 }
+                      : { opacity: 0.85, y: 0, scale: 1 }
+                  }
+                  transition={{ duration: 0.18 }}
+                  className={cn(
+                    'text-[10.5px] leading-none transition-colors',
+                    isProfileActive ? 'font-semibold' : 'font-medium'
+                  )}
+                >
+                  {t('মেনু', 'Menu')}
+                </motion.span>
+              </>
+            )}
+          </span>
+        </button>
       </motion.nav>
 
       {/* shadcn UI Default Profile & Options Drawer */}

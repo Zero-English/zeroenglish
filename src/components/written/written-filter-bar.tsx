@@ -1,10 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  Search,
-  X,
   BookOpen,
   FileText,
   Mail,
@@ -15,7 +13,6 @@ import {
   Sparkles,
   Dices,
 } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/components/language-provider";
 import { cn } from "@/lib/utils";
@@ -39,13 +36,11 @@ const TYPE_ICONS: Record<string, { icon: React.ElementType; color: string; bg: s
 export function WrittenFilterBar({
   types,
   currentType = "ALL",
-  currentSearch = "",
   randomSlug,
 }: WrittenFilterBarProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
-  const [searchInput, setSearchInput] = useState(currentSearch);
   const t = useT();
 
   const handleTypeSelect = (typeName: string) => {
@@ -56,33 +51,6 @@ export function WrittenFilterBar({
     } else {
       params.set("type", typeName);
     }
-    const qs = params.toString();
-    startTransition(() => {
-      router.push(qs ? `/written?${qs}` : "/written");
-    });
-  };
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete("page");
-    const trimmed = searchInput.trim();
-    if (trimmed) {
-      params.set("q", trimmed);
-    } else {
-      params.delete("q");
-    }
-    const qs = params.toString();
-    startTransition(() => {
-      router.push(qs ? `/written?${qs}` : "/written");
-    });
-  };
-
-  const handleClearSearch = () => {
-    setSearchInput("");
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete("page");
-    params.delete("q");
     const qs = params.toString();
     startTransition(() => {
       router.push(qs ? `/written?${qs}` : "/written");
@@ -100,32 +68,8 @@ export function WrittenFilterBar({
 
   return (
     <div className="space-y-4">
-      {/* Top Search & Surprise Note Row */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 max-w-2xl mx-auto">
-        <form onSubmit={handleSearchSubmit} className="relative w-full flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-          <Input
-            type="search"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder={t(
-              "নোটবুকের বিষয় বা কীওয়ার্ড দিয়ে খুঁজুন (যেমন: Winter, Tree, Leave)...",
-              "Search notebook topics or vocabulary (e.g. Winter, Tree, Leave)..."
-            )}
-            className="pl-9.5 pr-10 h-10 rounded-xl bg-card/80 border-border/80 backdrop-blur-md text-xs sm:text-sm shadow-xs focus-visible:ring-primary/20"
-          />
-          {searchInput && (
-            <button
-              type="button"
-              onClick={handleClearSearch}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-            >
-              <X className="size-4" />
-            </button>
-          )}
-        </form>
-
-        {randomSlug && (
+      {randomSlug && (
+        <div className="flex items-center justify-end max-w-2xl mx-auto">
           <Button
             type="button"
             variant="outline"
@@ -137,8 +81,8 @@ export function WrittenFilterBar({
             <Dices className="size-4 text-primary animate-pulse" />
             <span className="font-semibold">{t("র‍্যান্ডম নোট", "Surprise Note")}</span>
           </Button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Notebook Subject Divider Tabs */}
       <div className="relative border-b border-border/70 pt-2">

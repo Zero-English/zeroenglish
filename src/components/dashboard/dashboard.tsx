@@ -310,7 +310,7 @@ export function Dashboard({
 
   return (
     <div className="min-h-dvh bg-[#F2F2F7] dark:bg-[#000000] text-[#1C1C1E] dark:text-[#F5F5F7]">
-      <main className="px-4 py-5 sm:px-6 sm:py-7 lg:px-8 max-w-6xl mx-auto">
+      <main className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 py-5 sm:py-7">
         <StaggerContainer>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             {/* ========================================================

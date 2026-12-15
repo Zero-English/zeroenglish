@@ -121,7 +121,7 @@ type HeroStats = Pick<
 function NotFoundScreen() {
   const t = useT();
   return (
-    <div className="min-h-dvh bg-[#f8f8f6] dark:bg-[#0c0c0e] px-4 py-16 flex items-center justify-center">
+    <div className="min-h-dvh px-4 py-16 flex items-center justify-center">
       <div className="w-full max-w-md rounded-[28px] sm:rounded-[32px] border border-black/[0.06] bg-white p-7 sm:p-9 text-center shadow-[0_2px_12px_rgba(0,0,0,0.03),0_24px_48px_-12px_rgba(0,0,0,0.06)] dark:border-white/[0.08] dark:bg-[#1c1c1e]">
         <div className="size-14 mx-auto mb-4 rounded-[20px] bg-[#f1f1ef] dark:bg-[#252528] flex items-center justify-center text-[#242423] dark:text-[#f3f3f2]">
           <Compass className="size-7" />
@@ -165,7 +165,7 @@ function LevelInProgressScreen({
     ] ?? "A1";
 
   return (
-    <div className="min-h-dvh bg-[#f8f8f6] dark:bg-[#0c0c0e] px-4 py-16 flex items-center justify-center">
+    <div className="min-h-dvh px-4 py-16 flex items-center justify-center">
       <div className="w-full max-w-lg rounded-[28px] sm:rounded-[32px] border border-black/[0.06] bg-white p-7 sm:p-9 text-center shadow-[0_2px_12px_rgba(0,0,0,0.03),0_24px_48px_-12px_rgba(0,0,0,0.06)] dark:border-white/[0.08] dark:bg-[#1c1c1e]">
         <div className="size-14 mx-auto mb-4 rounded-[20px] bg-amber-500/10 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 flex items-center justify-center">
           <Construction className="size-7" />
@@ -253,13 +253,13 @@ export function LevelPageContent({
   }
 
   return (
-    <div className="min-h-dvh overflow-x-hidden bg-[#f8f8f6] text-[#242423] transition-colors duration-200 dark:bg-[#0c0c0e] dark:text-[#f3f3f2]">
+    <div className="min-h-dvh overflow-x-hidden text-[#242423] transition-colors duration-200 dark:text-[#f3f3f2]">
       <motion.main
         key={`${upper}-${pageNum}`}
         initial={{ opacity: 0, x: 24 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-8"
+        className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 pb-16"
       >
         <LevelWordsClient
           hero={

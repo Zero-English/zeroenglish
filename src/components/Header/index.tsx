@@ -437,7 +437,9 @@ export function Header() {
 
   if (hidden) return null
 
-  if (mounted && isLoggedIn) {
+  const isPublicMarketingPage = pathname === '/' || pathname === '/about'
+
+  if (mounted && isLoggedIn && !isPublicMarketingPage) {
     return <LoggedInHeader />
   }
 

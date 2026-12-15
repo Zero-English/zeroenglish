@@ -200,50 +200,8 @@ export function LevelServerFilterBar({
 
   return (
     <div className="mb-4 mt-1">
-      {/* Search Bar, Filter Button & View Toggle (Strictly in One Line) */}
-      <div className="flex items-center gap-1.5 sm:gap-2.5 w-full flex-nowrap">
-        {/* iOS Search Bar */}
-        <form
-          className="relative flex-1 min-w-0 flex items-center min-h-[42px] sm:min-h-[44px] rounded-[14px] bg-[rgba(120,120,128,0.12)] dark:bg-[rgba(120,120,128,0.24)] px-3 text-[#6E6E73] dark:text-[#A1A1A6] transition-all"
-          onSubmit={(e) => {
-            e.preventDefault();
-            push({ q: searchQuery !== undefined ? searchQuery : searchTerm });
-          }}
-        >
-          <Search
-            className="size-4 sm:size-[19px] shrink-0 text-[#8E8E93] mr-2 pointer-events-none"
-            aria-hidden
-          />
-          <input
-            ref={searchInputRef}
-            type="text"
-            name="q"
-            value={searchQuery !== undefined ? searchQuery : searchTerm}
-            onFocus={() => onSearchActiveChange?.(true)}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              onSearchQueryChange?.(e.target.value);
-            }}
-            placeholder={t("খুঁজুন…", "Search…")}
-            aria-label={t("এই লেভেলে খুঁজুন", "Search this level")}
-            className="w-full min-w-0 bg-transparent text-[14px] sm:text-[15.5px] text-[#1C1C1E] dark:text-[#F5F5F7] placeholder-[#8E8E93] outline-none"
-          />
-          {(searchQuery || searchTerm) && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setSearchTerm("");
-                onSearchQueryChange?.("");
-                searchInputRef.current?.focus();
-              }}
-              className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[rgba(120,120,128,0.3)] text-[#1C1C1E] dark:text-white text-xs ml-1 cursor-pointer transition-opacity hover:opacity-80"
-              aria-label={t("সার্চ মুছুন", "Clear search")}
-            >
-              ✕
-            </button>
-          )}
-        </form>
+      {/* Filter Button & View Toggle */}
+      <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 w-full flex-nowrap">
 
         {/* Filter and View Toggle Controls (Animate out when Search is active) */}
         <AnimatePresence initial={false}>

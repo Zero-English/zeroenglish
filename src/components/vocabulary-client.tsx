@@ -222,8 +222,8 @@ export function VocabularyClient({ facets }: VocabularyClientProps) {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F2F2F7] dark:bg-black text-[#1C1C1E] dark:text-[#F5F5F7] px-3.5 py-4 sm:px-6 sm:py-7 lg:px-8">
-      <div className="mx-auto max-w-[580px] space-y-4">
+    <div className="min-h-dvh text-[#1C1C1E] dark:text-[#F5F5F7] py-4 sm:py-7">
+      <div className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 space-y-4">
         {/* ========================================================
             iOS SEARCH BAR (With Active Focus & Cancel Button)
            ======================================================== */}

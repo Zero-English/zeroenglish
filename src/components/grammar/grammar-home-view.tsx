@@ -128,7 +128,7 @@ export function GrammarHomeView({ data }: GrammarHomeViewProps) {
 
   return (
     <div className="min-h-dvh bg-[#F2F2F7] text-[#2B2721] transition-colors dark:bg-[#000000] dark:text-[#F5F1E8]">
-      <div className="mx-auto max-w-[620px] px-4 py-5 sm:py-7 space-y-4">
+      <div className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 py-5 sm:py-7 space-y-4">
         {/* Intro Text matching prototype */}
         <p className="text-[15px] leading-[1.55] text-[#6E6E73] dark:text-[#A8A29A]">
           Practical grammar for everyday conversation — no heavy textbook rules.
