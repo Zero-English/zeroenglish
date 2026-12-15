@@ -239,7 +239,7 @@ export function WordDetailClient({
   ];
 
   return (
-    <div className="relative min-h-dvh overflow-x-hidden bg-[#f8f8f6] px-3 py-4 transition-colors duration-200 dark:bg-[#0c0c0e] sm:px-6 sm:py-8 lg:px-8">
+    <div className="relative min-h-dvh overflow-x-hidden px-3 py-4 transition-colors duration-200 sm:px-6 sm:py-8 lg:px-8">
       <motion.div
         key={word.id}
         initial={{ opacity: 0, x: 24 }}
@@ -645,7 +645,7 @@ export function WordDetailClient({
                             <Volume2
                               className={cn(
                                 "size-4",
-                                isSentencePlaying && "animate-pulse"
+                                isSentencePlaying && "animate-pulse",
                               )}
                             />
                           )}
@@ -662,7 +662,10 @@ export function WordDetailClient({
         {/* =========================================================================
             CARD 3: INTERACTIVE QUICK SELF-CHECK (Gamified Active Recall Widget)
            ========================================================================= */}
-        <div data-tour="quick-quiz" className="rounded-[28px] border border-black/[0.06] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03),0_24px_48px_-12px_rgba(0,0,0,0.06)] dark:border-white/[0.08] dark:bg-[#1c1c1e] sm:rounded-[32px] sm:p-7">
+        <div
+          data-tour="quick-quiz"
+          className="rounded-[28px] border border-black/[0.06] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03),0_24px_48px_-12px_rgba(0,0,0,0.06)] dark:border-white/[0.08] dark:bg-[#1c1c1e] sm:rounded-[32px] sm:p-7"
+        >
           <div className="flex items-center justify-between border-b border-black/[0.05] pb-3.5 dark:border-white/[0.06]">
             <div className="flex items-center gap-2">
               <span className="grid size-7 place-items-center rounded-full bg-amber-500/10 text-amber-600 dark:bg-amber-400/15 dark:text-amber-400">

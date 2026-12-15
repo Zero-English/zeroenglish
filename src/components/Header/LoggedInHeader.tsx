@@ -56,6 +56,27 @@ export function LoggedInHeader() {
   const headerSearchQuery = useHeaderSearchStore((s) => s.query);
   const setHeaderSearchQuery = useHeaderSearchStore((s) => s.setQuery);
 
+  interface SearchResultItem {
+    id: string;
+    title: string;
+    subtitle: string;
+    href: string;
+  }
+  type SearchCategoryKey = "vocabulary" | "grammar" | "conversations" | "written" | "quiz";
+  type UniversalSearchResults = Record<SearchCategoryKey, SearchResultItem[]>;
+
+  const EMPTY_SEARCH_RESULTS: UniversalSearchResults = {
+    vocabulary: [],
+    grammar: [],
+    conversations: [],
+    written: [],
+    quiz: [],
+  };
+
+  const [searchResults, setSearchResults] =
+    useState<UniversalSearchResults>(EMPTY_SEARCH_RESULTS);
+  const [isSearching, setIsSearching] = useState(false);
+
   const user = session?.user;
   const isAdmin = user?.role === "admin";
   const currentTheme = theme === "system" ? systemTheme : theme;
@@ -63,13 +84,7 @@ export function LoggedInHeader() {
   const segments = pathname.split("/").filter(Boolean);
   const isRootPage = segments.length <= 1;
 
-  // Pages that support inline header search
-  const hasSearch =
-    segments[0] === "vocabulary" ||
-    (segments[0] === "conversations" && segments[1] !== "categories") ||
-    (segments[0] === "written" && segments.length === 1) ||
-    (segments[0] === "news" && segments.length === 1) ||
-    segments[0] === "search";
+  const hasSearch = pathname !== "/";
 
   useEffect(() => {
     setSearchOpen(false);
@@ -83,22 +98,100 @@ export function LoggedInHeader() {
     }
   }, [searchOpen]);
 
+  // Universal live search inside full-screen search canvas
+  useEffect(() => {
+    if (!searchOpen) return;
+    const q = headerSearchQuery.trim();
+    if (!q) {
+      setSearchResults({
+        vocabulary: [],
+        grammar: [],
+        conversations: [],
+        written: [],
+        quiz: [],
+      });
+      setIsSearching(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/v1/search?q=${encodeURIComponent(q)}`,
+          { signal: controller.signal }
+        );
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.data) {
+            setSearchResults({
+              vocabulary: Array.isArray(json.data.vocabulary) ? json.data.vocabulary : [],
+              grammar: Array.isArray(json.data.grammar) ? json.data.grammar : [],
+              conversations: Array.isArray(json.data.conversations) ? json.data.conversations : [],
+              written: Array.isArray(json.data.written) ? json.data.written : [],
+              quiz: Array.isArray(json.data.quiz) ? json.data.quiz : [],
+            });
+          }
+        }
+      } catch {
+        // ignore abort / network errors
+      } finally {
+        setIsSearching(false);
+      }
+    }, 180);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchOpen, headerSearchQuery]);
+
+  const orderedSearchSections = (() => {
+    const labels: Record<SearchCategoryKey, { en: string; bn: string }> = {
+      conversations: { en: "Conversations", bn: "কনভারসেশন" },
+      vocabulary: { en: "Vocabulary", bn: "শব্দভাণ্ডার" },
+      grammar: { en: "Grammar", bn: "গ্রামার" },
+      written: { en: "Written", bn: "লিখিত" },
+      quiz: { en: "Quiz", bn: "কুইজ" },
+    };
+
+    const seg0 = segments[0];
+    let order: SearchCategoryKey[] = [
+      "vocabulary",
+      "grammar",
+      "conversations",
+      "written",
+      "quiz",
+    ];
+
+    if (seg0 === "conversations") {
+      order = ["conversations", "vocabulary", "grammar", "written", "quiz"];
+    } else if (seg0 === "vocabulary" || seg0 === "word" || seg0 === "words") {
+      order = ["vocabulary", "conversations", "grammar", "written", "quiz"];
+    } else if (seg0 === "grammar") {
+      order = ["grammar", "vocabulary", "conversations", "written", "quiz"];
+    } else if (seg0 === "written") {
+      order = ["written", "vocabulary", "grammar", "conversations", "quiz"];
+    } else if (seg0 === "quiz") {
+      order = ["quiz", "vocabulary", "grammar", "conversations", "written"];
+    }
+
+    return order
+      .map((key) => ({
+        key,
+        label: lang === "en" ? labels[key].en : labels[key].bn,
+        items: searchResults[key],
+      }))
+      .filter((sec) => sec.items.length > 0);
+  })();
+
   const handleHeaderSearchChange = (val: string) => {
     setHeaderSearchQuery(val);
   };
 
   const handleHeaderSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const q = headerSearchQuery.trim();
-    if (segments[0] === "conversations") {
-      return;
-    }
-    if (segments[0] === "vocabulary" && segments.length === 1) {
-      router.push(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
-      return;
-    }
-    const base = pathname;
-    router.push(q ? `${base}?q=${encodeURIComponent(q)}` : base);
   };
 
   // Single-item detail pages already have their own hero heading (word, phrase, lesson, article),
@@ -189,7 +282,7 @@ export function LoggedInHeader() {
       <header className="sticky top-0 z-40 w-full shrink-0 select-none">
         <motion.div
           aria-hidden="true"
-          style={{ opacity: searchOpen ? 1 : blurOpacity }}
+          style={{ opacity: blurOpacity }}
           className="pointer-events-none absolute inset-0 -z-10 border-b border-black/[0.06] bg-[#f2f2f7]/75 backdrop-blur-xl backdrop-saturate-150 dark:border-white/[0.08] dark:bg-[#1c1c1e]/75"
         />
         <AnimatePresence mode="wait" initial={false}>
@@ -482,7 +575,7 @@ export function LoggedInHeader() {
         </AnimatePresence>
       </header>
 
-      {showLargeTitle && (
+      {showLargeTitle && !searchOpen && (
         <div className="w-full select-none">
           <div className="mx-auto max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 pt-0.5 pb-1">
             <motion.h2
@@ -499,6 +592,84 @@ export function LoggedInHeader() {
           </div>
         </div>
       )}
+
+      <AnimatePresence>
+        {searchOpen && hasSearch && (
+          <motion.div
+            key="header-search-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className="fixed inset-0 z-30 overflow-y-auto bg-[#f2f2f7] pt-[64px] pb-28 md:pt-[68px] dark:bg-black"
+          >
+            <div className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 py-4">
+              {headerSearchQuery.trim().length === 0 ? (
+                <p className="py-16 text-center text-[15px] text-[#6E6E73] dark:text-[#A8A29A]">
+                  {lang === "en" ? "Type to search..." : "খুঁজতে লিখুন..."}
+                </p>
+              ) : isSearching ? (
+                <p className="py-12 text-center text-[14.5px] text-[#6E6E73] dark:text-[#A8A29A]">
+                  {lang === "en" ? "Searching..." : "খোঁজা হচ্ছে..."}
+                </p>
+              ) : orderedSearchSections.length > 0 ? (
+                <div className="space-y-5">
+                  {orderedSearchSections.map((sec) => (
+                    <div key={sec.key}>
+                      <div className="mb-2 flex items-baseline justify-between px-4 text-[13px] uppercase tracking-[0.04em] text-[#6E6E73] dark:text-[#A8A29A]">
+                        <span>{sec.label}</span>
+                        <span className="normal-case tracking-normal">
+                          {sec.items.length}
+                        </span>
+                      </div>
+                      <div className="overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:bg-[#1C1C1E]">
+                        {sec.items.map((item, idx) => (
+                          <Link
+                            key={item.id}
+                            href={item.href}
+                            onClick={() => {
+                              setSearchOpen(false);
+                              setHeaderSearchQuery("");
+                            }}
+                            className={cn(
+                              "relative flex items-center gap-3 px-4 py-3 min-h-[56px] transition-colors active:bg-black/[0.04] dark:active:bg-white/[0.06]",
+                              idx > 0 &&
+                                "before:absolute before:top-0 before:left-4 before:right-0 before:h-[0.5px] before:bg-black/[0.1] dark:before:bg-white/[0.1]"
+                            )}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <b className="block truncate text-[16px] font-semibold text-foreground">
+                                {item.title}
+                              </b>
+                              {item.subtitle && (
+                                <span className="block truncate text-[13.5px] text-[#6E6E73] dark:text-[#A8A29A]">
+                                  {item.subtitle}
+                                </span>
+                              )}
+                            </div>
+                            <ChevronRight className="size-4 shrink-0 text-[#AEAEB2] dark:text-[#6E675C]" />
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-16 text-center">
+                  <p className="text-[16px] font-semibold text-foreground">
+                    {lang === "en" ? "No results found" : "কিছু পাওয়া যায়নি"}
+                  </p>
+                  <p className="mt-1 text-[14px] text-[#6E6E73] dark:text-[#A8A29A]">
+                    {lang === "en"
+                      ? "Try another word or press Enter."
+                      : "অন্য শব্দ দিয়ে চেষ্টা করুন।"}
+                  </p>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
