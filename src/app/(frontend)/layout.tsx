@@ -64,7 +64,7 @@ export default function FrontendLayout({
           <div className="flex flex-col min-h-screen bg-[#f2f2f7] dark:bg-black text-foreground">
             <Header />
             <ActivityTracker />
-            <main className="flex-1 min-w-0 w-full pb-14 md:pb-20">
+            <main className="flex-1 min-w-0 w-full pb-24 md:pb-20">
               {children}
             </main>
             <Sidebar />
