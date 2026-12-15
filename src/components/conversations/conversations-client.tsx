@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { categoryToSlug, type ConversationItem } from "@/types/conversation";
+import { useHeaderSearchStore } from "@/lib/header-search-store";
 import styles from "./conversations.module.css";
 
 function SvgIcon({ path, fill }: { path: string; fill?: boolean }) {
@@ -87,8 +88,7 @@ function ChevronIcon() {
 
 export function ConversationsClient({ initialData }: { initialData: ConversationItem[] }) {
   const [data] = useState<ConversationItem[]>(initialData);
-  const [searchQuery, setSearchQuery] = useState("");
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  const headerSearchQuery = useHeaderSearchStore((s) => s.query);
 
   const categories = useMemo(() => {
     const cats: string[] = [];
@@ -103,68 +103,20 @@ export function ConversationsClient({ initialData }: { initialData: Conversation
   const catCount = (cat: string) => data.filter((d) => d.category === cat).length;
 
   const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = headerSearchQuery.trim().toLowerCase();
     if (!q) return [];
     return data.filter((d) => {
       const hay =
         `${d.english} ${d.bangla} ${d.pronunciation} ${d.category} ${d.tags.join(" ")}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [data, searchQuery]);
+  }, [data, headerSearchQuery]);
 
   return (
     <div className={styles["conv-root"]}>
       <div className={styles["conv-container"]}>
         <section>
-          <div className={`${styles["conv-searchwrap"]} ${styles["conv-home-searchwrap"]}`}>
-            <span className={styles["conv-search-ic"]} aria-hidden="true">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              >
-                <circle cx="11" cy="11" r="7" />
-                <path d="M20 20l-3.5-3.5" />
-              </svg>
-            </span>
-            <input
-              ref={searchInputRef}
-              type="text"
-              inputMode="search"
-              enterKeyHint="search"
-              placeholder="Search"
-              autoComplete="off"
-              aria-label="Search phrases"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            {searchQuery.trim().length > 0 && (
-              <button
-                type="button"
-                className={styles["conv-search-clear"]}
-                aria-label="Clear search"
-                onClick={() => {
-                  setSearchQuery("");
-                  searchInputRef.current?.focus();
-                }}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" fill="#AEAEB2" />
-                  <path
-                    d="M9 9l6 6M15 9l-6 6"
-                    stroke="#fff"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                </svg>
-              </button>
-            )}
-          </div>
-
-          {searchQuery.trim().length === 0 ? (
+          {headerSearchQuery.trim().length === 0 ? (
             data.length === 0 ? (
               <div className={styles["conv-empty"]}>
                 <p className={styles["conv-empty-big"]}>No phrases yet</p>

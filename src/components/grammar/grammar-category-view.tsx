@@ -122,7 +122,7 @@ export function GrammarCategoryView({
 
   return (
     <div className="min-h-dvh bg-[#F2F2F7] text-[#2B2721] transition-colors dark:bg-black dark:text-[#F5F1E8]">
-      <div className="mx-auto max-w-[620px] px-4 py-4 sm:py-6 space-y-4">
+      <div className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 py-4 sm:py-6 space-y-4">
         {/* Simple Back button matching prototype */}
 
         {/* Category Header matching prototype (.cat-head) */}
