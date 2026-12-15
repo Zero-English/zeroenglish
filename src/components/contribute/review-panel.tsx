@@ -12,10 +12,10 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const CARD =
-  "rounded-2xl border border-border/80 bg-card/80 backdrop-blur-md shadow-xs";
+  "rounded-[20px] border border-border/60 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)]";
 
 const ICON_CHIP =
-  "flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground";
+  "flex size-[34px] shrink-0 items-center justify-center rounded-[9px] bg-primary/10 text-primary";
 
 const CHIP_PENDING =
   "rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20";

@@ -1,68 +1,93 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  FileText,
-  Send,
-  Sparkles,
-  Layers,
-  HelpCircle,
-  CheckCircle2,
-  BookOpen,
-} from "lucide-react";
-
+import { Send } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Field, FieldLabel } from "@/components/ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { WrittenMarkdownEditor } from "@/components/written/written-markdown-editor";
 import { cn } from "@/lib/utils";
 
 const CARD =
-  "rounded-2xl border border-border/80 bg-card/80 backdrop-blur-md shadow-xs";
-
-const ICON_CHIP =
-  "flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground";
-
-const BTN_PRIMARY =
-  "shrink-0 gap-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground px-5 h-10 text-sm font-semibold shadow-xs transition-colors cursor-pointer";
+  "rounded-[20px] border border-border/60 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden";
+const SECTION_H =
+  "text-[12.5px] font-semibold uppercase tracking-[0.05em] text-muted-foreground mx-4 mt-5 mb-2";
+const FIELD = "px-4 py-3 border-t border-border/50 first:border-t-0";
+const LABEL = "block text-[12.5px] font-medium text-muted-foreground mb-1";
+const INPUT =
+  "w-full bg-transparent text-[15.5px] text-foreground placeholder:text-muted-foreground/50 outline-none";
 
 type WrittenType = {
   id: number;
   name: string;
 };
 
+type LevelKey = "Easy" | "Medium" | "Hard";
+type LangKey = "En" | "Bn";
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderMarkdownPreview(md: string): string {
+  if (!md.trim()) {
+    return '<p class="text-muted-foreground">Nothing to preview yet.</p>';
+  }
+  let html = escapeHtml(md);
+  html = html
+    .replace(/^### (.*)$/gm, '<h3 class="text-base font-bold mt-3 mb-1">$1</h3>')
+    .replace(/^## (.*)$/gm, '<h2 class="text-lg font-bold mt-3 mb-1">$1</h2>')
+    .replace(/^# (.*)$/gm, '<h1 class="text-xl font-bold mt-3 mb-1">$1</h1>');
+  html = html
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  html = html
+    .split(/\n{2,}/)
+    .map((block) => {
+      if (/^<h[1-3]/.test(block.trim())) return block;
+      const lines = block.split("\n");
+      const isList = lines.every((l) => /^- /.test(l.trim()));
+      if (isList) {
+        return (
+          '<ul class="list-disc pl-5 space-y-1">' +
+          lines
+            .map((l) => `<li>${l.trim().replace(/^- /, "")}</li>`)
+            .join("") +
+          "</ul>"
+        );
+      }
+      return `<p class="mb-2 last:mb-0">${lines.join("<br/>")}</p>`;
+    })
+    .join("");
+  return html;
+}
+
 export function WrittenContributeFlow() {
   const t = useT();
-
   const [types, setTypes] = useState<WrittenType[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
-  // Form states
   const [titleEn, setTitleEn] = useState("");
   const [titleBn, setTitleBn] = useState("");
-  const [writtenTypeId, setWrittenTypeId] = useState<number | null>(null);
+  const [writtenTypeId, setWrittenTypeId] = useState<number>(0);
   const [keywords, setKeywords] = useState("");
 
-  // 6 Markdown Content states
-  const [contentEnEasy, setContentEnEasy] = useState("");
-  const [contentEnMedium, setContentEnMedium] = useState("");
-  const [contentEnHard, setContentEnHard] = useState("");
-  const [contentBnEasy, setContentBnEasy] = useState("");
-  const [contentBnMedium, setContentBnMedium] = useState("");
-  const [contentBnHard, setContentBnHard] = useState("");
+  const [level, setLevel] = useState<LevelKey>("Easy");
+  const [lang, setLang] = useState<LangKey>("En");
+  const [editorTab, setEditorTab] = useState<"write" | "preview">("write");
 
-  // Active tab selection
-  const [langTab, setLangTab] = useState<"en" | "bn">("en");
-  const [tierTab, setTierTab] = useState<"easy" | "medium" | "hard">("easy");
+  const [contents, setContents] = useState<Record<string, string>>({
+    EnEasy: "",
+    EnMedium: "",
+    EnHard: "",
+    BnEasy: "",
+    BnMedium: "",
+    BnHard: "",
+  });
 
   useEffect(() => {
     fetch("/api/v1/written/types")
@@ -70,13 +95,20 @@ export function WrittenContributeFlow() {
       .then((json) => {
         if (json.success && Array.isArray(json.data)) {
           setTypes(json.data);
-          if (json.data.length > 0 && !writtenTypeId) {
+          if (json.data.length > 0) {
             setWrittenTypeId(json.data[0].id);
           }
         }
       })
       .catch(console.error);
   }, []);
+
+  const currentKey = `${lang}${level}`;
+  const currentValue = contents[currentKey] ?? "";
+
+  function setCurrentValue(val: string) {
+    setContents((prev) => ({ ...prev, [currentKey]: val }));
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -91,23 +123,12 @@ export function WrittenContributeFlow() {
     }
     if (!writtenTypeId) {
       toast.error(
-        t(
-          "একটি লেখার ধরণ নির্বাচন করুন",
-          "Please select a writing type"
-        )
+        t("একটি লেখার ধরণ নির্বাচন করুন", "Please select a writing type")
       );
       return;
     }
 
-    // Ensure at least one tier has content
-    const hasAnyContent =
-      contentEnEasy.trim() ||
-      contentEnMedium.trim() ||
-      contentEnHard.trim() ||
-      contentBnEasy.trim() ||
-      contentBnMedium.trim() ||
-      contentBnHard.trim();
-
+    const hasAnyContent = Object.values(contents).some((c) => c.trim());
     if (!hasAnyContent) {
       toast.error(
         t(
@@ -119,28 +140,25 @@ export function WrittenContributeFlow() {
     }
 
     setSubmitting(true);
-
-    const payload = {
-      titleEn: titleEn.trim(),
-      titleBn: titleBn.trim(),
-      writtenTypeId,
-      keywords: keywords
-        .split(",")
-        .map((k) => k.trim())
-        .filter(Boolean),
-      contentEnEasy,
-      contentEnMedium,
-      contentEnHard,
-      contentBnEasy,
-      contentBnMedium,
-      contentBnHard,
-    };
-
     try {
       const res = await fetch("/api/v1/written", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          titleEn: titleEn.trim(),
+          titleBn: titleBn.trim(),
+          writtenTypeId,
+          keywords: keywords
+            .split(",")
+            .map((k) => k.trim())
+            .filter(Boolean),
+          contentEnEasy: contents.EnEasy,
+          contentEnMedium: contents.EnMedium,
+          contentEnHard: contents.EnHard,
+          contentBnEasy: contents.BnEasy,
+          contentBnMedium: contents.BnMedium,
+          contentBnHard: contents.BnHard,
+        }),
       });
       const json = await res.json();
       if (!json.success) {
@@ -155,16 +173,17 @@ export function WrittenContributeFlow() {
         )
       );
 
-      // Reset form
       setTitleEn("");
       setTitleBn("");
       setKeywords("");
-      setContentEnEasy("");
-      setContentEnMedium("");
-      setContentEnHard("");
-      setContentBnEasy("");
-      setContentBnMedium("");
-      setContentBnHard("");
+      setContents({
+        EnEasy: "",
+        EnMedium: "",
+        EnHard: "",
+        BnEasy: "",
+        BnMedium: "",
+        BnHard: "",
+      });
     } catch {
       toast.error("Failed to submit written content");
     } finally {
@@ -173,282 +192,187 @@ export function WrittenContributeFlow() {
   }
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
-      {/* Intro Header */}
-      <div className={cn(CARD, "p-5 sm:p-6")}>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className={ICON_CHIP}>
-              <FileText className="size-5 text-primary" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-foreground">
-                {t("লিখিত কনটেন্ট জমা দিন", "Contribute Written Content")}
-              </h2>
-              <p className="text-xs text-muted-foreground mt-0.5 max-w-xl">
-                {t(
-                  "প্রবন্ধ, অনুচ্ছেদ, চিঠি, সংলাপ বা যেকোনো লিখিত বিষয় Markdown ফরম্যাটে তৈরি করুন। সহজ, মধ্যম ও কঠিন ৩টি স্তরে ইংরেজি ও বাংলা কনটেন্ট যুক্ত করা যাবে।",
-                  "Submit essays, paragraphs, letters, dialogues, and reports with Markdown. You can compose Easy, Medium, and Hard versions in English and Bengali."
-                )}
-              </p>
-            </div>
-          </div>
+    <form onSubmit={handleSubmit} className="space-y-1">
+      <div className={cn(SECTION_H, "mt-1")}>{t("শিরোনাম", "Title")}</div>
+      <div className={CARD}>
+        <div className={FIELD}>
+          <label className={LABEL}>
+            {t("শিরোনাম (ইংরেজি) *", "Title (English) *")}
+          </label>
+          <input
+            type="text"
+            value={titleEn}
+            onChange={(e) => setTitleEn(e.target.value)}
+            placeholder="e.g. My Village"
+            className={INPUT}
+          />
+        </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-            <span className="text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-full">
-              {t("পর্যালোচনা প্রয়োজন", "Review Required")}
-            </span>
-          </div>
+        <div className={FIELD}>
+          <label className={LABEL}>
+            {t("শিরোনাম (বাংলা) *", "Title (বাংলা) *")}
+          </label>
+          <input
+            type="text"
+            value={titleBn}
+            onChange={(e) => setTitleBn(e.target.value)}
+            placeholder="বাংলা শিরোনাম"
+            className={INPUT}
+          />
+        </div>
+
+        <div className={FIELD}>
+          <label className={LABEL}>
+            {t("রাইটিংয়ের ধরন", "Written type")}
+          </label>
+          <select
+            value={writtenTypeId || ""}
+            onChange={(e) => setWrittenTypeId(Number(e.target.value))}
+            className={cn(INPUT, "cursor-pointer")}
+          >
+            {types.length === 0 ? (
+              <option value="" className="bg-card">
+                {t("লোড হচ্ছে...", "Loading...")}
+              </option>
+            ) : (
+              types.map((item) => (
+                <option key={item.id} value={item.id} className="bg-card">
+                  {item.name}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+
+        <div className={FIELD}>
+          <label className={LABEL}>
+            {t("কীওয়ার্ড (কমা দিয়ে আলাদা)", "Keywords (comma separated)")}
+          </label>
+          <input
+            type="text"
+            value={keywords}
+            onChange={(e) => setKeywords(e.target.value)}
+            placeholder="village, life"
+            className={INPUT}
+          />
         </div>
       </div>
 
-      {/* Main Submission Form */}
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Basic Details */}
-        <div className={cn(CARD, "p-5 sm:p-6 space-y-4")}>
-          <h3 className="font-semibold text-sm flex items-center gap-2 border-b border-border/70 pb-2">
-            <Sparkles className="size-4 text-primary" />
-            {t("মৌলিক তথ্য", "Basic Information")}
-          </h3>
+      <div className={SECTION_H}>
+        {t("কনটেন্ট · Markdown", "Content · Markdown")}
+      </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Field>
-              <FieldLabel className="text-xs font-semibold">
-                {t("ইংরেজি শিরোনাম *", "English Title *")}
-              </FieldLabel>
-              <Input
-                value={titleEn}
-                onChange={(e) => setTitleEn(e.target.value)}
-                placeholder="e.g. Benefits of Early Rising"
-                className="h-10 text-sm"
-                required
-              />
-            </Field>
-
-            <Field>
-              <FieldLabel className="text-xs font-semibold">
-                {t("বাংলা শিরোনাম *", "Bangla Title *")}
-              </FieldLabel>
-              <Input
-                value={titleBn}
-                onChange={(e) => setTitleBn(e.target.value)}
-                placeholder="e.g. ভোরে ওঠার উপকারিতা"
-                className="h-10 text-sm"
-                required
-              />
-            </Field>
-
-            <Field>
-              <FieldLabel className="text-xs font-semibold">
-                {t("লেখার ধরণ *", "Writing Type *")}
-              </FieldLabel>
-              <Select
-                value={writtenTypeId ? String(writtenTypeId) : ""}
-                onValueChange={(val) => setWrittenTypeId(Number(val))}
-              >
-                <SelectTrigger className="h-10 text-sm">
-                  <SelectValue placeholder="Select type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {types.map((type) => (
-                    <SelectItem key={type.id} value={String(type.id)}>
-                      {type.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-
-            <Field>
-              <FieldLabel className="text-xs font-semibold">
-                {t("কি-ওয়ার্ডস (কমা দিয়ে আলাদা করুন)", "Keywords (comma separated)")}
-              </FieldLabel>
-              <Input
-                value={keywords}
-                onChange={(e) => setKeywords(e.target.value)}
-                placeholder="paragraph, morning walk, health, english"
-                className="h-10 text-sm"
-              />
-            </Field>
-          </div>
+      <div className="grid gap-2 mb-3">
+        <div className="grid grid-cols-3 gap-0.5 rounded-[11px] bg-muted p-0.5 border border-border/50">
+          {(["Easy", "Medium", "Hard"] as LevelKey[]).map((lv) => (
+            <button
+              key={lv}
+              type="button"
+              onClick={() => setLevel(lv)}
+              className={cn(
+                "min-h-[36px] rounded-[9px] text-[13.5px] font-medium transition-all cursor-pointer",
+                level === lv
+                  ? "bg-card text-foreground font-semibold shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {lv}
+            </button>
+          ))}
         </div>
 
-        {/* Multi-Tier Markdown Content Editor */}
-        <div className={cn(CARD, "p-5 sm:p-6 space-y-4")}>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/70 pb-3">
-            <div>
-              <h3 className="font-semibold text-sm flex items-center gap-2">
-                <FileText className="size-4 text-primary" />
-                {t("Markdown কনটেন্ট লিখুন", "Markdown Content Editor")}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {t(
-                  "ভাষা ও স্তর নির্বাচন করে আপনার লেখা তৈরি করুন। Visual, Raw Markdown বা Live Preview ব্যবহার করতে পারেন।",
-                  "Switch between languages and difficulty tiers. Use Visual, Markdown or Preview mode."
-                )}
-              </p>
-            </div>
+        <div className="grid grid-cols-2 gap-0.5 rounded-[11px] bg-muted p-0.5 border border-border/50">
+          {(
+            [
+              { key: "En", label: "English" },
+              { key: "Bn", label: "বাংলা" },
+            ] as { key: LangKey; label: string }[]
+          ).map((lg) => (
+            <button
+              key={lg.key}
+              type="button"
+              onClick={() => setLang(lg.key)}
+              className={cn(
+                "min-h-[36px] rounded-[9px] text-[13.5px] font-medium transition-all cursor-pointer",
+                lang === lg.key
+                  ? "bg-card text-foreground font-semibold shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {lg.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
-            {/* Language Selection */}
-            <div className="flex items-center gap-1 bg-muted p-1 rounded-lg self-start sm:self-auto">
-              <Button
+      <div className={CARD}>
+        <div className={FIELD}>
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-[12.5px] font-medium text-muted-foreground">
+              {lang === "En" ? "English" : "বাংলা"} · {level}
+            </label>
+            <div className="grid grid-cols-2 gap-0.5 rounded-[9px] bg-muted p-0.5">
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setLangTab("en")}
+                onClick={() => setEditorTab("write")}
                 className={cn(
-                  "h-7 px-3 text-xs font-semibold rounded-md transition-colors cursor-pointer",
-                  langTab === "en"
-                    ? "bg-background text-foreground shadow-xs"
+                  "px-3 py-1 rounded-[7px] text-xs font-medium cursor-pointer transition-all",
+                  editorTab === "write"
+                    ? "bg-card text-foreground font-semibold shadow-xs"
                     : "text-muted-foreground"
                 )}
               >
-                English
-              </Button>
-              <Button
+                {t("লিখুন", "Write")}
+              </button>
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setLangTab("bn")}
+                onClick={() => setEditorTab("preview")}
                 className={cn(
-                  "h-7 px-3 text-xs font-semibold rounded-md transition-colors cursor-pointer",
-                  langTab === "bn"
-                    ? "bg-background text-foreground shadow-xs"
+                  "px-3 py-1 rounded-[7px] text-xs font-medium cursor-pointer transition-all",
+                  editorTab === "preview"
+                    ? "bg-card text-foreground font-semibold shadow-xs"
                     : "text-muted-foreground"
                 )}
               >
-                বাংলা (Bengali)
-              </Button>
+                {t("প্রিভিউ", "Preview")}
+              </button>
             </div>
           </div>
 
-          {/* Difficulty Tier Selection */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-muted-foreground mr-1">
-              {t("কঠিনতার স্তর:", "Difficulty Level:")}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setTierTab("easy")}
-              className={cn(
-                "h-8 text-xs font-medium gap-1.5 cursor-pointer",
-                tierTab === "easy"
-                  ? "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold"
-                  : "text-muted-foreground"
+          {editorTab === "write" ? (
+            <textarea
+              rows={9}
+              value={currentValue}
+              onChange={(e) => setCurrentValue(e.target.value)}
+              placeholder={t(
+                "Markdown-এ লিখুন — # heading, **bold**, - list",
+                "Write in Markdown — # heading, **bold**, - list"
               )}
-            >
-              <span className="size-2 rounded-full bg-emerald-500" />
-              Easy (সহজ)
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setTierTab("medium")}
-              className={cn(
-                "h-8 text-xs font-medium gap-1.5 cursor-pointer",
-                tierTab === "medium"
-                  ? "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-400 font-semibold"
-                  : "text-muted-foreground"
-              )}
-            >
-              <span className="size-2 rounded-full bg-amber-500" />
-              Medium (মধ্যম)
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setTierTab("hard")}
-              className={cn(
-                "h-8 text-xs font-medium gap-1.5 cursor-pointer",
-                tierTab === "hard"
-                  ? "border-rose-500 bg-rose-500/10 text-rose-700 dark:text-rose-400 font-semibold"
-                  : "text-muted-foreground"
-              )}
-            >
-              <span className="size-2 rounded-full bg-rose-500" />
-              Hard (উন্নত)
-            </Button>
-          </div>
-
-          {/* Content Editor Component */}
-          <div className="pt-1">
-            {langTab === "en" && tierTab === "easy" && (
-              <WrittenMarkdownEditor
-                key="contrib-editor-en-easy"
-                editorKey="contrib-editor-en-easy"
-                value={contentEnEasy}
-                onChange={setContentEnEasy}
-                placeholder="Write Easy English content in Markdown..."
-              />
-            )}
-            {langTab === "en" && tierTab === "medium" && (
-              <WrittenMarkdownEditor
-                key="contrib-editor-en-medium"
-                editorKey="contrib-editor-en-medium"
-                value={contentEnMedium}
-                onChange={setContentEnMedium}
-                placeholder="Write Medium English content in Markdown..."
-              />
-            )}
-            {langTab === "en" && tierTab === "hard" && (
-              <WrittenMarkdownEditor
-                key="contrib-editor-en-hard"
-                editorKey="contrib-editor-en-hard"
-                value={contentEnHard}
-                onChange={setContentEnHard}
-                placeholder="Write Advanced/Hard English content in Markdown..."
-              />
-            )}
-
-            {langTab === "bn" && tierTab === "easy" && (
-              <WrittenMarkdownEditor
-                key="contrib-editor-bn-easy"
-                editorKey="contrib-editor-bn-easy"
-                value={contentBnEasy}
-                onChange={setContentBnEasy}
-                placeholder="সহজ ভাষায় বাংলায় লিখুন (Markdown)..."
-              />
-            )}
-            {langTab === "bn" && tierTab === "medium" && (
-              <WrittenMarkdownEditor
-                key="contrib-editor-bn-medium"
-                editorKey="contrib-editor-bn-medium"
-                value={contentBnMedium}
-                onChange={setContentBnMedium}
-                placeholder="মধ্যম মানের ভাষায় বাংলায় লিখুন (Markdown)..."
-              />
-            )}
-            {langTab === "bn" && tierTab === "hard" && (
-              <WrittenMarkdownEditor
-                key="contrib-editor-bn-hard"
-                editorKey="contrib-editor-bn-hard"
-                value={contentBnHard}
-                onChange={setContentBnHard}
-                placeholder="উন্নত মানের ভাষায় বাংলায় লিখুন (Markdown)..."
-              />
-            )}
-          </div>
+              className={cn(INPUT, "resize-y leading-relaxed")}
+            />
+          ) : (
+            <div
+              className="rounded-xl bg-muted/40 p-4 text-[15px] leading-relaxed min-h-[200px]"
+              dangerouslySetInnerHTML={{
+                __html: renderMarkdownPreview(currentValue),
+              }}
+            />
+          )}
         </div>
+      </div>
 
-        {/* Submit Actions */}
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <Button
-            type="submit"
-            disabled={submitting}
-            className={BTN_PRIMARY}
-          >
-            <Send className="size-4" />
-            {submitting
-              ? t("জমা দেওয়া হচ্ছে...", "Submitting...")
-              : t("জমা দিন", "Submit for Review")}
-          </Button>
-        </div>
-      </form>
-    </div>
+      <div className="pt-4">
+        <Button
+          type="submit"
+          disabled={submitting}
+          className="w-full md:w-auto md:min-w-[260px] h-12 rounded-full text-[15.5px] font-semibold gap-2 cursor-pointer"
+        >
+          <Send className="size-4" />
+          {submitting
+            ? t("জমা দেওয়া হচ্ছে...", "Submitting...")
+            : t("পর্যালোচনার জন্য জমা দিন", "Submit for review")}
+        </Button>
+      </div>
+    </form>
   );
 }
-

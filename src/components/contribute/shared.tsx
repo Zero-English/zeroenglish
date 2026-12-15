@@ -21,7 +21,7 @@ export function ModeSwitch({
     { key: "bulk", labelBn: "বাল্ক আপলোড", labelEn: "Bulk upload" },
   ];
   return (
-    <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 border border-border/60">
+    <div className="grid grid-cols-2 gap-0.5 rounded-[11px] bg-muted p-0.5 border border-border/50">
       {tabs.map((tab) => {
         const active = mode === tab.key;
         return (
@@ -31,10 +31,10 @@ export function ModeSwitch({
             onClick={() => onChange(tab.key)}
             aria-pressed={active}
             className={cn(
-              "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+              "inline-flex items-center justify-center gap-1.5 rounded-[9px] px-3 min-h-[36px] text-[13.5px] font-medium transition-all cursor-pointer",
               active
                 ? "bg-card text-foreground shadow-xs font-semibold"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
             {tab.key === "bulk" ? (
@@ -73,8 +73,8 @@ export function SubmitButton({
     <div className={className}>
       <Button
         className={cn(
-          "w-full gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90",
-          "h-10 cursor-pointer"
+          "w-full gap-2 rounded-full bg-primary px-6 text-[15px] font-semibold text-primary-foreground shadow-xs transition-all hover:bg-primary/90 active:scale-[0.98]",
+          "h-12 cursor-pointer"
         )}
         disabled={count === 0 || submitting}
         onClick={onClick}

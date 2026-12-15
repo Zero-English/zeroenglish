@@ -1,30 +1,22 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { ContributeClient } from "@/components/contribute/contribute-client";
-
-export const dynamic = "force-dynamic";
+import { ContributeMenuView } from "@/components/contribute/contribute-shell";
 
 export const metadata: Metadata = {
   title: "Contribute | Zero English",
   description:
-    "Submit quiz questions, vocabulary, and grammar rules for Zero English. An editor reviews every submission before it goes live.",
+    "Submit quiz questions, vocabulary, grammar rules, writing, and conversations for Zero English.",
   alternates: { canonical: "/contribute" },
   robots: { index: false, follow: false },
 };
 
 export default async function ContributePage() {
   const session = await getServerSession(authOptions);
-  const role = session?.user?.role;
-
-  if (!session?.user?.id) {
-    redirect("/join");
-  }
-
-  if (role !== "admin" && role !== "contributor") {
-    redirect("/");
-  }
-
-  return <ContributeClient />;
+  return (
+    <ContributeMenuView
+      userId={Number(session?.user?.id ?? 0)}
+      userName={session?.user?.name}
+    />
+  );
 }

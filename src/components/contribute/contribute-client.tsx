@@ -50,7 +50,7 @@ import { ReviewPanelCard, MobileQueueBar } from "./review-panel";
 import { ModeSwitch, SubmitButton, type ManualMode } from "./shared";
 
 const CARD =
-  "rounded-2xl border border-border/80 bg-card/80 backdrop-blur-md shadow-xs";
+  "rounded-[20px] border border-border/60 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)]";
 
 const ICON_CHIP =
   "flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground";
@@ -607,7 +607,7 @@ function ContributorHeroIdentity() {
   );
 }
 
-function ContributorGuidelines() {
+export function ContributorGuidelines() {
   const t = useT();
 
   const rules = [
@@ -705,7 +705,7 @@ function ContributorGuidelines() {
   );
 }
 
-function QuizContributeFlow() {
+export function QuizContributeFlow() {
   const [drafts, setDrafts] = useState<DraftQuestion[]>([]);
   const [typeOptions, setTypeOptions] = useState<QuizTypeOption[]>([]);
   const [manualDraft, setManualDraft] = useState<DraftQuestion>(() =>

@@ -39,9 +39,12 @@ function mapRow(row: {
   };
 }
 
-export async function getAllConversations(): Promise<ConversationItem[]> {
+export async function getAllConversations(options?: {
+  includePending?: boolean;
+}): Promise<ConversationItem[]> {
   return withPrismaRetry(async () => {
     const rows = await prisma.conversation.findMany({
+      where: options?.includePending ? undefined : { isPending: false },
       orderBy: { id: "asc" },
     });
     return rows.map(mapRow);
@@ -54,9 +57,12 @@ export async function getConversationsFiltered(params?: {
   tone?: string;
   isCommon?: boolean;
   search?: string;
+  includePending?: boolean;
 }): Promise<ConversationItem[]> {
   return withPrismaRetry(async () => {
-    const where: Record<string, unknown> = {};
+    const where: Record<string, unknown> = params?.includePending
+      ? {}
+      : { isPending: false };
 
     if (params?.category && params.category !== "__all__") {
       where.category = params.category;

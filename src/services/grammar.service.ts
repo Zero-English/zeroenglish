@@ -711,7 +711,24 @@ export const bulkUpdateGrammarRules = bulkUpdateGrammarLessons;
 
 export const getAdminGrammarCategories = getAdminCategories;
 export const getAdminGrammarCategoryById = getAdminCategoryById;
-export const getGrammarSections = async () => [];
+export const getGrammarSections = async () => {
+  const categories = await getGrammarCategories();
+  if (!categories.length) return [];
+  return [
+    {
+      id: 1,
+      slug: "grammar",
+      titleEn: "Grammar",
+      titleBn: "গ্রামার",
+      categories: categories.map((c) => ({
+        id: c.id,
+        slug: c.slug,
+        titleEn: c.name,
+        titleBn: c.nameBn,
+      })),
+    },
+  ];
+};
 export const getGrammarSectionBySlug = async (_slug?: string) => null;
 export const getGrammarRuleBySlug = getGrammarLessonBySlug;
 export const getGrammarRulesByContributor = async (_userId?: number) => [];

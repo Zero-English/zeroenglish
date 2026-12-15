@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useT } from "@/components/language-provider";
 import { useQuizChrome } from "@/lib/quiz-chrome";
@@ -11,19 +10,18 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { requestGoogleLogin } from "@/lib/login-required";
 import { GoogleIcon } from "@/components/login-required-drawer";
 import {
-  Flame,
-  Check,
-  X,
-  Timer,
-  ListOrdered,
-  ArrowRight,
   ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  CalendarCheck,
+  Check,
   ChevronRight,
   CircleAlert,
   Clock,
-  BookOpen,
+  Flame,
   Layers,
-  CalendarCheck,
+  Timer,
+  X,
 } from "lucide-react";
 
 export interface DailyPracticeOption {
@@ -54,7 +52,9 @@ type Phase = "intro" | "loading" | "error" | "empty" | "quiz" | "results" | "com
 const TIME_PER_QUESTION = 20;
 
 const CARD =
-  "rounded-2xl border border-black/[0.06] bg-white/70 backdrop-blur-xl shadow-[0_1px_2px_rgba(16,24,40,0.04),0_10px_30px_-12px_rgba(16,24,40,0.10)] dark:border-white/[0.08] dark:bg-zinc-900/60";
+  "rounded-[20px] border border-border/60 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden";
+const SECTION_H =
+  "text-[12.5px] font-semibold uppercase tracking-[0.05em] text-muted-foreground mx-4 mt-5 mb-2";
 
 function fmtDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -82,7 +82,6 @@ export function QuizDailyClient() {
     timeTotalQuiz: number;
   } | null>(null);
 
-  // Quiz runtime
   const [questions, setQuestions] = useState<DailyPracticeQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [score, setScore] = useState(0);
@@ -119,7 +118,6 @@ export function QuizDailyClient() {
     return () => setQuizChromeHidden(false);
   }, [phase, setQuizChromeHidden]);
 
-  // Data fetching helper
   const loadDailyData = useCallback(() => {
     let cancelled = false;
     const clientDate = fmtDate(new Date());
@@ -144,7 +142,10 @@ export function QuizDailyClient() {
         if (json.data.completedToday) {
           setTodayResult(json.data.todayResult ?? null);
           setPhase("completed");
-        } else if (Array.isArray(json.data.questions) && json.data.questions.length > 0) {
+        } else if (
+          Array.isArray(json.data.questions) &&
+          json.data.questions.length > 0
+        ) {
           setQuestions(json.data.questions);
           setPhase("intro");
         } else {
@@ -160,7 +161,6 @@ export function QuizDailyClient() {
     };
   }, []);
 
-  // Initial load: unauthenticated users don't make 401 calls; they show intro directly
   useEffect(() => {
     if (!isGoogleAuth) return;
     return loadDailyData();
@@ -232,7 +232,6 @@ export function QuizDailyClient() {
     }
   }
 
-  // Question timer interval
   useEffect(() => {
     if (phase !== "quiz" || isAnswered || timeLeft < 0) return;
     const deadline = deadlineAt;
@@ -243,7 +242,6 @@ export function QuizDailyClient() {
     return () => clearInterval(timer);
   }, [phase, isAnswered, deadlineAt, timeLeft, currentIndex]);
 
-  // Timeout handler: reveals the correct answer and lets the user advance manually
   useEffect(() => {
     if (phase === "quiz" && !isAnsweredRef.current && timeLeft === 0) {
       const idx = currentIndexRef.current;
@@ -265,7 +263,6 @@ export function QuizDailyClient() {
     }
   }, [timeLeft, phase]);
 
-  // Save results
   const savedRef = useRef(false);
   useEffect(() => {
     if (phase !== "results" || savedRef.current) return;
@@ -275,7 +272,8 @@ export function QuizDailyClient() {
     const finalScore = score;
     const percentage = Math.round((finalScore / total) * 100);
     const started = startedAtRef.current;
-    const timeTotalQuiz = started != null ? Math.round((Date.now() - started) / 1000) : 200;
+    const timeTotalQuiz =
+      started != null ? Math.round((Date.now() - started) / 1000) : 200;
     const clientDate = fmtDate(new Date());
 
     void (async () => {
@@ -314,90 +312,85 @@ export function QuizDailyClient() {
   }, [phase, score]);
 
   return (
-    <div className="relative min-h-[calc(100dvh-5rem)] bg-[#f8f8f6] px-2.5 py-4 transition-colors duration-200 dark:bg-[#0c0c0e] sm:px-6 sm:py-8 lg:px-8">
-      <div className="mx-auto max-w-4xl">
-        {phase === "loading" && (
-          <div className="mx-auto max-w-lg py-12">
-            <div className="rounded-[28px] border border-black/[0.06] bg-white p-8 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_-12px_rgba(0,0,0,0.06)] dark:border-white/[0.08] dark:bg-[#1c1c1e]">
-              <div className="mx-auto flex size-12 items-center justify-center rounded-[14px] bg-[#242423] text-white shadow-xs dark:bg-white dark:text-[#242423]">
-                <Flame className="size-5 fill-amber-500 text-amber-500 animate-pulse" />
-              </div>
-              <h3 className="mt-4 text-[16px] font-semibold tracking-tight text-[#242423] dark:text-[#f3f3f2]">
-                {t("দৈনিক অনুশীলন প্রস্তুত হচ্ছে…", "Preparing Daily Practice…")}
-              </h3>
-              <p className="mt-1 text-[12px] text-[#242423]/60 dark:text-zinc-400">
-                {t(
-                  "১০টি ব্যক্তিগত প্রশ্ন লোড করা হচ্ছে",
-                  "Loading 10 personalized questions based on your profile"
-                )}
-              </p>
-              <div className="relative mx-auto mt-6 h-1.5 w-48 overflow-hidden rounded-full bg-[#242423]/10 dark:bg-white/10">
-                <div className="h-full w-2/3 animate-[pulse_1.2s_ease-in-out_infinite] rounded-full bg-[#242423] dark:bg-white" />
-              </div>
-            </div>
+    <div className="mx-auto w-full max-w-[480px] md:max-w-[920px] lg:max-w-[1080px] px-4 md:px-9 lg:px-11 pt-2 pb-4">
+      {phase === "loading" && (
+        <div className={cn(CARD, "p-8 text-center mt-2")}>
+          <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+            <Flame className="size-6 fill-amber-500 text-amber-500 animate-pulse" />
           </div>
-        )}
-
-        {phase === "error" && (
-          <DailyStateCard
-            icon={<CircleAlert className="size-5 text-rose-500" />}
-            title={t("অনুশীলন লোড করা যায়নি", "Couldn't load Daily Practice")}
-            desc={t(
-              "আপনার ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
-              "Check your internet connection and try again."
+          <h3 className="mt-4 text-base font-semibold text-foreground">
+            {t("দৈনিক অনুশীলন প্রস্তুত হচ্ছে…", "Preparing Daily Practice…")}
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t(
+              "১০টি ব্যক্তিগত প্রশ্ন লোড করা হচ্ছে",
+              "Loading 10 personalized questions based on your profile"
             )}
-            actionLabel={t("আবার চেষ্টা করুন", "Try again")}
-            onAction={() => {
-              setPhase("loading");
-              window.location.reload();
-            }}
-          />
-        )}
+          </p>
+          <div className="relative mx-auto mt-5 h-1.5 w-48 overflow-hidden rounded-full bg-muted">
+            <div className="h-full w-2/3 animate-[pulse_1.2s_ease-in-out_infinite] rounded-full bg-primary" />
+          </div>
+        </div>
+      )}
 
-        {phase === "completed" && (
-          <DailyCompletedView
-            streak={streak}
-            todayResult={todayResult}
-            nextResetSeconds={nextResetSeconds}
-          />
-        )}
+      {phase === "error" && (
+        <DailyStateCard
+          icon={<CircleAlert className="size-5 text-rose-500" />}
+          title={t("অনুশীলন লোড করা যায়নি", "Couldn't load Daily Practice")}
+          desc={t(
+            "আপনার ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+            "Check your internet connection and try again."
+          )}
+          actionLabel={t("আবার চেষ্টা করুন", "Try again")}
+          onAction={() => {
+            setPhase("loading");
+            window.location.reload();
+          }}
+        />
+      )}
 
-        {phase === "intro" && (
-          <DailyIntro
-            streak={streak}
-            isGoogleAuth={isGoogleAuth}
-            onStart={handleStart}
-          />
-        )}
+      {phase === "completed" && (
+        <DailyCompletedView
+          streak={streak}
+          todayResult={todayResult}
+          nextResetSeconds={nextResetSeconds}
+        />
+      )}
 
-        {phase === "quiz" && questions[currentIndex] && (
-          <DailyQuizView
-            question={questions[currentIndex]}
-            currentIndex={currentIndex}
-            totalQuestions={questions.length}
-            score={score}
-            streak={streak}
-            timeLeft={timeLeft}
-            selectedAnswer={selectedAnswer}
-            isAnswered={isAnswered}
-            exitOpen={exitOpen}
-            onExitOpenChange={setExitOpen}
-            onExitConfirm={() => setPhase("intro")}
-            onOptionClick={handleOptionClick}
-            onNext={handleNext}
-          />
-        )}
+      {phase === "intro" && (
+        <DailyIntro
+          streak={streak}
+          isGoogleAuth={isGoogleAuth}
+          onStart={handleStart}
+        />
+      )}
 
-        {phase === "results" && (
-          <DailyResultsView
-            score={score}
-            total={questions.length}
-            streak={streak}
-            questions={questions}
-            incorrectAnswers={incorrectAnswers}
-          />
-        )}
-      </div>
+      {phase === "quiz" && questions[currentIndex] && (
+        <DailyQuizView
+          question={questions[currentIndex]}
+          currentIndex={currentIndex}
+          totalQuestions={questions.length}
+          score={score}
+          streak={streak}
+          timeLeft={timeLeft}
+          selectedAnswer={selectedAnswer}
+          isAnswered={isAnswered}
+          exitOpen={exitOpen}
+          onExitOpenChange={setExitOpen}
+          onExitConfirm={() => setPhase("intro")}
+          onOptionClick={handleOptionClick}
+          onNext={handleNext}
+        />
+      )}
+
+      {phase === "results" && (
+        <DailyResultsView
+          score={score}
+          total={questions.length}
+          streak={streak}
+          incorrectAnswers={incorrectAnswers}
+        />
+      )}
     </div>
   );
 }
@@ -413,160 +406,118 @@ function DailyIntro({
 }) {
   const t = useT();
 
+  const specs = [
+    {
+      icon: BookOpen,
+      iconClassName: "bg-sky-500/15 text-sky-600 dark:text-sky-400",
+      title: t("১০টি ব্যক্তিগত প্রশ্ন", "10 Personalized Questions"),
+      subtitle: t(
+        "৫টি ভোকাবুলারি এবং ৫টি গ্রামার প্রশ্ন",
+        "5 Vocabulary + 5 Grammar questions"
+      ),
+    },
+    {
+      icon: Timer,
+      iconClassName: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+      title: t("প্রতি প্রশ্নে ২০ সেকেন্ড", "20 Seconds Per Question"),
+      subtitle: t(
+        "দ্রুত সমাধান করুন এবং স্ট্রিক ধরে রাখুন",
+        "Fast blitz pace to sharpen instant recall"
+      ),
+    },
+    {
+      icon: CalendarCheck,
+      iconClassName: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+      title: t("প্রতিদিন ১ বার সুযোগ", "1 Session Per Day"),
+      subtitle: t("প্রতি ২৪ ঘণ্টায় একবার আনলক হয়", "Unlocks once every 24 hours"),
+    },
+    {
+      icon: Layers,
+      iconClassName: "bg-violet-500/15 text-violet-600 dark:text-violet-400",
+      title: t("স্মার্ট সিলেকশন", "Smart Selection"),
+      subtitle: t(
+        "আপনার দুর্বল শব্দ ও ভুলগুলোকে অগ্রাধিকার দেওয়া হয়",
+        "Weak words and past mistakes are prioritized"
+      ),
+    },
+  ];
+
   return (
-    <div className="mx-auto max-w-xl">
-      <div className="rounded-[26px] border border-black/[0.06] bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_-12px_rgba(0,0,0,0.06)] dark:border-white/[0.08] dark:bg-[#1c1c1e] sm:rounded-[30px] sm:p-5">
-        {/* Sunken Inset Header (Recipe 4.1) */}
-        <div className="rounded-[18px] bg-[#f1f1ef] p-3.5 dark:bg-[#252528] sm:rounded-[22px] sm:p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[#242423] text-white shadow-xs dark:bg-white dark:text-[#242423] sm:size-11">
-                <Flame className="size-5 text-amber-500 fill-amber-500" />
+    <div>
+      {streak > 0 && (
+        <div className="mb-3 flex items-center gap-2 px-0.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-600 dark:text-amber-300">
+            <Flame className="size-3.5 fill-amber-500 text-amber-500" />
+            {t(`বর্তমান স্ট্রিক: ${streak} দিন`, `Current Streak: ${streak}d`)}
+          </span>
+        </div>
+      )}
+
+      <div className={cn(SECTION_H, "mt-1")}>{t("সেশন বিবরণ", "Session Details")}</div>
+      <div className={cn(CARD, "divide-y divide-border/50")}>
+        {specs.map((item) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={item.title}
+              className="flex items-center gap-3 px-4 py-3 min-h-[56px]"
+            >
+              <span
+                className={cn(
+                  "flex size-[34px] shrink-0 items-center justify-center rounded-[9px]",
+                  item.iconClassName
+                )}
+              >
+                <Icon className="size-[18px]" />
               </span>
-              <div className="min-w-0">
-                <h1 className="text-[15px] font-semibold leading-5 text-[#242423] dark:text-[#f3f3f2] sm:text-[17px]">
-                  {t("দৈনিক অনুশীলন", "Personalized Daily Practice")}
-                </h1>
-                <p className="mt-0.5 text-[11.5px] text-[#242423]/60 dark:text-zinc-400 sm:text-[12.5px]">
-                  {t(
-                    "১০টি দ্রুত প্রশ্ন • ২০ সেকেন্ড • স্ট্রিক রক্ষা করুন",
-                    "10 quick blitz questions • 20s each • Grow your streak"
-                  )}
+              <div className="min-w-0 flex-1">
+                <p className="text-[15.5px] font-semibold leading-snug text-foreground">
+                  {item.title}
+                </p>
+                <p className="text-[13px] text-muted-foreground mt-0.5">
+                  {item.subtitle}
                 </p>
               </div>
             </div>
+          );
+        })}
+      </div>
 
-            {/* Streak Pill */}
-            {streak > 0 && (
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[11.5px] font-medium text-[#242423] shadow-xs dark:bg-white/10 dark:text-zinc-200">
-                <Flame className="size-3.5 text-amber-500 fill-amber-500" />
-                {streak}d
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Natural Language Highlight Box (Reference 4) */}
-        <div className="mt-3.5 rounded-[16px] bg-[#242423]/[0.03] p-3 text-[13px] leading-relaxed text-[#242423]/75 dark:bg-white/[0.04] dark:text-zinc-300 sm:rounded-[18px] sm:p-3.5 sm:text-[13.5px]">
-          {t(
-            "আপনার দুর্বল বিষয় ও ভুলের ওপর ভিত্তি করে তৈরি ",
-            "Personalized challenge drawn from weak topics: "
+      {!isGoogleAuth && (
+        <div
+          className={cn(
+            CARD,
+            "mt-4 flex items-center gap-3 px-4 py-3 text-[13px] text-amber-700 dark:text-amber-300"
           )}
-          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 font-semibold text-[#242423] shadow-2xs dark:bg-[#2e2e32] dark:text-zinc-100">
-            5 {t("ভোকাব", "Vocab")} + 5 {t("গ্রামার", "Grammar")}
+        >
+          <GoogleIcon className="size-4 shrink-0" />
+          <span>
+            {t(
+              "ব্যক্তিগত দৈনিক অনুশীলন ও স্ট্রিক রক্ষার জন্য গুগল সাইন-ইন প্রয়োজন।",
+              "Google sign-in is required for Personalized Daily Practice and streak tracking."
+            )}
           </span>
-          {t("। প্রতিদিন একবার অংশ নিয়ে ", ". Complete once a day to protect your ")}
-          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 font-semibold text-[#242423] shadow-2xs dark:bg-[#2e2e32] dark:text-zinc-100">
-            🔥 {streak > 0 ? `${streak} ${t("দিনের স্ট্রিক", "day streak")}` : t("স্ট্রিক শুরু করুন", "start streak")}
-          </span>
-          {t(" রক্ষা করুন।", ".")}
         </div>
+      )}
 
-        {/* 4-Cell Feature Grid with Soft Pastel Styles (DESIGNS.md Reference 6) */}
-        <div className="mt-3.5 grid grid-cols-2 gap-2 sm:gap-2.5">
-          <div className="rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] bg-[#f8f8f6] dark:bg-[#252528] p-3 transition-colors sm:p-3.5">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-blue-700/60 dark:text-blue-300/60">
-                {t("প্রশ্নের ধরন", "MIXED")}
-              </span>
-              <span className="flex size-7 items-center justify-center rounded-[10px] bg-white text-blue-700 shadow-2xs dark:bg-white/10 dark:text-blue-300">
-                <ListOrdered className="size-3.5" />
-              </span>
-            </div>
-            <p className="mt-1 text-[16px] font-bold text-[#242423] tabular-nums dark:text-[#f3f3f2]">
-              10 {t("টি", "Qs")}
-            </p>
-            <p className="text-[11px] text-[#242423]/55 dark:text-zinc-400">
-              {t("৫ ভোকাব + ৫ গ্রামার", "5 vocab + 5 grammar")}
-            </p>
-          </div>
+      <div className="mt-5 space-y-3">
+        <button
+          type="button"
+          onClick={onStart}
+          className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-6 text-[15.5px] font-semibold text-primary-foreground shadow-xs transition-all hover:bg-primary/90 active:scale-[0.98]"
+        >
+          <span>{t("অনুশীলন শুরু করুন", "Start Daily Practice")}</span>
+          <ArrowRight className="size-4" />
+        </button>
 
-          <div className="rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] bg-[#f8f8f6] dark:bg-[#252528] p-3 transition-colors sm:p-3.5">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-amber-700/60 dark:text-amber-300/60">
-                {t("সময় সীমা", "PACE")}
-              </span>
-              <span className="flex size-7 items-center justify-center rounded-[10px] bg-white text-amber-700 shadow-2xs dark:bg-white/10 dark:text-amber-300">
-                <Timer className="size-3.5" />
-              </span>
-            </div>
-            <p className="mt-1 text-[16px] font-bold text-[#242423] tabular-nums dark:text-[#f3f3f2]">
-              20s / {t("প্রশ্ন", "Q")}
-            </p>
-            <p className="text-[11px] text-[#242423]/55 dark:text-zinc-400">
-              {t("দ্রুত কাউন্টডাউন", "Blitz timer")}
-            </p>
-          </div>
-
-          <div className="rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] bg-[#f8f8f6] dark:bg-[#252528] p-3 transition-colors sm:p-3.5">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-rose-700/60 dark:text-rose-300/60">
-                {t("স্ট্রিক", "STREAK")}
-              </span>
-              <span className="flex size-7 items-center justify-center rounded-[10px] bg-white text-rose-700 shadow-2xs dark:bg-white/10 dark:text-rose-300">
-                <Flame className="size-3.5" />
-              </span>
-            </div>
-            <p className="mt-1 text-[16px] font-bold text-[#242423] tabular-nums dark:text-[#f3f3f2]">
-              {streak > 0 ? `${streak}d` : "0d"}
-            </p>
-            <p className="text-[11px] text-[#242423]/55 dark:text-zinc-400">
-              {t("বর্তমান সক্রিয় স্ট্রিক", "Active streak")}
-            </p>
-          </div>
-
-          <div className="rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] bg-[#f8f8f6] dark:bg-[#252528] p-3 transition-colors sm:p-3.5">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-emerald-700/60 dark:text-emerald-300/60">
-                {t("দৈনিক কোটা", "LIMIT")}
-              </span>
-              <span className="flex size-7 items-center justify-center rounded-[10px] bg-white text-emerald-700 shadow-2xs dark:bg-white/10 dark:text-emerald-300">
-                <CalendarCheck className="size-3.5" />
-              </span>
-            </div>
-            <p className="mt-1 text-[16px] font-bold text-[#242423] dark:text-[#f3f3f2]">
-              1 / {t("দিন", "Day")}
-            </p>
-            <p className="text-[11px] text-[#242423]/55 dark:text-zinc-400">
-              {t("প্রতিদিন একবার সুযোগ", "Once every 24h")}
-            </p>
-          </div>
-        </div>
-
-        {/* Google auth note if not logged in */}
-        {!isGoogleAuth && (
-          <div className="mt-3.5 flex items-center gap-2.5 rounded-[16px] border border-amber-500/10 bg-[#faf4ee] p-3 text-[12px] text-amber-800 dark:bg-[#2b2219] dark:text-amber-200">
-            <GoogleIcon className="size-4 shrink-0" />
-            <span>
-              {t(
-                "ব্যক্তিগত দৈনিক অনুশীলন ও স্ট্রিক রক্ষার জন্য গুগল সাইন-ইন প্রয়োজন।",
-                "Google sign-in is required for Personalized Daily Practice and streak tracking."
-              )}
-            </span>
-          </div>
-        )}
-
-        {/* Primary Action Button (Reference 1) */}
-        <div className="mt-4 space-y-2">
-          <button
-            type="button"
-            onClick={onStart}
-            className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#242423] px-6 text-[14px] font-semibold text-white shadow-xs transition-all duration-150 hover:bg-black active:scale-[0.97] dark:bg-white dark:text-[#242423] dark:hover:bg-zinc-200"
+        <div className="text-center">
+          <Link
+            href="/quiz"
+            className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors py-1"
           >
-            <span>{t("অনুশীলন শুরু করুন", "Start Daily Practice")}</span>
-            <ArrowRight className="size-4" />
-          </button>
-
-          <div className="flex items-center justify-between px-2 pt-1 text-[11.5px] text-[#242423]/45 dark:text-zinc-500">
-            <span>{t("ব্যক্তিগতভাবে সাজানো", "Weak words & mistake prioritized")}</span>
-            <Link
-              href="/quiz"
-              className="inline-flex items-center gap-1 font-medium text-[#242423]/60 transition-colors hover:text-[#242423] dark:text-zinc-400 dark:hover:text-zinc-200"
-            >
-              <ArrowLeft className="size-3" />
-              {t("কুইজ তালিকা", "All Quizzes")}
-            </Link>
-          </div>
+            <ArrowLeft className="size-3.5" />
+            <span>{t("সব কুইজে ফিরুন", "All Quizzes")}</span>
+          </Link>
         </div>
       </div>
     </div>
@@ -608,212 +559,184 @@ function DailyQuizView({
   const isVocab = question.type === "VOCABULARY";
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="rounded-[26px] border border-black/[0.06] bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_-12px_rgba(0,0,0,0.06)] dark:border-white/[0.08] dark:bg-[#1c1c1e] sm:rounded-[30px] sm:p-6">
-        {/* Sunken Inset Top HUD (Recipe 4.1) */}
-        <div className="rounded-[18px] bg-[#f1f1ef] p-2.5 dark:bg-[#252528] sm:rounded-[20px] sm:p-3">
-          <div className="flex items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-white px-3 py-1 font-mono text-[11.5px] font-bold tabular-nums text-[#242423] shadow-2xs dark:bg-[#323236] dark:text-[#f3f3f2] sm:text-[12px]">
-                {currentIndex + 1} / {totalQuestions}
-              </span>
-              <span className="hidden rounded-full bg-[#242423]/[0.05] px-2.5 py-0.5 text-[10.5px] font-medium text-[#242423]/70 dark:bg-white/[0.08] dark:text-zinc-300 sm:inline-block">
-                {isVocab ? t("ভোকাবুলারি", "Vocabulary") : t("গ্রামার", "Grammar")} · {question.category}
-              </span>
-              {streak > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10.5px] font-semibold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-                  <Flame className="size-3 fill-amber-500 text-amber-500" />
-                  {streak}d
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              {/* Countdown Badge */}
-              <span
-                className={cn(
-                  "flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold tabular-nums shadow-2xs transition-colors sm:text-[12px]",
-                  timeLeft <= 5
-                    ? "bg-rose-500 text-white animate-pulse"
-                    : timeLeft <= 10
-                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                      : "bg-white text-[#242423] dark:bg-[#323236] dark:text-[#f3f3f2]"
-                )}
-              >
-                <Timer className="size-3.5" />
-                {timeLeft}s
-              </span>
-
-              {/* Score Chip */}
-              <span className="flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11.5px] font-bold tabular-nums text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 sm:text-[12px]">
-                {score}
-              </span>
-
-              {/* Exit Button */}
-              <button
-                type="button"
-                onClick={() => onExitOpenChange(true)}
-                className="grid size-7 place-items-center rounded-full text-[#242423]/45 transition-colors hover:bg-[#242423]/[0.06] hover:text-[#242423] dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-zinc-100 sm:size-8 cursor-pointer"
-                title={t("কুইজ থেকে প্রস্থান", "Exit quiz")}
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Liquid Shimmer Progress Bar (Recipe 4.4) */}
-          <div className="relative mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#242423]/10 dark:bg-white/10">
-            <div
-              className="relative h-full overflow-hidden rounded-full bg-[#242423] transition-all duration-300 dark:bg-white"
-              style={{ width: `${progress}%` }}
-            >
-              <span
-                aria-hidden="true"
-                className="absolute inset-y-0 w-8 bg-gradient-to-r from-transparent via-white/40 to-transparent"
-                style={{ transform: "translateX(600%)" }}
-              />
-            </div>
-          </div>
+    <div className="space-y-4 pt-1">
+      {/* Top HUD */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onExitOpenChange(true)}
+            className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted/80 cursor-pointer"
+          >
+            <X className="size-3.5" />
+            {t("প্রস্থান", "Exit")}
+          </button>
+          <span className="rounded-full bg-card border border-border/60 px-3 py-1 text-xs font-bold tabular-nums text-foreground">
+            {currentIndex + 1} / {totalQuestions}
+          </span>
+          <span className="hidden sm:inline-block rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+            {isVocab ? t("ভোকাবুলারি", "Vocabulary") : t("গ্রামার", "Grammar")} ·{" "}
+            {question.category}
+          </span>
         </div>
 
-        {/* Question Prompt */}
-        <div className="mt-4 rounded-[18px] bg-[#242423]/[0.02] p-4 dark:bg-white/[0.03] sm:rounded-[20px] sm:p-5">
-          <div className="flex items-center gap-2">
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-[8px] px-2 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-wider",
-                isVocab
-                  ? "bg-blue-500/10 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300"
-                  : "bg-purple-500/10 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300"
-              )}
-            >
-              {isVocab ? <BookOpen className="size-3" /> : <Layers className="size-3" />}
-              {question.difficultyLevel} · {question.category}
+        <div className="flex items-center gap-2">
+          {streak > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-600 dark:text-amber-300">
+              <Flame className="size-3 fill-amber-500 text-amber-500" />
+              {streak}d
             </span>
-          </div>
-
-          <h2 className="mt-2 text-[15.5px] font-bold leading-snug text-[#242423] dark:text-[#f3f3f2] sm:text-[18.5px]">
-            {question.questionText}
-          </h2>
-        </div>
-
-        {/* Options List (Recipe 4.3 streamlined list standard) */}
-        <div className="mt-3.5 space-y-2">
-          {question.options.map((option, i) => {
-            const isCorrectOption = option.correct;
-            const isWrongPick =
-              isAnswered && option.text === selectedAnswer && !isCorrectOption;
-
-            let optionStyle =
-              "bg-[#242423]/[0.03] dark:bg-white/[0.04] text-[#242423] dark:text-[#f3f3f2] hover:bg-[#242423]/[0.06] dark:hover:bg-white/[0.07]";
-
-            if (isAnswered) {
-              if (isCorrectOption) {
-                optionStyle =
-                  "bg-emerald-500/10 text-emerald-900 ring-1 ring-emerald-500 dark:bg-emerald-500/20 dark:text-emerald-200";
-              } else if (isWrongPick) {
-                optionStyle =
-                  "bg-rose-500/10 text-rose-900 ring-1 ring-rose-500 dark:bg-rose-500/20 dark:text-rose-200";
-              } else {
-                optionStyle = "opacity-35 bg-[#242423]/[0.02] dark:bg-white/[0.02]";
-              }
-            }
-
-            return (
-              <button
-                key={i}
-                type="button"
-                onClick={() => onOptionClick(option)}
-                disabled={isAnswered}
-                className={cn(
-                  "group relative flex min-h-[52px] w-full cursor-pointer items-center justify-between rounded-[14px] px-3.5 py-2.5 text-left outline-none transition-all duration-150 active:scale-[0.985] disabled:cursor-default sm:min-h-[56px] sm:rounded-[16px] sm:px-4",
-                  optionStyle
-                )}
-              >
-                <div className="flex items-center gap-3">
-                  <span
-                    className={cn(
-                      "flex size-7 shrink-0 items-center justify-center rounded-[10px] font-mono text-[12px] font-bold transition-colors",
-                      isAnswered
-                        ? isCorrectOption
-                          ? "bg-emerald-500 text-white"
-                          : isWrongPick
-                            ? "bg-rose-500 text-white"
-                            : "bg-[#242423]/[0.05] text-[#242423]/50 dark:bg-white/[0.06]"
-                        : "bg-[#242423]/[0.06] text-[#242423] dark:bg-white/[0.08] dark:text-[#f3f3f2]"
-                    )}
-                  >
-                    {isAnswered && (isCorrectOption || isWrongPick) ? (
-                      isCorrectOption ? (
-                        <Check className="size-3.5 stroke-[3]" />
-                      ) : (
-                        <X className="size-3.5 stroke-[3]" />
-                      )
-                    ) : (
-                      letters[i] ?? ""
-                    )}
-                  </span>
-                  <span className="text-[13.5px] font-medium leading-relaxed sm:text-[14.5px]">
-                    {option.text}
-                  </span>
-                </div>
-
-                <ChevronRight className="size-4 shrink-0 text-[#242423]/30 transition-transform duration-150 group-hover:translate-x-0.5 dark:text-zinc-500" />
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Explanation banner if answered */}
-        {isAnswered && question.explanation && (
-          <div className="mt-3.5 rounded-[14px] border border-amber-500/10 bg-[#faf4ee] p-3 text-[12px] leading-relaxed text-[#242423] dark:bg-[#2b2219] dark:text-zinc-200">
-            <span className="font-semibold text-amber-800 dark:text-amber-300 mr-1.5">
-              {t("ব্যাখ্যা:", "Note:")}
-            </span>
-            <span dangerouslySetInnerHTML={{ __html: question.explanation }} />
-          </div>
-        )}
-
-        {/* Floating Next Question Bar */}
-        {isAnswered && (
-          <div className="mt-4 flex items-center justify-between border-t border-black/[0.05] pt-3.5 dark:border-white/[0.06]">
-            <span className="text-[12px] text-[#242423]/55 dark:text-zinc-400">
-              {selectedAnswer
-                ? question.options.find((o) => o.text === selectedAnswer)?.correct
-                  ? t("সঠিক উত্তর!", "Correct Answer!")
-                  : t("ভুল উত্তর, দুর্বল তালিকায় যোগ", "Incorrect, logged to review")
-                : t("সময় শেষ!", "Time's up!")}
-            </span>
-
-            <button
-              type="button"
-              onClick={onNext}
-              className="flex cursor-pointer items-center gap-1.5 rounded-full bg-[#242423] px-5 py-2.5 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-black active:scale-[0.97] dark:bg-white dark:text-[#242423] dark:hover:bg-zinc-200"
-            >
-              <span>
-                {currentIndex >= totalQuestions - 1
-                  ? t("ফলাফল দেখুন", "See Results")
-                  : t("পরবর্তী প্রশ্ন", "Next Question")}
-              </span>
-              <ArrowRight className="size-3.5" />
-            </button>
-          </div>
-        )}
-
-        <ConfirmDialog
-          open={exitOpen}
-          onOpenChange={onExitOpenChange}
-          variant="warning"
-          title={t("কুইজটি ছেড়ে যাবেন?", "Exit Daily Practice?")}
-          description={t(
-            "আপনার চলমান অগ্রগতি সংরক্ষিত হবে না। আপনি কি নিশ্চিতভাবে প্রস্থান করতে চান?",
-            "Your session progress won't be saved. Are you sure you want to exit?"
           )}
-          confirmText={t("প্রস্থান করুন", "Exit")}
-          cancelText={t("চালিয়ে যান", "Keep going")}
-          onConfirm={onExitConfirm}
+          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold tabular-nums text-muted-foreground">
+            {score} pts
+          </span>
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold tabular-nums",
+              timeLeft <= 5 && !isAnswered
+                ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 animate-pulse"
+                : "bg-primary/15 text-primary"
+            )}
+          >
+            <Timer className="size-3.5" />
+            {timeLeft}s
+          </span>
+        </div>
+      </div>
+
+      {/* Progress Bar */}
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        <div
+          className="h-full rounded-full bg-primary transition-all duration-300"
+          style={{ width: `${progress}%` }}
         />
       </div>
+
+      {/* Question Card */}
+      <div className={cn(CARD, "p-4 sm:p-5")}>
+        <p className="text-[11.5px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+          {isVocab ? t("ভোকাবুলারি", "Vocabulary") : t("গ্রামার", "Grammar")} ·{" "}
+          {question.category}
+        </p>
+        <h2 className="text-[17px] sm:text-[19px] font-semibold leading-snug text-foreground">
+          {question.questionText}
+        </h2>
+      </div>
+
+      {/* Options Grouped List */}
+      <div className={cn(CARD, "divide-y divide-border/50")}>
+        {question.options.map((option, i) => {
+          const isSelected = selectedAnswer === option.text;
+          const isCorrectOption = option.correct;
+          const isWrongPick = isSelected && !isCorrectOption;
+
+          return (
+            <button
+              key={i}
+              type="button"
+              onClick={() => onOptionClick(option)}
+              disabled={isAnswered}
+              className={cn(
+                "flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer disabled:cursor-default",
+                !isAnswered && "hover:bg-muted/50 active:bg-muted",
+                isAnswered &&
+                  isCorrectOption &&
+                  "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+                isAnswered &&
+                  isWrongPick &&
+                  "bg-rose-500/12 text-rose-700 dark:text-rose-300",
+                isAnswered && !isCorrectOption && !isWrongPick && "opacity-45"
+              )}
+            >
+              <span
+                className={cn(
+                  "flex size-7 shrink-0 items-center justify-center rounded-[9px] font-mono text-xs font-bold",
+                  isAnswered
+                    ? isCorrectOption
+                      ? "bg-emerald-500 text-white"
+                      : isWrongPick
+                        ? "bg-rose-500 text-white"
+                        : "bg-muted text-muted-foreground"
+                    : "bg-muted text-foreground"
+                )}
+              >
+                {isAnswered && (isCorrectOption || isWrongPick) ? (
+                  isCorrectOption ? (
+                    <Check className="size-3.5 stroke-[3]" />
+                  ) : (
+                    <X className="size-3.5 stroke-[3]" />
+                  )
+                ) : (
+                  letters[i] ?? ""
+                )}
+              </span>
+
+              <span className="flex-1 text-[15px] font-medium leading-relaxed">
+                {option.text}
+              </span>
+
+              {!isAnswered && (
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground/50" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Explanation */}
+      {isAnswered && question.explanation && (
+        <div
+          className={cn(
+            CARD,
+            "px-4 py-3 text-[13.5px] leading-relaxed text-foreground"
+          )}
+        >
+          <span className="font-semibold text-primary mr-1.5">
+            {t("ব্যাখ্যা:", "Note:")}
+          </span>
+          <span dangerouslySetInnerHTML={{ __html: question.explanation }} />
+        </div>
+      )}
+
+      {/* Next Question Bar */}
+      {isAnswered && (
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <span className="text-xs font-medium text-muted-foreground">
+            {selectedAnswer
+              ? question.options.find((o) => o.text === selectedAnswer)?.correct
+                ? t("সঠিক উত্তর!", "Correct Answer!")
+                : t("ভুল উত্তর, রিভিউ তালিকায় যোগ", "Incorrect, logged to review")
+              : t("সময় শেষ!", "Time's up!")}
+          </span>
+
+          <button
+            type="button"
+            onClick={onNext}
+            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-xs transition-all hover:bg-primary/90 active:scale-[0.98]"
+          >
+            <span>
+              {currentIndex >= totalQuestions - 1
+                ? t("ফলাফল দেখুন", "See Results")
+                : t("পরবর্তী প্রশ্ন", "Next Question")}
+            </span>
+            <ArrowRight className="size-4" />
+          </button>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={exitOpen}
+        onOpenChange={onExitOpenChange}
+        variant="warning"
+        title={t("কুইজটি ছেড়ে যাবেন?", "Exit Daily Practice?")}
+        description={t(
+          "আপনার চলমান অগ্রগতি সংরক্ষিত হবে না। আপনি কি নিশ্চিতভাবে প্রস্থান করতে চান?",
+          "Your session progress won't be saved. Are you sure you want to exit?"
+        )}
+        confirmText={t("প্রস্থান করুন", "Exit")}
+        cancelText={t("চালিয়ে যান", "Keep going")}
+        onConfirm={onExitConfirm}
+      />
     </div>
   );
 }
@@ -822,165 +745,94 @@ function DailyResultsView({
   score,
   total,
   streak,
-  questions,
   incorrectAnswers,
 }: {
   score: number;
   total: number;
   streak: number;
-  questions: DailyPracticeQuestion[];
   incorrectAnswers: IncorrectRecord[];
 }) {
   const t = useT();
   const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
 
-  const vocabCorrect = questions
-    .filter((q) => q.type === "VOCABULARY")
-    .filter((q) => !incorrectAnswers.some((inc) => inc.question.id === q.id && inc.question.type === "VOCABULARY"))
-    .length;
-
-  const grammarCorrect = questions
-    .filter((q) => q.type === "GRAMMAR")
-    .filter((q) => !incorrectAnswers.some((inc) => inc.question.id === q.id && inc.question.type === "GRAMMAR"))
-    .length;
-
-  let resultLabel: string;
-  let statusDot: string;
-  if (percentage >= 90) {
-    statusDot = "bg-emerald-500";
-    resultLabel = t("চমৎকার ফলাফল!", "Excellent Mastery!");
-  } else if (percentage >= 70) {
-    statusDot = "bg-sky-500";
-    resultLabel = t("দারুণ অগ্রগতি!", "Great Progress!");
-  } else if (percentage >= 50) {
-    statusDot = "bg-amber-500";
-    resultLabel = t("ভালো চেষ্টা!", "Good Effort!");
-  } else {
-    statusDot = "bg-rose-500";
-    resultLabel = t("আরও অনুশীলন প্রয়োজন!", "Keep Practicing!");
-  }
-
   return (
-    <div className="mx-auto max-w-xl">
-      <div className="rounded-[26px] border border-black/[0.06] bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_-12px_rgba(0,0,0,0.06)] dark:border-white/[0.08] dark:bg-[#1c1c1e] sm:rounded-[30px] sm:p-5">
-        {/* Sunken Inset Header */}
-        <div className="rounded-[18px] bg-[#f1f1ef] p-4 text-center dark:bg-[#252528] sm:rounded-[22px] sm:p-5">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-white text-amber-500 shadow-xs dark:bg-[#323236]">
-            <Flame className="size-6 fill-amber-500 text-amber-500" />
-          </div>
-          <h3 className="mt-2.5 text-[17px] font-bold text-[#242423] dark:text-[#f3f3f2] sm:text-[19px]">
-            {t("অনুশীলন সমাপ্ত!", "Daily Practice Completed!")}
-          </h3>
-          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-[12px] font-semibold text-[#242423] shadow-2xs dark:bg-white/10 dark:text-zinc-200">
-            <span className={cn("size-2 rounded-full", statusDot)} />
-            {resultLabel}
+    <div>
+      <div className={cn(SECTION_H, "mt-1")}>{t("ফলাফল", "Summary")}</div>
+      <div className={cn(CARD, "divide-y divide-border/50")}>
+        <div className="px-4 py-3">
+          <small className="block text-[12.5px] text-muted-foreground">
+            {t("স্কোর", "Score")}
+          </small>
+          <div className="text-2xl font-bold tabular-nums text-foreground">
+            {percentage}%
           </div>
         </div>
-
-        {/* 3-Cell Stat Inset (Reference 1) */}
-        <div className="mt-3.5 grid grid-cols-3 gap-2 rounded-[18px] bg-[#242423]/[0.03] p-3 text-center dark:bg-white/[0.04]">
-          <div className="min-w-0">
-            <p className="text-[10.5px] font-medium uppercase tracking-wider text-[#242423]/50 dark:text-zinc-500">
-              {t("স্কোর", "ACCURACY")}
-            </p>
-            <p className="mt-0.5 text-[20px] font-bold tabular-nums text-[#242423] dark:text-[#f3f3f2] sm:text-[22px]">
-              {percentage}%
-            </p>
-          </div>
-          <div className="min-w-0 border-x border-black/[0.06] dark:border-white/[0.08]">
-            <p className="text-[10.5px] font-medium uppercase tracking-wider text-[#242423]/50 dark:text-zinc-500">
-              {t("ভোকাব", "VOCAB")}
-            </p>
-            <p className="mt-0.5 text-[20px] font-bold tabular-nums text-sky-600 dark:text-sky-400 sm:text-[22px]">
-              {vocabCorrect} / 5
-            </p>
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10.5px] font-medium uppercase tracking-wider text-[#242423]/50 dark:text-zinc-500">
-              {t("গ্রামার", "GRAMMAR")}
-            </p>
-            <p className="mt-0.5 text-[20px] font-bold tabular-nums text-purple-600 dark:text-purple-400 sm:text-[22px]">
-              {grammarCorrect} / 5
-            </p>
+        <div className="px-4 py-3">
+          <small className="block text-[12.5px] text-muted-foreground">
+            {t("সঠিক উত্তর", "Correct Answers")}
+          </small>
+          <div className="text-[15.5px] font-semibold">
+            {score} / {total}
           </div>
         </div>
-
-        {/* Streak Capsule */}
-        <div className="mt-3.5 flex justify-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/10 bg-[#faf4ee] px-4 py-1.5 text-xs font-bold text-amber-800 dark:bg-[#2b2219] dark:text-amber-200">
-            <Flame className="size-4 text-amber-500 fill-amber-500" />
-            <span>
-              {streak > 0
-                ? t(`বর্তমান স্ট্রিক: ${streak} দিন! 🔥`, `Current Streak: ${streak} Days! 🔥`)
-                : t("স্ট্রিক শুরু হয়েছে: ১ দিন! 🔥", "Streak Started: 1 Day! 🔥")}
-            </span>
+        <div className="px-4 py-3">
+          <small className="block text-[12.5px] text-muted-foreground">
+            {t("স্ট্রিক", "Streak")}
+          </small>
+          <div className="flex items-center gap-1.5 text-[15.5px] font-semibold text-amber-600 dark:text-amber-400">
+            <Flame className="size-4 fill-amber-500 text-amber-500" />
+            {streak > 0 ? `${streak}d` : "1d"}
           </div>
         </div>
+      </div>
 
-        {/* Mistakes Review Deck */}
-        {incorrectAnswers.length > 0 && (
-          <div className="mt-4 space-y-2.5">
-            <div className="flex items-center justify-between px-1">
-              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#242423]/55 dark:text-zinc-400">
-                {t(
-                  `ভুল উত্তর পর্যালোচনা (${incorrectAnswers.length})`,
-                  `Review Mistakes (${incorrectAnswers.length})`
-                )}
-              </h4>
-              <span className="text-[11px] text-[#242423]/40 dark:text-zinc-500">
-                {t("ভুল ব্যাংকে সংরক্ষিত", "Logged to Mistake Bank")}
-              </span>
-            </div>
-
-            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
-              {incorrectAnswers.map(({ question, correctAnswer, userAnswer }, i) => (
-                <div
-                  key={i}
-                  className="rounded-[16px] bg-[#242423]/[0.03] p-3 text-xs dark:bg-white/[0.04]"
-                >
-                  <p className="font-semibold text-[#242423] dark:text-[#f3f3f2]">
-                    {question.questionText}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {userAnswer !== "Time's up!" ? (
-                      <span className="rounded-full bg-rose-500/10 px-2.5 py-0.5 font-medium text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
-                        {t("আপনার উত্তর:", "You:")} {userAnswer}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 font-medium text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-                        <Clock className="size-3" />
-                        {t("সময় শেষ", "Time expired")}
-                      </span>
-                    )}
-
-                    <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-                      {t("সঠিক উত্তর:", "Correct:")} {correctAnswer}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
+      {incorrectAnswers.length > 0 && (
+        <>
+          <div className={SECTION_H}>
+            {t("ভুল উত্তর পর্যালোচনা", "Review Mistakes")} ({incorrectAnswers.length})
           </div>
-        )}
+          <div className={cn(CARD, "divide-y divide-border/50")}>
+            {incorrectAnswers.map((item, idx) => (
+              <div key={idx} className="px-4 py-3 space-y-1.5">
+                <p className="text-[15px] font-semibold text-foreground">
+                  {item.question.questionText}
+                </p>
+                <p className="text-xs text-rose-600 dark:text-rose-400">
+                  {t("আপনার উত্তর:", "Your answer:")} {item.userAnswer}
+                </p>
+                <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  {t("সঠিক উত্তর:", "Correct answer:")} {item.correctAnswer}
+                </p>
+                {item.question.explanation ? (
+                  <p
+                    className="text-xs text-muted-foreground pt-0.5"
+                    dangerouslySetInnerHTML={{
+                      __html: item.question.explanation,
+                    }}
+                  />
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
-        {/* Action Toolbar (Reference 1) */}
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-          <Link
-            href="/dashboard"
-            className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#242423] px-6 text-[13.5px] font-semibold text-white shadow-xs transition-all hover:bg-black active:scale-[0.97] dark:bg-white dark:text-[#242423] dark:hover:bg-zinc-200"
-          >
-            <span>{t("ড্যাশবোর্ডে ফিরুন", "Go to Dashboard")}</span>
-            <ArrowRight className="size-4" />
-          </Link>
+      <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+        <Link
+          href="/dashboard"
+          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-[15px] font-semibold text-primary-foreground shadow-xs transition-all hover:bg-primary/90 active:scale-[0.98]"
+        >
+          <span>{t("ড্যাশবোর্ডে ফিরুন", "Go to Dashboard")}</span>
+          <ArrowRight className="size-4" />
+        </Link>
 
-          <Link
-            href="/quiz"
-            className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#242423]/[0.05] px-6 text-[13.5px] font-semibold text-[#242423] transition-all hover:bg-[#242423]/[0.09] active:scale-[0.97] dark:bg-white/[0.08] dark:text-[#f3f3f2] dark:hover:bg-white/[0.12]"
-          >
-            <ArrowLeft className="size-4" />
-            <span>{t("সব কুইজ", "All Quizzes")}</span>
-          </Link>
-        </div>
+        <Link
+          href="/quiz"
+          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-muted px-6 text-[15px] font-semibold text-foreground transition-all hover:bg-muted/80 active:scale-[0.98]"
+        >
+          <ArrowLeft className="size-4" />
+          <span>{t("সব কুইজ", "All Quizzes")}</span>
+        </Link>
       </div>
     </div>
   );
@@ -1002,7 +854,11 @@ function DailyCompletedView({
 }) {
   const t = useT();
 
-  const [countdown, setCountdown] = useState({ hours: 0, minutes: 0, seconds: 0 });
+  const [countdown, setCountdown] = useState({
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+  });
   useEffect(() => {
     let s = nextResetSeconds;
     const updateCountdown = () => {
@@ -1021,75 +877,90 @@ function DailyCompletedView({
   }, [nextResetSeconds]);
 
   return (
-    <div className="mx-auto max-w-lg py-8">
-      <div className="rounded-[28px] border border-black/[0.06] bg-white p-5 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_-12px_rgba(0,0,0,0.06)] dark:border-white/[0.08] dark:bg-[#1c1c1e] sm:p-7">
-        {/* Sunken Inset Header */}
-        <div className="rounded-[20px] bg-[#f1f1ef] p-4 dark:bg-[#252528] sm:p-5">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-white text-amber-500 shadow-xs dark:bg-[#323236]">
-            <Flame className="size-6 fill-amber-500 text-amber-500" />
-          </div>
-          <h3 className="mt-3 text-[17px] font-bold text-[#242423] dark:text-[#f3f3f2] sm:text-[19px]">
-            {t("আজকের অনুশীলন সম্পন্ন!", "Today's Practice Completed!")}
-          </h3>
-          <p className="mt-1 text-[12px] text-[#242423]/60 dark:text-zinc-400">
-            {t(
-              "আপনি আজকের ১০টি প্রশ্ন শেষ করেছেন। আপনার স্ট্রিক সচল রয়েছে!",
-              "You have finished today's 10 questions. Your streak is protected!"
-            )}
-          </p>
-
-          {/* Current streak pill */}
-          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-500/10 bg-white/90 px-4 py-1 text-xs font-bold text-amber-800 shadow-2xs dark:bg-white/10 dark:text-amber-200">
-            <Flame className="size-3.5 fill-amber-500 text-amber-500" />
-            <span>
-              {streak > 0
-                ? t(`বর্তমান স্ট্রিক: ${streak} দিন`, `Current Streak: ${streak} Day${streak > 1 ? "s" : ""}`)
-                : t("স্ট্রিক শুরু হয়েছে: ১ দিন", "Streak Started: 1 Day")}
-            </span>
-          </div>
+    <div>
+      <div className={cn(CARD, "p-5 text-center mt-2")}>
+        <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+          <Flame className="size-6 fill-amber-500 text-amber-500" />
         </div>
+        <h3 className="mt-3 text-lg font-bold text-foreground">
+          {t("আজকের অনুশীলন সম্পন্ন!", "Today's Practice Completed!")}
+        </h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {t(
+            "আপনি আজকের ১০টি প্রশ্ন শেষ করেছেন। আপনার স্ট্রিক সচল রয়েছে!",
+            "You have finished today's 10 questions. Your streak is protected!"
+          )}
+        </p>
 
-        {/* Score info if recorded */}
-        {todayResult && (
-          <div className="mt-3.5 rounded-[18px] bg-[#242423]/[0.03] p-4 dark:bg-white/[0.04]">
-            <p className="text-[26px] font-bold tabular-nums text-[#242423] dark:text-[#f3f3f2]">
-              {todayResult.scoreInPercent}%
-            </p>
-            <p className="mt-0.5 text-[12px] text-[#242423]/60 dark:text-zinc-400">
-              {todayResult.correctAnswers} / {todayResult.questionCount} {t("সঠিক", "correct")} ({todayResult.timeTotalQuiz}s)
-            </p>
-          </div>
-        )}
-
-        {/* Next Unlock Countdown Card (Warm Sand Pastel Style) */}
-        <div className="mt-3.5 rounded-[18px] border border-amber-500/10 bg-[#faf4ee] p-4 dark:bg-[#2b2219]">
-          <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-700/80 dark:text-amber-300/80">
-            <Clock className="size-3.5" />
-            <span>{t("পরবর্তী অনুশীলন আনলক হবে", "Next Practice Unlocks In")}</span>
-          </div>
-          <p className="mt-1.5 font-mono text-[22px] font-bold tabular-nums text-[#242423] dark:text-[#f3f3f2]">
-            {String(countdown.hours).padStart(2, "0")}h :{" "}
-            {String(countdown.minutes).padStart(2, "0")}m :{" "}
-            {String(countdown.seconds).padStart(2, "0")}s
-          </p>
+        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3.5 py-1 text-xs font-bold text-amber-700 dark:text-amber-300">
+          <Flame className="size-3.5 fill-amber-500 text-amber-500" />
+          <span>
+            {streak > 0
+              ? t(
+                  `বর্তমান স্ট্রিক: ${streak} দিন`,
+                  `Current Streak: ${streak} Day${streak > 1 ? "s" : ""}`
+                )
+              : t("স্ট্রিক শুরু হয়েছে: ১ দিন", "Streak Started: 1 Day")}
+          </span>
         </div>
+      </div>
 
-        {/* Navigation Buttons */}
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-          <Link
-            href="/dashboard"
-            className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#242423] px-6 text-[13.5px] font-semibold text-white shadow-xs transition-all hover:bg-black active:scale-[0.97] dark:bg-white dark:text-[#242423] dark:hover:bg-zinc-200"
-          >
-            <span>{t("ড্যাশবোর্ডে যান", "Go to Dashboard")}</span>
-            <ArrowRight className="size-4" />
-          </Link>
-          <Link
-            href="/quiz/quick"
-            className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#242423]/[0.05] px-6 text-[13.5px] font-semibold text-[#242423] transition-all hover:bg-[#242423]/[0.09] active:scale-[0.97] dark:bg-white/[0.08] dark:text-[#f3f3f2] dark:hover:bg-white/[0.12]"
-          >
-            <span>{t("কুইক কুইজ খেলুন", "Play Quick Quiz")}</span>
-          </Link>
+      {todayResult && (
+        <>
+          <div className={SECTION_H}>{t("আজকের স্কোর", "Today's Score")}</div>
+          <div className={cn(CARD, "divide-y divide-border/50")}>
+            <div className="px-4 py-3 flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                {t("ফলাফল", "Score")}
+              </span>
+              <span className="text-lg font-bold tabular-nums text-foreground">
+                {todayResult.scoreInPercent}%
+              </span>
+            </div>
+            <div className="px-4 py-3 flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                {t("সঠিক উত্তর", "Correct")}
+              </span>
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                {todayResult.correctAnswers} / {todayResult.questionCount} (
+                {todayResult.timeTotalQuiz}s)
+              </span>
+            </div>
+          </div>
+        </>
+      )}
+
+      <div className={SECTION_H}>
+        {t("পরবর্তী অনুশীলন", "Next Practice")}
+      </div>
+      <div className={cn(CARD, "px-4 py-4 text-center")}>
+        <div className="flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+          <Clock className="size-3.5" />
+          <span>
+            {t("পরবর্তী অনুশীলন আনলক হবে", "Next Practice Unlocks In")}
+          </span>
         </div>
+        <p className="mt-1.5 font-mono text-xl font-bold tabular-nums text-foreground">
+          {String(countdown.hours).padStart(2, "0")}h :{" "}
+          {String(countdown.minutes).padStart(2, "0")}m :{" "}
+          {String(countdown.seconds).padStart(2, "0")}s
+        </p>
+      </div>
+
+      <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+        <Link
+          href="/dashboard"
+          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-[15px] font-semibold text-primary-foreground shadow-xs transition-all hover:bg-primary/90 active:scale-[0.98]"
+        >
+          <span>{t("ড্যাশবোর্ডে যান", "Go to Dashboard")}</span>
+          <ArrowRight className="size-4" />
+        </Link>
+        <Link
+          href="/quiz/quick"
+          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-muted px-6 text-[15px] font-semibold text-foreground transition-all hover:bg-muted/80 active:scale-[0.98]"
+        >
+          <span>{t("কুইক কুইজ খেলুন", "Play Quick Quiz")}</span>
+        </Link>
       </div>
     </div>
   );
@@ -1109,26 +980,24 @@ function DailyStateCard({
   onAction: () => void;
 }) {
   return (
-    <div className="mx-auto max-w-lg py-8">
-      <div className="rounded-[28px] border border-black/[0.06] bg-white p-6 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_-12px_rgba(0,0,0,0.06)] dark:border-white/[0.08] dark:bg-[#1c1c1e] sm:p-8">
-        <div className="inline-flex size-11 items-center justify-center rounded-[14px] bg-[#242423]/[0.05] dark:bg-white/[0.06]">
-          {icon}
-        </div>
-        <h3 className="mt-3.5 text-[16px] font-semibold text-[#242423] dark:text-[#f3f3f2] sm:text-[18px]">
-          {title}
-        </h3>
-        <p className="mx-auto mt-1 max-w-sm text-[12px] leading-relaxed text-[#242423]/60 dark:text-zinc-400">
-          {desc}
-        </p>
-        <div className="mt-5">
-          <button
-            type="button"
-            onClick={onAction}
-            className="cursor-pointer rounded-full bg-[#242423] px-6 py-2.5 text-[13px] font-semibold text-white transition-all hover:bg-black active:scale-[0.97] dark:bg-white dark:text-[#242423] dark:hover:bg-zinc-200"
-          >
-            {actionLabel}
-          </button>
-        </div>
+    <div className={cn(CARD, "p-6 text-center mt-2")}>
+      <div className="inline-flex size-11 items-center justify-center rounded-xl bg-muted">
+        {icon}
+      </div>
+      <h3 className="mt-3.5 text-base font-semibold text-foreground">
+        {title}
+      </h3>
+      <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
+        {desc}
+      </p>
+      <div className="mt-5">
+        <button
+          type="button"
+          onClick={onAction}
+          className="cursor-pointer rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 active:scale-[0.98]"
+        >
+          {actionLabel}
+        </button>
       </div>
     </div>
   );
