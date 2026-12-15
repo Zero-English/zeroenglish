@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { categoryToSlug, type ConversationItem } from "@/types/conversation";
 import { useHeaderSearchStore } from "@/lib/header-search-store";
+import { ConversationQuickDrawer } from "./conversation-quick-drawer";
 import styles from "./conversations.module.css";
 
 function SvgIcon({ path, fill }: { path: string; fill?: boolean }) {
@@ -89,6 +90,8 @@ function ChevronIcon() {
 export function ConversationsClient({ initialData }: { initialData: ConversationItem[] }) {
   const [data] = useState<ConversationItem[]>(initialData);
   const headerSearchQuery = useHeaderSearchStore((s) => s.query);
+  const [selectedItem, setSelectedItem] = useState<ConversationItem | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const categories = useMemo(() => {
     const cats: string[] = [];
@@ -189,9 +192,13 @@ export function ConversationsClient({ initialData }: { initialData: Conversation
                   className={`${styles["conv-group"]} ${styles["conv-grid-2"]} ${styles["conv-phrase-grid"]}`}
                 >
                   {searchResults.map((d) => (
-                    <Link
+                    <button
                       key={d.id}
-                      href={`/conversations/categories/${d.slug}`}
+                      type="button"
+                      onClick={() => {
+                        setSelectedItem(d);
+                        setDrawerOpen(true);
+                      }}
                       className={`${styles["conv-row"]} ${styles["conv-plain"]}`}
                     >
                       <span className={styles["conv-rt"]}>
@@ -201,7 +208,7 @@ export function ConversationsClient({ initialData }: { initialData: Conversation
                         </span>
                       </span>
                       <ChevronIcon />
-                    </Link>
+                    </button>
                   ))}
                 </div>
               ) : (
@@ -216,6 +223,12 @@ export function ConversationsClient({ initialData }: { initialData: Conversation
           )}
         </section>
       </div>
+
+      <ConversationQuickDrawer
+        item={selectedItem}
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+      />
     </div>
   );
 }

@@ -1,7 +1,7 @@
-'use client'
+"use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { motion } from 'motion/react'
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { motion } from "motion/react";
 import {
   Home,
   User,
@@ -24,28 +24,28 @@ import {
   ExternalLink,
   LayoutDashboard,
   NotebookPen,
-} from 'lucide-react'
-import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
-import { signOut, useSession } from 'next-auth/react'
-import { useTheme } from 'next-themes'
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { signOut, useSession } from "next-auth/react";
+import { useTheme } from "next-themes";
 
-import { cn } from '@/lib/utils'
-import { useAuthStatus, useAuthStore } from '@/lib/auth-store'
-import { openNotesDialog } from '@/lib/notes-dialog'
-import { useSelectedLevel } from '@/lib/level-store'
-import { useLanguage } from '@/components/language-provider'
-import { useQuizChrome } from '@/lib/quiz-chrome'
-import { UserAvatar } from '@/components/UserAvatar'
+import { cn } from "@/lib/utils";
+import { useAuthStatus, useAuthStore } from "@/lib/auth-store";
+import { openNotesDialog } from "@/lib/notes-dialog";
+import { useSelectedLevel } from "@/lib/level-store";
+import { useLanguage } from "@/components/language-provider";
+import { useQuizChrome } from "@/lib/quiz-chrome";
+import { UserAvatar } from "@/components/UserAvatar";
 import {
   Drawer,
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
   DrawerDescription,
-} from '@/components/ui/drawer'
-import { Separator } from '@/components/ui/separator'
-import { Button } from '@/components/ui/button'
+} from "@/components/ui/drawer";
+import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 
 function FacebookIcon({ className }: { className?: string }) {
   return (
@@ -57,102 +57,115 @@ function FacebookIcon({ className }: { className?: string }) {
     >
       <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
     </svg>
-  )
+  );
 }
 
-const spring = { type: 'spring', stiffness: 420, damping: 32, mass: 0.9 } as const
+const spring = {
+  type: "spring",
+  stiffness: 420,
+  damping: 32,
+  mass: 0.9,
+} as const;
 
 const itemClass =
-  'relative flex flex-1 min-w-0 h-12 flex-col items-center justify-center rounded-full px-1.5 transition-colors cursor-pointer'
+  "relative flex flex-1 min-w-0 h-12 flex-col items-center justify-center rounded-full px-1.5 transition-colors cursor-pointer";
 
 export function MobileBottomNav() {
-  const pathname = usePathname()
-  const router = useRouter()
-  const hidden = useQuizChrome((s) => s.hidden)
-  const { status } = useAuthStatus()
-  const logout = useAuthStore((s) => s.logout)
-  const { data: session } = useSession()
-  const { lang, toggleLanguage, t } = useLanguage()
-  const { theme, setTheme, systemTheme } = useTheme()
-  const { level } = useSelectedLevel()
+  const pathname = usePathname();
+  const router = useRouter();
+  const hidden = useQuizChrome((s) => s.hidden);
+  const { status } = useAuthStatus();
+  const logout = useAuthStore((s) => s.logout);
+  const { data: session } = useSession();
+  const { lang, toggleLanguage, t } = useLanguage();
+  const { theme, setTheme, systemTheme } = useTheme();
+  const { level } = useSelectedLevel();
 
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const [isHidden, setIsHidden] = useState(false)
-  const lastScrollY = useRef(0)
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
+  const lastScrollY = useRef(0);
 
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
-    () => false
-  )
+    () => false,
+  );
 
-  const currentTheme = theme === 'system' ? systemTheme : theme
-  const isLoggedIn = status !== 'none'
-  const user = session?.user
-  const isAdmin = user?.role === 'admin'
-  const canContribute = user?.role === 'admin' || user?.role === 'contributor'
+  const currentTheme = theme === "system" ? systemTheme : theme;
+  const isLoggedIn = status !== "none";
+  const user = session?.user;
+  const isAdmin = user?.role === "admin";
+  const canContribute = user?.role === "admin" || user?.role === "contributor";
 
-  const vocabularyHref = level ? `/vocabulary/${level.toLowerCase()}` : '/vocabulary'
+  const vocabularyHref = level
+    ? `/vocabulary/${level.toLowerCase()}`
+    : "/vocabulary";
 
   const navLinks = [
     isLoggedIn
       ? {
-          href: '/dashboard',
-          label: t('ড্যাশবোর্ড', 'Dashboard'),
+          href: "/dashboard",
+          label: t("ড্যাশবোর্ড", "Dashboard"),
           icon: LayoutDashboard,
         }
-      : { href: '/', label: t('হোম', 'Home'), icon: Home },
-    { href: vocabularyHref, label: t('শব্দভাণ্ডার', 'Vocabulary'), icon: LibraryBig },
-    { href: '/grammar', label: t('গ্রামার', 'Grammar'), icon: GraduationCap },
-    { href: '/quiz', label: t('কুইজ', 'Quiz'), icon: BadgeQuestionMark },
-  ]
+      : { href: "/", label: t("হোম", "Home"), icon: Home },
+    {
+      href: vocabularyHref,
+      label: t("শব্দভাণ্ডার", "Vocabulary"),
+      icon: LibraryBig,
+    },
+    { href: "/grammar", label: t("গ্রামার", "Grammar"), icon: GraduationCap },
+    { href: "/quiz", label: t("কুইজ", "Quiz"), icon: BadgeQuestionMark },
+  ];
 
   const toggleTheme = () => {
-    setTheme(currentTheme === 'dark' ? 'light' : 'dark')
-  }
+    setTheme(currentTheme === "dark" ? "light" : "dark");
+  };
 
   const handleSignOut = async () => {
-    setDrawerOpen(false)
-    logout()
+    setDrawerOpen(false);
+    logout();
     await Promise.allSettled([
-      fetch('/api/v1/auth/logout', { method: 'POST' }),
+      fetch("/api/v1/auth/logout", { method: "POST" }),
       signOut({ redirect: false }),
-    ])
-    router.push('/')
-    router.refresh()
-  }
+    ]);
+    router.push("/");
+    router.refresh();
+  };
 
   useEffect(() => {
     const handleScroll = () => {
-      const currentScrollY = window.scrollY
+      const currentScrollY = window.scrollY;
       if (currentScrollY > lastScrollY.current && currentScrollY > 300) {
-        setIsHidden(true)
+        setIsHidden(true);
       } else {
-        setIsHidden(false)
+        setIsHidden(false);
       }
-      lastScrollY.current = currentScrollY
-    }
+      lastScrollY.current = currentScrollY;
+    };
 
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
-  if (hidden) return null
+  if (hidden) return null;
 
-  const isProfileActive = pathname === '/profile' || pathname === '/join' || drawerOpen
+  const isProfileActive =
+    pathname === "/profile" || pathname === "/join" || drawerOpen;
 
   return (
     <>
       {/* Mobile Bottom Navigation Bar (iOS 26 Split Floating Glass Pill + Round Profile) */}
       <motion.nav
-        animate={{ y: isHidden ? 'calc(100% + 32px)' : '0%' }}
+        // animate={{ y: isHidden ? "calc(100% + 32px)" : "0%" }}
         transition={spring}
-        className="fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-[540px] items-center gap-2.5 md:hidden"
+        className="fixed inset-x-4 bottom-[16px] z-30 mx-auto flex max-w-[540px] items-center gap-2.5 md:hidden"
       >
         {/* Navigation Block */}
         <div className="relative flex flex-1 min-w-0 items-center justify-between gap-1 rounded-full border border-black/[0.08] bg-white/80 p-1 backdrop-blur-xl backdrop-saturate-150 shadow-[0_12px_32px_rgba(30,20,5,0.12),inset_0_1px_0_rgba(255,255,255,0.6)] dark:border-white/[0.12] dark:bg-[#1c1c1e]/80 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.12)]">
           {navLinks.map(({ href, label, icon: Icon }) => {
-            const active = href === '/' ? pathname === '/' : pathname.startsWith(href)
+            const active =
+              href === "/" ? pathname === "/" : pathname.startsWith(href);
             return (
               <Link
                 key={href}
@@ -160,8 +173,8 @@ export function MobileBottomNav() {
                 className={cn(
                   itemClass,
                   active
-                    ? 'text-[#F26419] dark:text-[#FF7A33]'
-                    : 'text-[#7A7368] dark:text-[#A79C8B]'
+                    ? "text-[#F26419] dark:text-[#FF7A33]"
+                    : "text-[#7A7368] dark:text-[#A79C8B]",
                 )}
               >
                 {active && (
@@ -173,7 +186,9 @@ export function MobileBottomNav() {
                 )}
                 <span className="relative z-10 flex flex-col items-center gap-0.5">
                   <motion.span
-                    animate={active ? { y: -1, scale: 1.08 } : { y: 0, scale: 1 }}
+                    animate={
+                      active ? { y: -1, scale: 1.08 } : { y: 0, scale: 1 }
+                    }
                     transition={spring}
                     className="block [&>svg]:transition-colors"
                   >
@@ -190,15 +205,15 @@ export function MobileBottomNav() {
                     }
                     transition={{ duration: 0.18 }}
                     className={cn(
-                      'text-[10.5px] leading-none transition-colors truncate max-w-full text-center',
-                      active ? 'font-semibold' : 'font-medium'
+                      "text-[10.5px] leading-none transition-colors truncate max-w-full text-center",
+                      active ? "font-semibold" : "font-medium",
                     )}
                   >
                     {label}
                   </motion.span>
                 </span>
               </Link>
-            )
+            );
           })}
         </div>
 
@@ -208,10 +223,10 @@ export function MobileBottomNav() {
           onClick={() => setDrawerOpen(true)}
           aria-label="Open profile options menu"
           className={cn(
-            'relative flex size-14 shrink-0 items-center justify-center rounded-full border border-black/[0.08] bg-white/80 p-1 backdrop-blur-xl backdrop-saturate-150 shadow-[0_12px_32px_rgba(30,20,5,0.12),inset_0_1px_0_rgba(255,255,255,0.6)] transition-transform active:scale-95 cursor-pointer dark:border-white/[0.12] dark:bg-[#1c1c1e]/80 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.12)]',
+            "relative flex size-14 shrink-0 items-center justify-center rounded-full border border-black/[0.08] bg-white/80 p-1 backdrop-blur-xl backdrop-saturate-150 shadow-[0_12px_32px_rgba(30,20,5,0.12),inset_0_1px_0_rgba(255,255,255,0.6)] transition-transform active:scale-95 cursor-pointer dark:border-white/[0.12] dark:bg-[#1c1c1e]/80 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.12)]",
             isProfileActive
-              ? 'text-[#F26419] dark:text-[#FF7A33]'
-              : 'text-[#7A7368] dark:text-[#A79C8B]'
+              ? "text-[#F26419] dark:text-[#FF7A33]"
+              : "text-[#7A7368] dark:text-[#A79C8B]",
           )}
         >
           {isProfileActive && (
@@ -234,7 +249,11 @@ export function MobileBottomNav() {
             ) : (
               <>
                 <motion.span
-                  animate={isProfileActive ? { y: -1, scale: 1.08 } : { y: 0, scale: 1 }}
+                  animate={
+                    isProfileActive
+                      ? { y: -1, scale: 1.08 }
+                      : { y: 0, scale: 1 }
+                  }
                   transition={spring}
                   className="block [&>svg]:transition-colors"
                 >
@@ -251,11 +270,11 @@ export function MobileBottomNav() {
                   }
                   transition={{ duration: 0.18 }}
                   className={cn(
-                    'text-[10.5px] leading-none transition-colors',
-                    isProfileActive ? 'font-semibold' : 'font-medium'
+                    "text-[10.5px] leading-none transition-colors",
+                    isProfileActive ? "font-semibold" : "font-medium",
                   )}
                 >
-                  {t('মেনু', 'Menu')}
+                  {t("মেনু", "Menu")}
                 </motion.span>
               </>
             )}
@@ -267,9 +286,12 @@ export function MobileBottomNav() {
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
         <DrawerContent className="max-h-[85vh] bg-popover text-popover-foreground border-border rounded-t-2xl">
           <DrawerHeader className="sr-only">
-            <DrawerTitle>{t('প্রোফাইল ও মেনু', 'Profile & Menu')}</DrawerTitle>
+            <DrawerTitle>{t("প্রোফাইল ও মেনু", "Profile & Menu")}</DrawerTitle>
             <DrawerDescription>
-              {t('প্রোফাইল, সেটিংস এবং প্রয়োজনীয় অপশনস', 'Profile, settings and important options')}
+              {t(
+                "প্রোফাইল, সেটিংস এবং প্রয়োজনীয় অপশনস",
+                "Profile, settings and important options",
+              )}
             </DrawerDescription>
           </DrawerHeader>
 
@@ -292,27 +314,37 @@ export function MobileBottomNav() {
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-sm text-foreground truncate">
-                    {isLoggedIn && user ? user.name || 'Learner' : t('স্বাগতম', 'Welcome')}
+                    {isLoggedIn && user
+                      ? user.name || "Learner"
+                      : t("স্বাগতম", "Welcome")}
                   </p>
                   <p className="text-[11px] text-muted-foreground truncate">
                     {isLoggedIn && user
-                      ? user.email || t('সক্রিয় শিক্ষার্থী', 'Active Learner')
-                      : t('লগইন করুন সম্পূর্ণ সুবিধা পেতে', 'Sign in to sync your progress')}
+                      ? user.email || t("সক্রিয় শিক্ষার্থী", "Active Learner")
+                      : t(
+                          "লগইন করুন সম্পূর্ণ সুবিধা পেতে",
+                          "Sign in to sync your progress",
+                        )}
                   </p>
                 </div>
               </div>
 
               {isLoggedIn ? (
-                <Button variant="outline" size="sm" asChild className="h-7 text-xs">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  asChild
+                  className="h-7 text-xs"
+                >
                   <Link href="/profile" onClick={() => setDrawerOpen(false)}>
-                    {t('প্রোফাইল', 'Profile')}
+                    {t("প্রোফাইল", "Profile")}
                   </Link>
                 </Button>
               ) : (
                 <Button size="sm" asChild className="h-7 text-xs gap-1">
                   <Link href="/join" onClick={() => setDrawerOpen(false)}>
                     <LogIn className="size-3.5" />
-                    <span>{t('যোগ দিন', 'Join')}</span>
+                    <span>{t("যোগ দিন", "Join")}</span>
                   </Link>
                 </Button>
               )}
@@ -330,10 +362,10 @@ export function MobileBottomNav() {
               >
                 <span className="flex items-center gap-1.5 text-muted-foreground">
                   <Languages className="size-3.5" />
-                  <span>{t('ভাষা', 'Language')}</span>
+                  <span>{t("ভাষা", "Language")}</span>
                 </span>
                 <span className="font-semibold text-foreground">
-                  {lang === 'bn' ? 'বাংলা' : 'English'}
+                  {lang === "bn" ? "বাংলা" : "English"}
                 </span>
               </Button>
 
@@ -344,15 +376,15 @@ export function MobileBottomNav() {
                 className="justify-between h-9 px-3 text-xs"
               >
                 <span className="flex items-center gap-1.5 text-muted-foreground">
-                  {mounted && currentTheme === 'dark' ? (
+                  {mounted && currentTheme === "dark" ? (
                     <Sun className="size-3.5" />
                   ) : (
                     <Moon className="size-3.5" />
                   )}
-                  <span>{t('থিম', 'Theme')}</span>
+                  <span>{t("থিম", "Theme")}</span>
                 </span>
                 <span className="font-semibold capitalize text-foreground">
-                  {mounted ? currentTheme : 'system'}
+                  {mounted ? currentTheme : "system"}
                 </span>
               </Button>
             </div>
@@ -361,7 +393,7 @@ export function MobileBottomNav() {
           {/* Main Option Navigation Links */}
           <div className="px-5 py-2 space-y-1 overflow-y-auto">
             <p className="px-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
-              {t('প্রয়োজনীয় অপশন', 'Important Options')}
+              {t("প্রয়োজনীয় অপশন", "Important Options")}
             </p>
 
             <Link
@@ -374,8 +406,12 @@ export function MobileBottomNav() {
                   <Search className="size-4" />
                 </div>
                 <div>
-                  <p className="font-medium text-foreground">{t('শব্দ অনুসন্ধান', 'Search Words')}</p>
-                  <p className="text-[10px] text-muted-foreground">{t('তাৎক্ষণিক অর্থ খুঁজুন', 'Find bilingual definitions')}</p>
+                  <p className="font-medium text-foreground">
+                    {t("শব্দ অনুসন্ধান", "Search Words")}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {t("তাৎক্ষণিক অর্থ খুঁজুন", "Find bilingual definitions")}
+                  </p>
                 </div>
               </div>
               <ChevronRight className="size-4 text-muted-foreground/60" />
@@ -391,8 +427,12 @@ export function MobileBottomNav() {
                   <Sparkles className="size-4" />
                 </div>
                 <div>
-                  <p className="font-medium text-foreground">{t('আমার শব্দতালিকা ও অগ্রগতি', 'My Words & Progress')}</p>
-                  <p className="text-[10px] text-muted-foreground">{t('বুকমার্ক ও শেখা শব্দাবলী', 'Bookmarks & learned lists')}</p>
+                  <p className="font-medium text-foreground">
+                    {t("আমার শব্দতালিকা ও অগ্রগতি", "My Words & Progress")}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {t("বুকমার্ক ও শেখা শব্দাবলী", "Bookmarks & learned lists")}
+                  </p>
                 </div>
               </div>
               <ChevronRight className="size-4 text-muted-foreground/60" />
@@ -401,8 +441,8 @@ export function MobileBottomNav() {
             <button
               type="button"
               onClick={() => {
-                setDrawerOpen(false)
-                openNotesDialog()
+                setDrawerOpen(false);
+                openNotesDialog();
               }}
               className="flex w-full items-center justify-between p-2.5 rounded-lg text-left text-xs font-medium text-foreground hover:bg-muted/70 transition-colors"
             >
@@ -411,8 +451,12 @@ export function MobileBottomNav() {
                   <NotebookPen className="size-4" />
                 </div>
                 <div>
-                  <p className="font-medium text-foreground">{t('আমার নোট', 'My Notes')}</p>
-                  <p className="text-[10px] text-muted-foreground">{t('ব্যক্তিগত পড়ার নোটবুক', 'Your personal notebook')}</p>
+                  <p className="font-medium text-foreground">
+                    {t("আমার নোট", "My Notes")}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {t("ব্যক্তিগত পড়ার নোটবুক", "Your personal notebook")}
+                  </p>
                 </div>
               </div>
               <ChevronRight className="size-4 text-muted-foreground/60" />
@@ -428,8 +472,15 @@ export function MobileBottomNav() {
                   <GraduationCap className="size-4" />
                 </div>
                 <div>
-                  <p className="font-medium text-foreground">{t('ইংরেজি গ্রামার', 'English Grammar')}</p>
-                  <p className="text-[10px] text-muted-foreground">{t('রুলস, ব্যাখ্যা ও প্র্যাকটিস', 'Rules, explanations & practice')}</p>
+                  <p className="font-medium text-foreground">
+                    {t("ইংরেজি গ্রামার", "English Grammar")}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {t(
+                      "রুলস, ব্যাখ্যা ও প্র্যাকটিস",
+                      "Rules, explanations & practice",
+                    )}
+                  </p>
                 </div>
               </div>
               <ChevronRight className="size-4 text-muted-foreground/60" />
@@ -446,8 +497,15 @@ export function MobileBottomNav() {
                   <Trophy className="size-4" />
                 </div>
                 <div>
-                  <p className="font-medium text-foreground">{t('লিডারবোর্ড', 'Leaderboard')}</p>
-                  <p className="text-[10px] text-muted-foreground">{t('সেরা শিক্ষার্থীদের তালিকা ও র‍্যাংকিং', 'Top learners & rankings')}</p>
+                  <p className="font-medium text-foreground">
+                    {t("লিডারবোর্ড", "Leaderboard")}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {t(
+                      "সেরা শিক্ষার্থীদের তালিকা ও র‍্যাংকিং",
+                      "Top learners & rankings",
+                    )}
+                  </p>
                 </div>
               </div>
               <ChevronRight className="size-4 text-muted-foreground/60" />
@@ -463,8 +521,12 @@ export function MobileBottomNav() {
                   <Newspaper className="size-4" />
                 </div>
                 <div>
-                  <p className="font-medium text-foreground">{t('নিউজ ও ব্লগ', 'News & Articles')}</p>
-                  <p className="text-[10px] text-muted-foreground">{t('ইংরেজি শেখার টিপস ও গাইড', 'Learning guides & updates')}</p>
+                  <p className="font-medium text-foreground">
+                    {t("নিউজ ও ব্লগ", "News & Articles")}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {t("ইংরেজি শেখার টিপস ও গাইড", "Learning guides & updates")}
+                  </p>
                 </div>
               </div>
               <ChevronRight className="size-4 text-muted-foreground/60" />
@@ -481,8 +543,12 @@ export function MobileBottomNav() {
                     <SquarePen className="size-4" />
                   </div>
                   <div>
-                    <p className="font-medium text-foreground">{t('কন্ট্রিবিউট করুন', 'Contribute Words')}</p>
-                    <p className="text-[10px] text-muted-foreground">{t('নতুন শব্দ জমা দিন', 'Submit vocabulary additions')}</p>
+                    <p className="font-medium text-foreground">
+                      {t("কন্ট্রিবিউট করুন", "Contribute Words")}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {t("নতুন শব্দ জমা দিন", "Submit vocabulary additions")}
+                    </p>
                   </div>
                 </div>
                 <ChevronRight className="size-4 text-muted-foreground/60" />
@@ -501,8 +567,15 @@ export function MobileBottomNav() {
                     <Shield className="size-4" />
                   </div>
                   <div>
-                    <p className="font-medium text-foreground">{t('অ্যাডমিন প্যানেল', 'Admin Panel')}</p>
-                    <p className="text-[10px] text-muted-foreground">{t('সিস্টেম ও কনটেন্ট ম্যানেজমেন্ট', 'System & content management')}</p>
+                    <p className="font-medium text-foreground">
+                      {t("অ্যাডমিন প্যানেল", "Admin Panel")}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {t(
+                        "সিস্টেম ও কনটেন্ট ম্যানেজমেন্ট",
+                        "System & content management",
+                      )}
+                    </p>
                   </div>
                 </div>
                 <ChevronRight className="size-4 text-muted-foreground/60" />
@@ -521,8 +594,12 @@ export function MobileBottomNav() {
                   <FacebookIcon className="size-4" />
                 </div>
                 <div>
-                  <p className="font-medium text-foreground">{t('ফেসবুক পেইজ', 'Facebook Page')}</p>
-                  <p className="text-[10px] text-muted-foreground">facebook.com/zeroenglishorg</p>
+                  <p className="font-medium text-foreground">
+                    {t("ফেসবুক পেইজ", "Facebook Page")}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    facebook.com/zeroenglishorg
+                  </p>
                 </div>
               </div>
               <ExternalLink className="size-3.5 text-muted-foreground/60" />
@@ -538,8 +615,15 @@ export function MobileBottomNav() {
                   <Info className="size-4" />
                 </div>
                 <div>
-                  <p className="font-medium text-foreground">{t('আমাদের সম্পর্কে', 'About Platform')}</p>
-                  <p className="text-[10px] text-muted-foreground">{t('জিরো ইংলিশ এর লক্ষ্য ও তথ্য', 'Platform info & contacts')}</p>
+                  <p className="font-medium text-foreground">
+                    {t("আমাদের সম্পর্কে", "About Platform")}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {t(
+                      "জিরো ইংলিশ এর লক্ষ্য ও তথ্য",
+                      "Platform info & contacts",
+                    )}
+                  </p>
                 </div>
               </div>
               <ChevronRight className="size-4 text-muted-foreground/60" />
@@ -558,7 +642,7 @@ export function MobileBottomNav() {
                 className="w-full justify-center gap-2 h-9 text-xs"
               >
                 <LogOut className="size-3.5" />
-                <span>{t('লগ আউট করুন', 'Sign out')}</span>
+                <span>{t("লগ আউট করুন", "Sign out")}</span>
               </Button>
             ) : (
               <Button
@@ -568,7 +652,7 @@ export function MobileBottomNav() {
               >
                 <Link href="/join" onClick={() => setDrawerOpen(false)}>
                   <LogIn className="size-3.5" />
-                  <span>{t('যোগ দিন / সাইন ইন', 'Join / Sign in')}</span>
+                  <span>{t("যোগ দিন / সাইন ইন", "Join / Sign in")}</span>
                 </Link>
               </Button>
             )}
@@ -576,5 +660,5 @@ export function MobileBottomNav() {
         </DrawerContent>
       </Drawer>
     </>
-  )
+  );
 }
