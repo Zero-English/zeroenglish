@@ -27,6 +27,7 @@ import {
   Laptop,
   Mail,
   LayoutGrid,
+  MessageSquare,
 } from "lucide-react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ const navItems = [
   { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/vocabulary", label: "Vocabulary", icon: BookOpen },
   { href: "/admin/grammar", label: "Grammar", icon: GraduationCap },
+  { href: "/admin/conversations", label: "Conversations", icon: MessageSquare },
   { href: "/admin/written", label: "Written", icon: FileText },
   { href: "/admin/templates", label: "Templates", icon: LayoutTemplate },
   { href: "/admin/media", label: "Media", icon: ImageIcon },
