@@ -41,7 +41,10 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 const prisma =
     globalForPrisma.prisma &&
     (globalForPrisma.prisma as any).visualTemplate &&
-    (globalForPrisma.prisma as any).grammarCategory
+    (globalForPrisma.prisma as any).grammarCategory &&
+    (globalForPrisma.prisma as any).conversation &&
+    (globalForPrisma.prisma as any).userConversationBookmark &&
+    (globalForPrisma.prisma as any).userConversationProgress
         ? globalForPrisma.prisma
         : new PrismaClient({ adapter });
 

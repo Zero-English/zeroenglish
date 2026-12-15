@@ -22,7 +22,7 @@ export default function AdminShell({
 
   return (
     <div
-      className={`flex flex-col bg-background text-foreground md:flex-row ${
+      className={`flex flex-col bg-[#f2f2f7] dark:bg-black text-foreground md:flex-row ${
         isStudio ? "h-screen overflow-hidden" : "min-h-screen"
       }`}
     >

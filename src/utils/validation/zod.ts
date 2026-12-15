@@ -971,3 +971,29 @@ export type NoteUpdateInput = z.infer<typeof noteUpdateSchema>;
 export type NoteFilter = z.infer<typeof noteFilterSchema>;
 export type NoteListQueryInput = z.infer<typeof noteListQuerySchema>;
 export type NoteColor = z.infer<typeof noteColorSchema>;
+
+export const conversationLevelSchema = z.enum(["beginner", "intermediate"]);
+export const conversationToneSchema = z.enum(["casual", "formal", "neutral", "religious"]);
+
+export const conversationSchema = z.object({
+  category: z.string().trim().min(1, "Category is required"),
+  slug: z
+    .string()
+    .trim()
+    .min(1, "Slug is required")
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens only"),
+  level: conversationLevelSchema.default("beginner"),
+  tone: conversationToneSchema.default("neutral"),
+  tags: z.array(z.string().trim().min(1)).min(1, "Add at least one tag"),
+  english: z.string().trim().min(1, "English phrase is required"),
+  bangla: z.string().trim().min(1, "Bangla meaning is required"),
+  pronunciation: z.string().trim().min(1, "Pronunciation is required"),
+  replies: z.array(z.string().trim().min(1)).min(1, "Add at least one reply"),
+  usageNote: z.string().trim().min(1, "Usage note is required"),
+  avoidNote: z.string().trim().min(1, "Avoid note is required"),
+  isCommon: z.boolean().default(true),
+});
+
+export const conversationUpdateSchema = conversationSchema.partial();
+export type ConversationInput = z.infer<typeof conversationSchema>;
+export type ConversationUpdateInput = z.infer<typeof conversationUpdateSchema>;

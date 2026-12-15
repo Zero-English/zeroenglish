@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Mail,
   Megaphone,
+  MessageSquare,
   type LucideIcon,
 } from "lucide-react";
 
@@ -74,6 +75,18 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
       bg: "bg-indigo-500/10 dark:bg-indigo-500/20",
       text: "text-indigo-600 dark:text-indigo-400",
       border: "border-indigo-500/20",
+    },
+  },
+  {
+    href: "/admin/conversations",
+    label: "Conversations",
+    description: "Everyday phrases, replies, Bangla meanings & usage notes",
+    icon: MessageSquare,
+    category: "learning",
+    badgeColor: {
+      bg: "bg-orange-500/10 dark:bg-orange-500/20",
+      text: "text-orange-600 dark:text-orange-400",
+      border: "border-orange-500/20",
     },
   },
   {

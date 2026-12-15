@@ -19,6 +19,9 @@ function getBackTarget(pathname: string): BackTarget {
   if (cleanPath.startsWith("/admin/grammar/") && cleanPath !== "/admin/grammar") {
     return { href: "/admin/grammar", label: "Grammar" };
   }
+  if (cleanPath.startsWith("/admin/conversations/") && cleanPath !== "/admin/conversations") {
+    return { href: "/admin/conversations", label: "Conversations" };
+  }
   if (cleanPath.startsWith("/admin/written/") && cleanPath !== "/admin/written") {
     return { href: "/admin/written", label: "Written" };
   }
