@@ -132,6 +132,14 @@ DATABASE_URL=
 npm run dev
 ```
 
+### Run Integration Tests
+
+Docker must be running. This command creates and removes an isolated PostgreSQL database, starts the API on port 3001, and runs the integration tests:
+
+```bash
+npm run test:integration
+```
+
 ---
 
 ## 📂 Project Structure

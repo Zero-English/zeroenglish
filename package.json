@@ -8,7 +8,7 @@
         "start": "next start",
         "lint": "eslint",
         "postinstall": "prisma generate",
-        "test": "npx vitest"
+        "test:it": "node scripts/test-integration.mjs"
     },
     "dependencies": {
         "@blocknote/core": "^0.55.0",
