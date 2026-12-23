@@ -52,3 +52,8 @@ next-env.d.ts
 
 # claude-seo plugin repo
 /claude-seo/
+
+.agents/
+.vitest/
+.gemini/
+.env.test

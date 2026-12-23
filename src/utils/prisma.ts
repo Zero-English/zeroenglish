@@ -65,9 +65,16 @@ export const withPrismaRetry = async <T>(
             return await operation();
         } catch (error) {
             lastError = error;
-            const message = error instanceof Error ? error.message : String(error);
-            if (!TRANSIENT_CONNECTION_ERROR.test(message) || attempt === retries) break;
-            await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+            const message =
+                error instanceof Error ? error.message : String(error);
+            if (
+                !TRANSIENT_CONNECTION_ERROR.test(message) ||
+                attempt === retries
+            )
+                break;
+            await new Promise((resolve) =>
+                setTimeout(resolve, 250 * (attempt + 1)),
+            );
         }
     }
     throw lastError;
@@ -90,7 +97,5 @@ export const connectionCheck = async () => {
         );
     }
 };
-
-connectionCheck();
 
 export default prisma;
