@@ -6,7 +6,7 @@ const api = axios.create({
     timeout: 10000,
 });
 
-test("Health endpoint", async () => {
+test("GET /api/v1/health", async () => {
     const response = await api.get("/api/v1/health");
     const { data } = response.data;
 

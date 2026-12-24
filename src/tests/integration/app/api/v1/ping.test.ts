@@ -6,7 +6,7 @@ const api = axios.create({
     timeout: 10000,
 });
 
-test("Ping endpoint", async () => {
+test("GET /api/v1/ping", async () => {
     const response = await api.get("/api/v1/ping");
     expect(response.status).toBe(200);
     expect(response.data).toEqual({

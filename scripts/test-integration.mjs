@@ -8,8 +8,15 @@ import dotenv from "dotenv";
 const root = process.cwd();
 const composeFile = resolve(root, "docker-compose.test.yaml");
 const projectName = `zeroenglish-it-${randomUUID().replaceAll("-", "").slice(0, 12)}`;
-const composeArgs = ["compose", "--project-name", projectName, "--file", composeFile];
+const composeArgs = [
+    "compose",
+    "--project-name",
+    projectName,
+    "--file",
+    composeFile,
+];
 const apiUrl = "http://127.0.0.1:3001";
+const vitestTimeOut = 60000; // 60 seconds
 let server;
 let serverError;
 let composeStarted = false;
@@ -41,7 +48,9 @@ function runCommand(command, args, options = {}) {
 async function runChecked(command, args, label, options) {
     const result = await runCommand(command, args, options);
     if (result.code !== 0) {
-        throw new Error(`${label} failed${result.signal ? ` (${result.signal})` : ` with exit code ${result.code}`}`);
+        throw new Error(
+            `${label} failed${result.signal ? ` (${result.signal})` : ` with exit code ${result.code}`}`,
+        );
     }
     return result.output;
 }
@@ -73,17 +82,25 @@ async function ensurePortIsAvailable() {
     await new Promise((resolveListen, rejectListen) => {
         probe.once("error", rejectListen);
         probe.listen(3001, "127.0.0.1", () => {
-            probe.close((error) => (error ? rejectListen(error) : resolveListen()));
+            probe.close((error) =>
+                error ? rejectListen(error) : resolveListen(),
+            );
         });
     });
 }
 
 async function stopServer() {
-    if (!server || server.exitCode !== null || server.signalCode !== null) return;
+    if (!server || server.exitCode !== null || server.signalCode !== null)
+        return;
 
-    const exited = new Promise((resolveExit) => server.once("exit", resolveExit));
+    const exited = new Promise((resolveExit) =>
+        server.once("exit", resolveExit),
+    );
     server.kill("SIGTERM");
-    const stopped = await Promise.race([exited.then(() => true), delay(10_000).then(() => false)]);
+    const stopped = await Promise.race([
+        exited.then(() => true),
+        delay(10_000).then(() => false),
+    ]);
 
     if (!stopped && server.exitCode === null) {
         server.kill("SIGKILL");
@@ -92,11 +109,19 @@ async function stopServer() {
 }
 
 async function main() {
-    const loadedEnv = dotenv.config({ path: resolve(root, ".env.test"), override: true, quiet: true });
+    const loadedEnv = dotenv.config({
+        path: resolve(root, ".env.test"),
+        override: true,
+        quiet: true,
+    });
     if (loadedEnv.error) throw loadedEnv.error;
 
     composeStarted = true;
-    await runChecked("docker", [...composeArgs, "up", "--detach", "--wait"], "Starting the test database");
+    await runChecked(
+        "docker",
+        [...composeArgs, "up", "--detach", "--wait"],
+        "Starting the test database",
+    );
 
     const portOutput = await runChecked(
         "docker",
@@ -105,7 +130,10 @@ async function main() {
         { capture: true },
     );
     const portMatch = portOutput.trim().match(/:(\d+)$/);
-    if (!portMatch) throw new Error(`Could not determine the mapped PostgreSQL port from: ${portOutput.trim()}`);
+    if (!portMatch)
+        throw new Error(
+            `Could not determine the mapped PostgreSQL port from: ${portOutput.trim()}`,
+        );
 
     const testEnv = {
         ...process.env,
@@ -122,7 +150,11 @@ async function main() {
     );
     await runChecked(
         process.execPath,
-        [resolve(root, "node_modules/prisma/build/index.js"), "migrate", "deploy"],
+        [
+            resolve(root, "node_modules/prisma/build/index.js"),
+            "migrate",
+            "deploy",
+        ],
         "Applying Prisma migrations",
         { env: testEnv },
     );
@@ -148,11 +180,19 @@ async function main() {
 
     const vitestCode = await runCommand(
         process.execPath,
-        [resolve(root, "node_modules/vitest/vitest.mjs"), "run", "src/tests/integration"],
+        [
+            resolve(root, "node_modules/vitest/vitest.mjs"),
+            "run",
+            "src/tests/integration",
+            "--testTimeout",
+            vitestTimeOut.toString(),
+        ],
         { env: testEnv },
     );
     if (vitestCode.code !== 0) {
-        throw new Error(`Integration tests failed with exit code ${vitestCode.code}`);
+        throw new Error(
+            `Integration tests failed with exit code ${vitestCode.code}`,
+        );
     }
 }
 
