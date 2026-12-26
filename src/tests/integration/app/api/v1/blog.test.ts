@@ -6,7 +6,7 @@ import { afterAll, beforeAll, expect, test, vi } from "vitest";
 vi.setConfig({
     testTimeout: 60000, // 60 seconds
 });
-const baseURL = "http://127.0.0.1:3001";
+const baseURL = "http://127.0.0.1:43003";
 const publicApi = axios.create({
     baseURL,
     timeout: 60000,

@@ -27,11 +27,11 @@ Our mission is simple:
 
 Unlike traditional learning platforms, Zero English provides:
 
-* 🇧🇩 Bengali explanations and meanings
-* 🇺🇸 English definitions and examples
-* 📚 Structured vocabulary learning
-* 🔓 Completely free access
-* 🌍 Open-source development
+- 🇧🇩 Bengali explanations and meanings
+- 🇺🇸 English definitions and examples
+- 📚 Structured vocabulary learning
+- 🔓 Completely free access
+- 🌍 Open-source development
 
 ---
 
@@ -41,20 +41,20 @@ Unlike traditional learning platforms, Zero English provides:
 
 Learn English words with:
 
-* Bengali meanings
-* English definitions
-* Example sentences
-* Pronunciation support (planned)
-* Synonyms and antonyms (planned)
+- Bengali meanings
+- English definitions
+- Example sentences
+- Pronunciation support (planned)
+- Synonyms and antonyms (planned)
 
 Example:
 
 ```json
 {
-  "id": 1,
-  "word": "a, an",
-  "meaningBn": "একটি; একজন; কোনো (অনির্দিষ্ট ব্যক্তি, বস্তু বা বিষয় বোঝাতে ব্যবহৃত)",
-  "definitionEn": "Used before a singular countable noun when referring to a person or thing for the first time."
+    "id": 1,
+    "word": "a, an",
+    "meaningBn": "একটি; একজন; কোনো (অনির্দিষ্ট ব্যক্তি, বস্তু বা বিষয় বোঝাতে ব্যবহৃত)",
+    "definitionEn": "Used before a singular countable noun when referring to a person or thing for the first time."
 }
 ```
 
@@ -64,23 +64,23 @@ Example:
 
 ### Frontend
 
-* React
-* TypeScript
-* Vite
+- React
+- TypeScript
+- Vite
 
 ### Backend
 
-* Next.js
-* TypeScript
-* PostgreSQL
-* Prisma ORM
+- Next.js
+- TypeScript
+- PostgreSQL
+- Prisma ORM
 
 ### Development Tools
 
-* GitHub
-* GitHub Issues
-* Pull Requests
-* Conventional Commits
+- GitHub
+- GitHub Issues
+- Pull Requests
+- Conventional Commits
 
 ---
 
@@ -90,9 +90,9 @@ Example:
 
 Make sure you have installed:
 
-* Node.js (LTS)
-* npm
-* PostgreSQL
+- Node.js (LTS)
+- npm
+- PostgreSQL
 
 ---
 
@@ -134,7 +134,7 @@ npm run dev
 
 ### Run Integration Tests
 
-Docker must be running. This command creates and removes an isolated PostgreSQL database, starts the API on port 3001, and runs the integration tests:
+Docker must be running. This command creates and removes an isolated PostgreSQL database, starts the API on port 43003, and runs the integration tests:
 
 ```bash
 npm run test:integration
@@ -199,22 +199,22 @@ Please read the `CONTRIBUTING.md` guide before contributing.
 
 ### Version 1.0
 
-* [ ] Vocabulary database
-* [ ] Search functionality
-* [ ] Word details page
-* [ ] Bengali meanings
-* [ ] Example sentences
-* [ ] Responsive UI
+- [ ] Vocabulary database
+- [ ] Search functionality
+- [ ] Word details page
+- [ ] Bengali meanings
+- [ ] Example sentences
+- [ ] Responsive UI
 
 ### Future Plans
 
-* [ ] Pronunciation audio
-* [ ] User accounts
-* [ ] Progress tracking
-* [ ] Quizzes
-* [ ] Flashcards
-* [ ] Mobile app
-* [ ] Offline support
+- [ ] Pronunciation audio
+- [ ] User accounts
+- [ ] Progress tracking
+- [ ] Quizzes
+- [ ] Flashcards
+- [ ] Mobile app
+- [ ] Offline support
 
 ---
 
@@ -222,8 +222,8 @@ Please read the `CONTRIBUTING.md` guide before contributing.
 
 Built and maintained by:
 
-* Md. Mahir Asef
-* Project Contributors
+- Md. Mahir Asef
+- Project Contributors
 
 ---
 

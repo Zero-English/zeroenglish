@@ -15,7 +15,7 @@ const composeArgs = [
     "--file",
     composeFile,
 ];
-const apiUrl = "http://127.0.0.1:3001";
+const apiUrl = "http://127.0.0.1:43003";
 const vitestTimeOut = 60000; // 60 seconds
 let server;
 let serverError;
@@ -81,7 +81,7 @@ async function ensurePortIsAvailable() {
     const probe = createServer();
     await new Promise((resolveListen, rejectListen) => {
         probe.once("error", rejectListen);
-        probe.listen(3001, "127.0.0.1", () => {
+        probe.listen(43003, "127.0.0.1", () => {
             probe.close((error) =>
                 error ? rejectListen(error) : resolveListen(),
             );
@@ -169,7 +169,7 @@ async function main() {
             "--hostname",
             "127.0.0.1",
             "--port",
-            "3001",
+            "43003",
         ],
         { cwd: root, env: testEnv, stdio: "inherit" },
     );
