@@ -134,7 +134,7 @@ npm run dev
 
 ### Run Integration Tests
 
-Docker must be running. This command creates and removes an isolated PostgreSQL database, starts the API on port 43003, and runs the integration tests:
+Docker must be running. This command creates and removes an isolated PostgreSQL database, starts the API on port 53003, and runs the integration tests:
 
 ```bash
 npm run test:integration

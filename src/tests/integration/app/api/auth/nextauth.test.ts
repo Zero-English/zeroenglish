@@ -227,7 +227,7 @@ test("GET /api/auth/signin?error=OAuthCallback redirects to home", async () => {
 
     expect([302, 307]).toContain(response.status);
     const location = String(response.headers.location ?? "");
-    expect(location === "/" || location.endsWith(":43003/")).toBe(true);
+    expect(location === "/" || location.endsWith(":53003/")).toBe(true);
 });
 
 test("GET /api/auth/signin (normal) responds without server error", async () => {
@@ -316,7 +316,7 @@ test("POST /api/auth/signin/google initiates OAuth redirect with valid CSRF", as
         "/api/auth/signin/google",
         new URLSearchParams({
             csrfToken,
-            callbackUrl: "http://127.0.0.1:43003/",
+            callbackUrl: "http://127.0.0.1:53003/",
         }).toString(),
         {
             headers: { "Content-Type": "application/x-www-form-urlencoded" },

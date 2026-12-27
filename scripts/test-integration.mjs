@@ -15,7 +15,7 @@ const composeArgs = [
     "--file",
     composeFile,
 ];
-const apiUrl = "http://127.0.0.1:43003";
+const apiUrl = "http://127.0.0.1:53003";
 const vitestTimeOut = 60000; // 60 seconds
 let server;
 let serverError;
@@ -81,7 +81,7 @@ async function ensurePortIsAvailable() {
     const probe = createServer();
     await new Promise((resolveListen, rejectListen) => {
         probe.once("error", rejectListen);
-        probe.listen(43003, "127.0.0.1", () => {
+        probe.listen(53003, "127.0.0.1", () => {
             probe.close((error) =>
                 error ? rejectListen(error) : resolveListen(),
             );
@@ -158,6 +158,12 @@ async function main() {
         "Applying Prisma migrations",
         { env: testEnv },
     );
+    await runChecked(
+        process.execPath,
+        [resolve(root, "node_modules/prisma/build/index.js"), "db", "push"],
+        "Syncing Prisma schema to the test database",
+        { env: testEnv },
+    );
 
     await ensurePortIsAvailable();
     server = spawn(
@@ -169,7 +175,7 @@ async function main() {
             "--hostname",
             "127.0.0.1",
             "--port",
-            "43003",
+            "53003",
         ],
         { cwd: root, env: testEnv, stdio: "inherit" },
     );
@@ -186,6 +192,8 @@ async function main() {
             "src/tests/integration",
             "--testTimeout",
             vitestTimeOut.toString(),
+            "--maxWorkers",
+            "4",
         ],
         { env: testEnv },
     );
