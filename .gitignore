@@ -56,4 +56,3 @@ next-env.d.ts
 .agents/
 .vitest/
 .gemini/
-.env.test
