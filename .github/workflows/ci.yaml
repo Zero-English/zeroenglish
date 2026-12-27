@@ -1,4 +1,4 @@
-name: ZE CI
+name: Zero English CI (Continuous Integration)
 
 on:
     pull_request:
