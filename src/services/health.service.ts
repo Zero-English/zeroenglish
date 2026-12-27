@@ -11,10 +11,12 @@ export const health = () => {
             version: "1.0.0",
             environment: process.env["NODE_ENV"] || "development",
             memory: {
-                used: (memoryUsage.heapUsed / 1024 / 1024).toFixed(2),
-                total: (memoryUsage.heapTotal / 1024 / 1024).toFixed(2),
-                external: (memoryUsage.external / 1024 / 1024).toFixed(2),
-                rss: (memoryUsage.rss / 1024 / 1024).toFixed(2),
+                used: Number((memoryUsage.heapUsed / 1024 / 1024).toFixed(2)),
+                total: Number((memoryUsage.heapTotal / 1024 / 1024).toFixed(2)),
+                external: Number(
+                    (memoryUsage.external / 1024 / 1024).toFixed(2),
+                ),
+                rss: Number((memoryUsage.rss / 1024 / 1024).toFixed(2)),
             },
         };
         console.log("Health check data:", healthData);

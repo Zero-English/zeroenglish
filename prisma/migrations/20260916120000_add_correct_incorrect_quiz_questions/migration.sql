@@ -1,11 +1,11 @@
 -- DropForeignKey
-ALTER TABLE "GrammarTopic" DROP CONSTRAINT "GrammarTopic_quizTypeId_fkey";
+ALTER TABLE IF EXISTS "GrammarTopic" DROP CONSTRAINT IF EXISTS "GrammarTopic_quizTypeId_fkey";
 
 -- DropTable
-DROP TABLE "GrammarTopic";
+DROP TABLE IF EXISTS "GrammarTopic";
 
 -- DropTable
-DROP TABLE "QuizClass";
+DROP TABLE IF EXISTS "QuizClass";
 
 -- CreateTable
 CREATE TABLE "_CorrectQuizQuestion" (
