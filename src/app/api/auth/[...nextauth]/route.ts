@@ -30,17 +30,20 @@ function configHost(): string | undefined {
 }
 
 function buildAutoUrl(req: NextRequest): string | undefined {
+    // Dynamically builds the app's base URL from the request host and protocol. This is used to set NEXTAUTH_URL when it is not configured, so that OAuth redirect URLs are generated correctly.
+
     const configured = process.env.NEXTAUTH_URL || process.env.AUTH_URL;
     // Only auto-derive when no URL is configured or we're on the dev default.
     if (configured && configured !== "http://localhost:3000") return undefined;
 
     const host = normalizedHost(
-        req.headers.get("x-forwarded-host") || req.headers.get("host")
+        req.headers.get("x-forwarded-host") || req.headers.get("host"),
     );
     if (!host) return undefined;
 
     const trusted =
-        host === configHost() || (ALLOWED_SITE_HOSTS as readonly string[]).includes(host);
+        host === configHost() ||
+        (ALLOWED_SITE_HOSTS as readonly string[]).includes(host);
     if (!trusted) return undefined;
 
     let proto = (req.headers.get("x-forwarded-proto") || "http")

@@ -4,6 +4,8 @@
 
 **Date** : 12-27-2026
 
+**Target Audience**: New developer who want to contribute to this project.
+
 ## Introduction
 
 This Technical Design Document explain the authentication procedure of Zero English.
@@ -14,9 +16,10 @@ File path, then one line on what it does.
 
 - `src/app/api/auth/[...nextauth]/route.ts`: Handles all requests at `/api/auth/[...nextauth]` and redirects failed OAuthCallback Sign in Error.
 - `src/app/api/v1/auth/logout/route.ts`: Logsout the user by removing all the cookies.
-- `src/lib/auth.ts`: Configures NextAuth.
+- `src/lib/auth.ts`: Defines NextAuthOptions and connects PrismaAdapter.
 - `src/lib/site-domains.ts`: Lists allowed site hosts and origins.
 - `src/services/auth.service.ts`: Handles logout user response structure.
+- `src/types/next-auth.d.ts`: Defines what data we want in our Session and JWT tokens.
 
 ## Considerations
 
@@ -24,29 +27,29 @@ File path, then one line on what it does.
 
 The operational readiness of my feature can be measured by successfully executing the integration tests in the `src/tests/integration/app/api/auth` and `src/tests/integration/app/api/v1/auth` folder.
 
-### Open Questions
-
-If there are any risks or unknowns, list them here. Also if there is additional research to be done, mention that as well. Are there any considerations which could impact your design for which you do not currently have answers? How are you going to get answers? Will any required team members be loaned to other teams during the time slated for implementation? Are all of the required dependencies available in all the regions you need them? What are the one way doors, and are we sure we want to go through them?
-
-### Cross-Region Considerations
-
-If applicable, how does your solution optimize or is your solution compatible with cross-region requirements. This includes data transfer costs between regions, availability of the service in different data centers, latency issues, etc.
-
 ## Proposed Design
 
 ### Solution
 
-A brief, high-level description of the solution. The following sections will go into more detail.
+This project implements a standard NextAuth authentication system with only Google OAuth provider.
 
 ### System Architecture
 
-If the design consists of a collaboration between multiple large-scale components, list those components here — or better, include a diagram.
+Architecture of NextAuth authentication system with files.
+
+```
+NextAuth
+   ├── next-auth.d.ts
+   ├── NextAuthOptions ──────┬─► providers [ ] (CredentialProvider: Google OAuth)
+   ├── [...nextauth]         ├─► callbacks (jwt, session)
+   ├── register              |─► pages
+   └── proxy                 |─► Session (Strategy, MaxAge)
+                             └─► Secret
+```
 
 ### Data Model
 
 Describe how the data is stored. This could include a description of the database schema or a json.
-
-If separate people are handling the FE / BE, communication is key. Arrange for an early-in-project meeting to agree on request/response formats (with maybe an additional ticket to hold the data returned to the FE & the endpoint, to surface that information/possible conversation sooner).
 
 ### Interface / API Definitions
 
@@ -79,23 +82,3 @@ Work with the QA team to set up a demo, PR party, and QA schedule.
 If a user story in the epic is dependent on another user story's deployment, please list that sequence here. Also, if a migration needs to occur for this project, work with Ops to schedule that in advance of the user story deployment sequence.
 
 Create a new Launch Checklist for your project on the day of the launch.
-
-## Impact
-
-Describe the potential impacts of the design on overall performance, security, and other aspects of the system.
-
-### Cost Analysis
-
-A high level analysis of the costs that will be incurred in running your chosen solution on a day-to-day basis.
-
-### Cross-Region Considerations
-
-If applicable, how does your solution optimize or is compatible with cross-region requirements? This includes data transfer costs between regions, availability of the service in different data centers, latency issues, etc.
-
-## Alternatives
-
-What alternatives have you considered and discarded? Why don’t these work?
-
-## Looking into the Future
-
-What do you see as the next steps of this project? What are the next iterations? Any Nice to Haves that need to be discussed?

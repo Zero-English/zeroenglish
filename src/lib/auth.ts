@@ -57,15 +57,19 @@ const adapter: Adapter = {
         await baseAdapter.deleteUser?.(id);
     },
 
-    linkAccount: async (account: Parameters<NonNullable<Adapter["linkAccount"]>>[0]) =>
+    linkAccount: async (
+        account: Parameters<NonNullable<Adapter["linkAccount"]>>[0],
+    ) =>
         (await baseAdapter.linkAccount?.(account)) as ReturnType<
             NonNullable<Adapter["linkAccount"]>
         >,
 
-    unlinkAccount: async (account: Parameters<NonNullable<Adapter["unlinkAccount"]>>[0]) =>
-        (await baseAdapter.unlinkAccount?.(
-            account
-        )) as ReturnType<NonNullable<Adapter["unlinkAccount"]>>,
+    unlinkAccount: async (
+        account: Parameters<NonNullable<Adapter["unlinkAccount"]>>[0],
+    ) =>
+        (await baseAdapter.unlinkAccount?.(account)) as ReturnType<
+            NonNullable<Adapter["unlinkAccount"]>
+        >,
 
     createSession: async (session) =>
         (await baseAdapter.createSession?.(session)) as ReturnType<
@@ -73,9 +77,9 @@ const adapter: Adapter = {
         >,
 
     getSessionAndUser: async (sessionToken) =>
-        (await baseAdapter.getSessionAndUser?.(
-            sessionToken
-        )) as ReturnType<NonNullable<Adapter["getSessionAndUser"]>>,
+        (await baseAdapter.getSessionAndUser?.(sessionToken)) as ReturnType<
+            NonNullable<Adapter["getSessionAndUser"]>
+        >,
 
     updateSession: async (session) =>
         (await baseAdapter.updateSession?.(session)) as ReturnType<
@@ -94,6 +98,7 @@ export const authOptions: NextAuthOptions = {
     pages: { error: "/join" },
     providers: [
         GoogleProvider({
+            // Credentials and authorization is handled by Google, so we don't need to validate them ourselves and it uses database from the Prisma adapter to store user data.
             clientId: process.env.GOOGLE_ID || "",
             clientSecret: process.env.GOOGLE_SECRET || "",
         }),
@@ -104,9 +109,13 @@ export const authOptions: NextAuthOptions = {
             return true;
         },
         async jwt({ token, user }) {
-            const userId =
-                user?.id ?? (token.sub ? Number(token.sub) : null);
-            if (userId != null && Number.isSafeInteger(Number(userId)) && Number(userId) > 0) {
+            // Assigns the role, name, and picture to the token based on the user in the database
+            const userId = user?.id ?? (token.sub ? Number(token.sub) : null);
+            if (
+                userId != null &&
+                Number.isSafeInteger(Number(userId)) &&
+                Number(userId) > 0
+            ) {
                 const dbUser = await prisma.user.findUnique({
                     where: { id: Number(userId) },
                     select: { role: true, name: true, image: true },
@@ -120,6 +129,7 @@ export const authOptions: NextAuthOptions = {
             return token;
         },
         session({ session, token }) {
+            // Takes the role from the token and assigns it to the session user object, so that it can be accessed in the frontend.
             if (session.user && token?.sub) {
                 const sub = Number(token.sub);
                 // Only accept a real, positive DB user id. Anything else (e.g. a
@@ -130,7 +140,10 @@ export const authOptions: NextAuthOptions = {
                 }
             }
             if (session.user && token?.role) {
-                session.user.role = token.role as "user" | "admin" | "contributor";
+                session.user.role = token.role as
+                    | "user"
+                    | "admin"
+                    | "contributor";
             }
             return session;
         },
