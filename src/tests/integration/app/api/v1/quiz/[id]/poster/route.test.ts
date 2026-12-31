@@ -10,7 +10,7 @@ describe("GET /api/v1/quiz/:id/poster", () => {
     test("rejects an invalid quiz id", async () => {
         const response = await publicApi.get("/api/v1/quiz/not-a-number/poster");
         expect(response.status).toBe(400);
-        expect(response.data ?? response.body).toContain("Invalid Quiz ID");
+        expect(response.data).toContain("Invalid Quiz ID");
     });
 
     test("returns 404 for an unknown template id", async () => {
@@ -18,6 +18,6 @@ describe("GET /api/v1/quiz/:id/poster", () => {
             params: { templateId: 2147483647 },
         });
         expect(response.status).toBe(404);
-        expect(response.data ?? response.body).toContain("Template not found");
+        expect(response.data).toContain("Template not found");
     });
 });

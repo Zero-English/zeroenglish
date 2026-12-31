@@ -47,38 +47,74 @@ NextAuth
                              └─► Secret
 ```
 
+#### Signing in Workflow:
+
+1. "Continue with Google" calls signIn("google"), which gets a CSRF (Cross-site Request Forgery) token and POSTs to `/api/auth/signin/google`.
+2. NextAuth creates a state value and a PKCE (Proof Key for Code Exchange) verifier, stores them in short-lived httpOnly cookies, and redirects to Google.
+3. Google redirects back with a one-time code. The server checks state, exchanges the code, verifier and client secret for tokens, and validates the ID token.
+4. It looks up the Account row by provider and Google ID. A new user gets a User row with the role user, plus a linked account. If the email already exists unlinked, sign-in is refused instead of silently merged.
+5. The jwt callback loads role, name and image from PostgreSQL. The token is encrypted, not just signed, and stored in an httpOnly, SameSite=Lax cookie, Secure over HTTPS. It lasts 30 days and renews through /api/auth/session.
+6. The client then moves anonymous progress into the account and syncs it.
+
+##### CSRF (Cross-site Request Forgery) token
+
+Your authentication cookies are given to every web apps by default (But we can change that using CORS). But CORS is not that reliable. CORS doesn't prevent anyother server to send request to you server.
+
+Thats where CSRF token comes it. This is internally handled by NextAuth.
+
+> The CSRF token protects from Cross-Site Request Forgery attack.
+
+##### PKCE (Proof Key for Code Exchange) verifier
+
+PKCE verification is only needed in OAuth Authentication workflow. It sends a random hashed code and hashing algorithm to the google authenticator. Then google authenticator will return the verification code to the server. And server will return the verification code with the original random code.
+
+Then google will hash the random code with the given hashing algorithm and if it matches the first given random hashed code then google will trust the website.
+
+###### PKCE Architecture Diagram
+
+```
+User -> Sign In with Google -> auth.google.com?client_id&hashed_random_code&hashingAlgorithm -> backend.ze.org?code=437 -> auth.google.com?code=437&random_code
+```
+
+Then google will hash the random code with the given hashing algorithm and if it matches the first given random hashed code then google will trust the website.
+
+```
+auth.google.com -> backend.ze.org?accessToken=ACCESS_TOKEN
+```
+
+###### Why PKCE?
+
+PKCE is used by public clients (Eg, Native or Single-Page Applications). This is used in this app to add an extra in-depth security against authorization code injection attacks. This is recommended by OAuth 2.0 Security Best Current Practice (RFC 9700).
+
+`clientSecret` proves which app is exchanging the code, not which `user/session` started the login. With PKCE, the random `code_verifier` stays in an `httpOnly cookie` in the browser that began the sign-in. If an attacker tricks your callback into receiving their own valid code, your server's `clientSecret` would otherwise exchange it—logging the victim into the attacker's account.
+
+PKCE makes Google reject the exchange because the cookie's verifier won't match the attacker's challenge.
+
+###### TL;DR
+
+PKCE is used in this app because the authentication tokens are stored in the browser.
+
+> PKCE is just a security extension not a authentication replacement. Its used to prevent CSRF and authorization code injection attacks.
+
+#### Accessing a protected route, say `/admin`:
+
+1. proxy.ts decrypts the cookie with getToken, without a database call. No token means /join; a non-admin goes to /profile.
+2. The admin layout calls getServerSession, which re-runs the jwt callback, so the role is read fresh from the database.
+3. Protected API handlers check again and return 401 or 403. This is the real security boundary. Private data is scoped to the session's user ID, as in getNoteById(user.id, id).
+
 ### Data Model
 
-Describe how the data is stored. This could include a description of the database schema or a json.
+There are 4 models involved in the authentication process.
 
-### Interface / API Definitions
-
-Describe how the various components talk to each other. For example, if there are REST endpoints, describe the endpoint URL and the format of the data and parameters used.
-
-### Business Logic
-
-If the design requires any non-trivial algorithms or logic, describe them.
-
-### Migration Strategy
-
-If the design incurs non-backwards-compatible changes to an existing system, describe the process whereby entities that depend on the system are going to migrate to the new design.
+1. `User`: used by NextAuth and app code.
+2. `Account` : user by NextAuth's PrismaAdapter internally to link Google OAuth accounts to `User` rows.
+3. `Session` : Present only for PrismaAdapter compatibility (unused at runtime) because session: { strategy: "jwt" } keeps sessions in cookies.
+4. `VerificationToken` : Present only for PrismaAdapter compatibility (unused at runtime) because there is no email magic-link provider.
 
 ### Work Required
 
-Include a high level breakdown of the work required to implement your proposed solution, including t-shirt size estimates (S, M, XL) where appropriate. Also, specifically call out if this solution requires resources from other teams to be completed (away teams, dependencies etc.)
+There are some work required.
 
-### Work Sequence
+- Remove on route access varification from `/api/v1/contribute` routes. And check permission in the `proxy.ts` middleware.
 
-Include a high-level work sequence— what portions of this project need to be code-complete and merged into a release branch before
-
-### High-level Test Plan
-
-At a high level, describe how your chosen solution should be tested.
-
-Work with the QA team to set up a demo, PR party, and QA schedule.
-
-### Deployment Sequence
-
-If a user story in the epic is dependent on another user story's deployment, please list that sequence here. Also, if a migration needs to occur for this project, work with Ops to schedule that in advance of the user story deployment sequence.
-
-Create a new Launch Checklist for your project on the day of the launch.
+## Test
