@@ -27,12 +27,12 @@ services:
             - /app/node_modules
             - /app/.next
         ports:
-            - "3000:3000"
+            - "4000:4000"
         env_file:
             - .env
         environment:
             - NODE_ENV=development
-            - PORT=3000
+            - PORT=4000
             - HOSTNAME=0.0.0.0
         stdin_open: true
         tty: true

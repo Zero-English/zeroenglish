@@ -33,7 +33,10 @@ function rateLimited(request: NextRequest): NextResponse | null {
     const key = `${getClientIp(request)}:${windowStart}`;
     let bucket = rateBuckets.get(key);
     if (!bucket || bucket.resetAt <= now) {
-        bucket = { count: 0, resetAt: (windowStart + 1) * RATE_LIMIT_WINDOW_MS };
+        bucket = {
+            count: 0,
+            resetAt: (windowStart + 1) * RATE_LIMIT_WINDOW_MS,
+        };
         rateBuckets.set(key, bucket);
     }
     bucket.count += 1;
@@ -46,8 +49,12 @@ function rateLimited(request: NextRequest): NextResponse | null {
 
     if (bucket.count > RATE_LIMIT_MAX) {
         return NextResponse.json(
-            { data: null, message: "Too many requests, please try again later", success: false },
-            { status: 429 }
+            {
+                data: null,
+                message: "Too many requests, please try again later",
+                success: false,
+            },
+            { status: 429 },
         );
     }
     return null;
@@ -106,10 +113,13 @@ export async function proxy(request: NextRequest) {
     // Apply CORS headers only for allowed origins
     if (origin && ALLOWED_SITE_ORIGINS.includes(origin)) {
         response.headers.set("Access-Control-Allow-Origin", origin);
-        response.headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+        response.headers.set(
+            "Access-Control-Allow-Methods",
+            "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+        );
         response.headers.set(
             "Access-Control-Allow-Headers",
-            "Content-Type, Authorization"
+            "Content-Type, Authorization",
         );
         response.headers.set("Access-Control-Allow-Credentials", "true");
         response.headers.set("Vary", "Origin");
