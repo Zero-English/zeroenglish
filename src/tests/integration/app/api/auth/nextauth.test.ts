@@ -27,6 +27,7 @@ afterAll(async () => {
 });
 
 function expectNoSecretLeakage(value: unknown) {
+    // verifies sensitive server environment variables are not leaked in API responses or redirect URLs.
     const text = typeof value === "string" ? value : JSON.stringify(value);
     const secrets = [
         process.env.GOOGLE_SECRET,

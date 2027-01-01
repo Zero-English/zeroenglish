@@ -58,9 +58,11 @@ NextAuth
 
 ##### CSRF (Cross-site Request Forgery) token
 
-Your authentication cookies are given to every web apps by default (But we can change that using CORS). But CORS is not that reliable. CORS doesn't prevent anyother server to send request to you server.
+Your authentication cookies are given to every web apps by default (But we can change that using SameSite="strict"). But that is not enough. That doesn't prevent anyother server to send request to you server.
 
 Thats where CSRF token comes it. This is internally handled by NextAuth.
+
+The server checks CSRF token everytime a request is sent to server.
 
 > The CSRF token protects from Cross-Site Request Forgery attack.
 
@@ -90,15 +92,13 @@ PKCE is used by public clients (Eg, Native or Single-Page Applications). This is
 
 PKCE makes Google reject the exchange because the cookie's verifier won't match the attacker's challenge.
 
-###### TL;DR
-
 PKCE is used in this app because the authentication tokens are stored in the browser.
 
 > PKCE is just a security extension not a authentication replacement. Its used to prevent CSRF and authorization code injection attacks.
 
 #### Accessing a protected route, say `/admin`:
 
-1. proxy.ts decrypts the cookie with getToken, without a database call. No token means /join; a non-admin goes to /profile.
+1. proxy.ts decrypts the cookie with getToken, without a database call. No token means `/join`; a non-admin goes to `/profile`.
 2. The admin layout calls getServerSession, which re-runs the jwt callback, so the role is read fresh from the database.
 3. Protected API handlers check again and return 401 or 403. This is the real security boundary. Private data is scoped to the session's user ID, as in getNoteById(user.id, id).
 
@@ -116,5 +116,3 @@ There are 4 models involved in the authentication process.
 There are some work required.
 
 - Remove on route access varification from `/api/v1/contribute` routes. And check permission in the `proxy.ts` middleware.
-
-## Test
